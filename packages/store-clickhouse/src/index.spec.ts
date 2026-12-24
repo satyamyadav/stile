@@ -86,6 +86,19 @@ it("keeps infra/clickhouse/init.sql equal to the schema", () => {
   expect(statements).toEqual(schema("stile"));
 });
 
+// Project names come from reports, and Grafana's quoting does not escape backslashes
+it.each(["overview", "details"])("filters the %s dashboard by encoded project names only", (name) => {
+  const file = path.join(__dirname, `../../../infra/grafana/dashboards/${name}.json`);
+  const dashboard = JSON.parse(readFileSync(file, "utf8"));
+  expect(dashboard.templating.list[0].query).toContain("SELECT DISTINCT hex(project), project ");
+  for (const panel of dashboard.panels) {
+    for (const { rawSql } of panel.targets) {
+      expect(rawSql).toContain("hex(project) IN (${project:singlequote})");
+      expect(rawSql.match(/\$\{project/g)).toHaveLength(1);
+    }
+  }
+});
+
 it("saves a scan once, with the report row last", async () => {
   await store().save(report("s1"));
   await store().save(report("s1"));
@@ -99,6 +112,18 @@ it("saves a scan once, with the report row last", async () => {
   ]);
   expect(tables["stile_findings"]).toEqual([expect.objectContaining({ idx: 0, line: 2, column: null })]);
   expect(tables["stile_facts"]).toEqual([expect.objectContaining({ category: "ds", count: 3 })]);
+});
+
+it("keeps values ClickHouse would reject or wrap within range", async () => {
+  const bad = report("s1");
+  bad.findings = [{ rule: "r", severity: "warn", file: "a", message: "lone\ud800", line: 2 ** 32 + 5, column: 1e300 }];
+  bad.counts.files = 1e25;
+  await store().save(bad);
+
+  expect(tables["stile_findings"]).toEqual([
+    expect.objectContaining({ line: null, column: null, message: "lone\ufffd" }),
+  ]);
+  expect(tables["stile_scans"]).toEqual([expect.objectContaining({ files: Number.MAX_SAFE_INTEGER })]);
 });
 
 it("answers queries from the stored reports", async () => {

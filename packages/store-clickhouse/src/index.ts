@@ -17,9 +17,16 @@ export type ClickHouseStore = Store & { init(): Promise<void> };
 
 const text = (value: unknown): string => (value === undefined || value === null ? "" : String(value));
 /** Reports come from outside, so bad numbers must not make an insert fail forever */
-const uint = (value: unknown): number => Math.max(0, Math.trunc(Number(value) || 0));
+const uint = (value: unknown): number =>
+  Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(Number(value) || 0)));
+/** Line and column are UInt32; ClickHouse would wrap a larger number around */
 const position = (value: unknown): number | null =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : null;
+/** One JSONEachRow line. ClickHouse rejects unpaired surrogates, so they are replaced. */
+const line = (row: object): string =>
+  JSON.stringify(row, (_key, value: unknown) =>
+    typeof value === "string" ? Buffer.from(value, "utf8").toString("utf8") : value
+  );
 /** Query parameters are read in ClickHouse's escaped text format */
 const escapeParam = (value: string): string =>
   value.replace(/\\/g, "\\\\").replace(/\t/g, "\\t").replace(/\n/g, "\\n").replace(/\r/g, "\\r");
@@ -168,7 +175,7 @@ export function createClickHouseStore(options: ClickHouseOptions): ClickHouseSto
         await send(
           `INSERT INTO ${database}.${name} FORMAT JSONEachRow`,
           {},
-          data.map((row) => JSON.stringify(row)).join("\n")
+          data.map(line).join("\n")
         );
       }
     },

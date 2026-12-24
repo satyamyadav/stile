@@ -22,7 +22,7 @@
         "multi": true,
         "includeAll": true,
         "refresh": 2,
-        "query": "SELECT DISTINCT project FROM stile.stile_scans ORDER BY project",
+        "query": "SELECT DISTINCT hex(project), project FROM stile.stile_scans ORDER BY project",
         "current": {
           "text": "All",
           "value": "$__all"
@@ -55,7 +55,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT project, rule, severity, count() AS findings FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, rule, severity ORDER BY findings DESC"
+          "rawSql": "SELECT project, rule, severity, count() AS findings FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, rule, severity ORDER BY findings DESC"
         }
       ],
       "fieldConfig": {
@@ -88,7 +88,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT name, category, sum(`count`) AS uses FROM stile.stile_facts FINAL WHERE kind = 'component' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY name, category ORDER BY uses DESC LIMIT 100"
+          "rawSql": "SELECT name, category, sum(`count`) AS uses FROM stile.stile_facts FINAL WHERE kind = 'component' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY name, category ORDER BY uses DESC LIMIT 100"
         }
       ],
       "fieldConfig": {
@@ -121,7 +121,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT project, name, value AS version FROM stile.stile_facts FINAL WHERE kind = 'dependency' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, name, value ORDER BY name, project"
+          "rawSql": "SELECT project, name, value AS version FROM stile.stile_facts FINAL WHERE kind = 'dependency' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, name, value ORDER BY name, project"
         }
       ],
       "fieldConfig": {
@@ -154,7 +154,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT project, severity, rule, file, line, message FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) ORDER BY severity, project, file, line LIMIT 500"
+          "rawSql": "SELECT project, severity, rule, file, line, message FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) ORDER BY severity, project, file, line LIMIT 500"
         }
       ],
       "fieldConfig": {
