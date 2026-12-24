@@ -16,6 +16,20 @@ function latestBy(reports: Report[], key: (report: Report) => string): Report[] 
   return [...seen.values()];
 }
 
+const SCORES = ["adoption", "tokens", "compliance"] as const;
+
+/** Each total score counts only the projects that have that score */
+function totals(projects: ProjectSummary[], scoring: ScoringConfig = {}) {
+  const sum = (list: ProjectSummary[]) => list.reduce((all, p) => addCounts(all, p.counts), emptyCounts());
+  const formulas: ScoringConfig["formulas"] = {};
+  for (const key of SCORES) {
+    const value = computeScores(sum(projects.filter((p) => p.scores[key] !== null)), scoring)[key];
+    formulas[key] = () => value;
+  }
+  const counts = sum(projects);
+  return { counts, scores: computeScores(counts, { ...scoring, formulas }) };
+}
+
 const summary = ({ scan, counts, scores }: Report): ProjectSummary => ({ scan, counts, scores });
 
 export function runQuery(
@@ -30,8 +44,7 @@ export function runQuery(
   switch (query.type) {
     case "latest": {
       const projects = latest().map(summary);
-      const counts = projects.reduce((sum, p) => addCounts(sum, p.counts), emptyCounts());
-      return { type: "latest", projects, total: { counts, scores: computeScores(counts, options.scoring) } };
+      return { type: "latest", projects, total: totals(projects, options.scoring) };
     }
     case "trend": {
       const since = query.days

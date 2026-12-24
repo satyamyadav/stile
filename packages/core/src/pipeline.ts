@@ -14,6 +14,8 @@ import { repositoryInfo } from "./git";
 
 export const TOOL_VERSION = "0.1.0";
 
+const SEVERITIES = ["info", "warn", "error"];
+
 interface ActiveRule {
   key: string;
   rule: Rule;
@@ -178,7 +180,7 @@ export async function scan(pipeline: Pipeline, now = new Date()): Promise<Report
       const { key, rule, options } = active;
       if (!rule.accepts.includes(input.kind)) continue;
       if (!isIncluded && !extraByRule.get(active)?.has(relative)) continue;
-      checked = checked || rule.checks;
+      checked = checked || rule.checks !== false;
       const configured = Array.isArray(options) ? undefined : options.severity;
 
       await extension(`Rule "${key}" on ${relative}`, () =>
@@ -191,7 +193,9 @@ export async function scan(pipeline: Pipeline, now = new Date()): Promise<Report
               const at = finding.line !== undefined && input.sourceMap
                 ? input.sourceMap.originalPosition({ line: finding.line, column: finding.column ?? 1 })
                 : {};
-              findings.push({ ...finding, ...at, severity: configured ?? finding.severity ?? "warn", rule: rule.name, file: relative });
+              const severity = configured ?? finding.severity ?? "warn";
+              if (!SEVERITIES.includes(severity)) throw new Error(`unknown severity "${severity}"`);
+              findings.push({ ...finding, ...at, severity, rule: rule.name, file: relative });
             },
             fact: (fact) => {
               const at = fact.line !== undefined && input.sourceMap

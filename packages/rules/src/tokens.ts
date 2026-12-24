@@ -4,7 +4,7 @@
  */
 import * as ts from "typescript";
 import { Rule, RuleContext, TokenType } from "@stile/types";
-import { positionAt, walk } from "./ast";
+import { fromPackage, positionAt, readImports, resolveTag, walk } from "./ast";
 import { categoryOf, HOLE, scanValue, tokenFor } from "./style-values";
 
 const STYLE_ATTRIBUTE = /^(style|styles|sx|css)$|Style$/;
@@ -59,6 +59,14 @@ function analyze(context: RuleContext): void {
   const sourceFile = context.input.data as ts.SourceFile;
   const { tokens } = context.designSystem;
   const seen = new Set<ts.Node>();
+  const imports = readImports(sourceFile);
+  /** In "sx" and design system props, a bare number is a theme scale step, not a value */
+  let scaleNumbers = false;
+  const onDesignSystem = (attribute: ts.JsxAttribute) => {
+    const element = attribute.parent.parent;
+    const source = resolveTag(element, sourceFile, imports)?.import?.source;
+    return source !== undefined && context.designSystem.packages.some((name) => fromPackage(source, name));
+  };
 
   const tokenUse = (category: TokenType, token: string, offset: number) =>
     context.fact({
@@ -119,9 +127,9 @@ function analyze(context: RuleContext): void {
       text(sourceFile.text.slice(node.getStart(sourceFile) + 1, node.getEnd() - 1), category, node.getStart(sourceFile) + 1);
     } else if (ts.isNumericLiteral(node)) {
       // Numbers passed to functions are usually factors or opacities
-      if (!inCall && category !== "color" && Number(node.text) !== 0) hardcoded(category, node.text, node.getStart(sourceFile));
+      if (!inCall && !scaleNumbers && category !== "color" && Number(node.text) !== 0) hardcoded(category, node.text, node.getStart(sourceFile));
     } else if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(node.operand)) {
-      if (!inCall && category !== "color" && Number(node.operand.text) !== 0) {
+      if (!inCall && !scaleNumbers && category !== "color" && Number(node.operand.text) !== 0) {
         hardcoded(category, `-${node.operand.text}`, node.getStart(sourceFile));
       }
     } else if (ts.isTemplateExpression(node)) {
@@ -205,8 +213,10 @@ function analyze(context: RuleContext): void {
       const name = node.name.getText(sourceFile);
       const initializer = ts.isJsxExpression(node.initializer) ? node.initializer.expression : node.initializer;
       if (!initializer) return;
+      scaleNumbers = name === "sx" || (!STYLE_ATTRIBUTE.test(name) && onDesignSystem(node));
       if (STYLE_ATTRIBUTE.test(name)) styles(initializer);
       else if (VALUE_ATTRIBUTE.test(name)) value(initializer, categoryOf(name) as TokenType);
+      scaleNumbers = false;
     } else if (ts.isCallExpression(node)) {
       const callee = node.expression;
       const isStyleCall =

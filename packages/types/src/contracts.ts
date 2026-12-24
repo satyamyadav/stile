@@ -100,8 +100,8 @@ export interface Rule<Options = any> {
   accepts: string[];
   /** Rules that must run first, if they are enabled */
   after?: string[];
-  /** True if the rule can report findings; such files count towards compliance */
-  checks: boolean;
+  /** False if the rule only records facts; otherwise its files count towards compliance */
+  checks?: boolean;
   /** Extra files to read, as globs relative to the root, outside "include" */
   files?: string[];
   /** Returns a message for each problem with the configured options */

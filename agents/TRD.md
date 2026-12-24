@@ -84,6 +84,8 @@ interface Rule<Options = unknown> {
   accepts: string[];     // LoadResult kinds
   after?: string[];      // rules that must run first
   run(ctx: RuleContext, options: Options): void | Promise<void>;
+  checks?: boolean;      // false if the rule only records facts
+  files?: string[];      // extra files to read, such as package.json
 }
 
 interface RuleContext {
@@ -182,7 +184,8 @@ export default {
 | `structure` | File locations and names | Findings |
 
 - Component classification resolves imports, including aliases and namespace members (`M.Card`).
-- `tokens` covers color, spacing, font size and radius to start.
+- `tokens` covers color, spacing, font size and radius to start. Bare numbers in `sx` and in design system component props are theme scale steps and are not flagged.
+- `component-usage` ignores context providers and consumers.
 - `pattern` is limited to imports, props and text. Anything more complex is a custom rule.
 
 ## 7. Scoring

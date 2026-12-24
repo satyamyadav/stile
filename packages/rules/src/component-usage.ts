@@ -6,6 +6,8 @@ import { fromPackage, Import, positionOf, readImports, resolveTag, Tag, walk } f
 const REACT_STRUCTURAL = ["Fragment", "StrictMode", "Suspense", "Profiler"];
 
 function categorize(tag: Tag, designSystem: DesignSystem): "ds" | "custom" | "other" | "ignored" {
+  // Context providers and consumers draw nothing
+  if (/\.(Provider|Consumer)$/.test(tag.name)) return "ignored";
   const found: Import | undefined = tag.import;
   if (!found) return "custom";
   const { source } = found;

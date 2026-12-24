@@ -37,6 +37,10 @@ export async function runReport(
 ): Promise<void> {
   const config = loadConfig(configPath, builtins, defaults);
   const storeOptions = config.reporters.find(([name]) => name === "store")?.[1];
+  const { days } = options;
+  if (days !== undefined && !(Number.isInteger(days) && days > 0 && days <= 36500)) {
+    throw new Error("--days must be a whole number between 1 and 36500");
+  }
   const file = path.resolve(config.root, storeOptions?.file ?? ".stile/stile.db");
   if (!fs.existsSync(file)) {
     throw new Error(`No local store at ${file}. Add "store" to "reporters" and run a scan first.`);
@@ -72,9 +76,12 @@ export function runInit(dir: string, designSystem: string[]): void {
   const packages = designSystem.length ? designSystem : ["@your-org/design-system"];
   const rules = react ? "" : `\n  rules: {\n    "component-usage": {},\n    tokens: {},\n  },`;
 
+  // An ES module project cannot load a CommonJS config
+  const header = manifest.type === "module" ? "export default" : "module.exports =";
+
   fs.writeFileSync(
     target,
-    `module.exports = {
+    `${header} {
   project: ${JSON.stringify(project)},${react ? `\n  extends: ["@stile/preset-react"],` : ""}
   designSystem: { packages: ${JSON.stringify(packages)} },
   // tokens: "./tokens.json",${rules}

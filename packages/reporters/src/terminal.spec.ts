@@ -27,6 +27,14 @@ describe("terminal reporter", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it("never rounds a score below 1 up to 100%", async () => {
+    await terminal({}, run).send(
+      testReport({ scores: { adoption: 0.997, tokens: 1, compliance: null, overall: 0.999 } })
+    );
+    expect(output).toContain("Adoption:   99%");
+    expect(output).toContain("Tokens:     100%");
+  });
+
   it("groups findings by file and counts them by rule", async () => {
     await terminal({}, run).send(
       testReport({

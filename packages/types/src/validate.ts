@@ -19,7 +19,12 @@ export function validateReport(input: unknown): { report?: Report; problems: str
     for (const key of ["scanId", "project", "timestamp", "toolVersion", "scoringVersion"]) {
       check(typeof scan[key] === "string" && scan[key] !== "", `scan.${key} must be a non-empty string`);
     }
-    check(!Number.isNaN(Date.parse(String(scan["timestamp"]))), "scan.timestamp must be a date");
+    // Stores order scans by comparing these strings
+    const timestamp = String(scan["timestamp"]);
+    check(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(timestamp) && !Number.isNaN(Date.parse(timestamp)),
+      "scan.timestamp must be an ISO 8601 UTC time"
+    );
   } else check(false, "scan must be an object");
 
   const list = (name: string, strings: string[], numbers: string[] = []) => {
@@ -32,6 +37,9 @@ export function validateReport(input: unknown): { report?: Report; problems: str
     });
   };
   list("findings", ["rule", "severity", "file", "message"]);
+  for (const item of Array.isArray(input["findings"]) ? input["findings"] : []) {
+    check(["info", "warn", "error"].includes(item?.severity), "finding severity must be info, warn or error");
+  }
   list("facts", ["rule", "file", "kind", "name"], ["count"]);
   list("errors", ["message"]);
 

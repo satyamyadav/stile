@@ -79,6 +79,13 @@ function validate(config: Partial<StileConfig>): string[] {
   for (const [name, options] of Object.entries(config.rules ?? {})) {
     if (options !== false && (typeof options !== "object" || options === null)) {
       problems.push(`Options for rule "${name}" must be an object, a list or false`);
+      continue;
+    }
+    for (const entry of options === false ? [] : [options].flat()) {
+      const severity = (entry as { severity?: unknown })?.severity;
+      if (severity !== undefined && !["info", "warn", "error"].includes(severity as string)) {
+        problems.push(`Rule "${name}": severity must be "info", "warn" or "error"`);
+      }
     }
   }
   for (const key of ["plugins", "reporters"] as const) {
@@ -88,8 +95,21 @@ function validate(config: Partial<StileConfig>): string[] {
       problems.push(`"${key}" entries must be a name or [name, options]`);
     }
   }
-  for (const [name, weight] of Object.entries(config.scoring?.weights ?? {})) {
-    if (!(typeof weight === "number" && weight >= 0)) problems.push(`scoring.weights.${name} must be 0 or more`);
+  const onlyKeys = (label: string, value: object | undefined, allowed: string[]) => {
+    for (const key of Object.keys(value ?? {})) {
+      if (!allowed.includes(key)) problems.push(`Unknown setting "${label}.${key}"`);
+    }
+  };
+  const scores = ["adoption", "tokens", "compliance"];
+  onlyKeys("designSystem", config.designSystem, ["packages", "ignore"]);
+  onlyKeys("scoring", config.scoring, ["weights", "penalties", "formulas"]);
+  onlyKeys("scoring.weights", config.scoring?.weights, scores);
+  onlyKeys("scoring.penalties", config.scoring?.penalties, ["error", "warn"]);
+  onlyKeys("scoring.formulas", config.scoring?.formulas, scores);
+  for (const key of ["weights", "penalties"] as const) {
+    for (const [name, value] of Object.entries(config.scoring?.[key] ?? {})) {
+      if (!(typeof value === "number" && value >= 0)) problems.push(`scoring.${key}.${name} must be 0 or more`);
+    }
   }
   return problems;
 }
@@ -123,7 +143,14 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
     project: config.project as string,
     root,
     include: config.include ?? ["src/**/*"],
-    exclude: [...DEFAULT_EXCLUDES, ...(config.exclude ?? [])],
+    // A folder named on its own excludes everything inside it
+    exclude: [
+      ...DEFAULT_EXCLUDES,
+      ...(config.exclude ?? []).flatMap((pattern) => {
+        const clean = pattern.replace(/^\.\//, "").replace(/\/+$/, "");
+        return [clean, `${clean}/**`];
+      }),
+    ],
     designSystem: {
       packages: config.designSystem?.packages ?? [],
       ignore: config.designSystem?.ignore ?? [],

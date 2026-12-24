@@ -18,7 +18,7 @@ function clean(text: string): string {
 }
 
 function percent(score: number | null): string {
-  return score === null ? "n/a" : `${Math.round(score * 100)}%`;
+  return score === null ? "n/a" : `${score < 1 ? Math.min(99, Math.round(score * 100)) : 100}%`;
 }
 
 function byPosition(a: Finding, b: Finding): number {

@@ -10,6 +10,9 @@ interface Manifest {
   dependencies: Array<{ name: string; field: string; declared: string; installed?: string }>;
 }
 
+/** A git or tarball URL may carry a user name or token, which must not be reported */
+const withoutCredentials = (spec: string) => spec.replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s]*@/gi, "$1");
+
 export const dependency: Rule<DependencyOptions> = {
   name: "dependency",
   apiVersion: 1,
@@ -26,11 +29,12 @@ export const dependency: Rule<DependencyOptions> = {
       // A package listed in two fields is still one dependency
       if (!track.includes(entry.name) || reported.has(entry.name)) continue;
       reported.add(entry.name);
+      const declared = withoutCredentials(entry.declared);
       fact({
         kind: "dependency",
         name: entry.name,
-        value: entry.installed ?? entry.declared,
-        data: { field: entry.field, declared: entry.declared },
+        value: entry.installed ?? declared,
+        data: { field: entry.field, declared },
       });
     }
   },

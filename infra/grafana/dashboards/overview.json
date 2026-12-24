@@ -55,7 +55,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT sum(dsUses) / nullIf(sum(dsUses + customUses + otherUses), 0) AS Adoption FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)"
+          "rawSql": "SELECT sum(dsUses) / nullIf(sum(dsUses + customUses + otherUses), 0) AS Adoption FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE adoption IS NOT NULL"
         }
       ],
       "fieldConfig": {
@@ -92,7 +92,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT sum(tokenValues) / nullIf(sum(tokenValues + hardcodedValues), 0) AS Tokens FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)"
+          "rawSql": "SELECT sum(tokenValues) / nullIf(sum(tokenValues + hardcodedValues), 0) AS Tokens FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE tokens IS NOT NULL"
         }
       ],
       "fieldConfig": {

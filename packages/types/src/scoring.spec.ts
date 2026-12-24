@@ -70,4 +70,18 @@ describe("queries", () => {
     expect(validateReport(reports[0]).problems).toEqual([]);
     expect(validateReport({ ...reports[0], counts: {} }).problems.length).toBeGreaterThan(0);
   });
+
+  it("leaves projects without a score out of that total", () => {
+    const bare = report("bare", "2026-01-03T09:00:00.000Z", 0, 100);
+    bare.scores = { ...bare.scores, adoption: null };
+    const result = runQuery([reports[2], bare], { type: "latest" });
+    expect(result.type === "latest" && result.total.scores.adoption).toBeCloseTo(0.9);
+  });
+
+  it("rejects dates and severities that would sort or score wrongly", () => {
+    const dated = { ...reports[0], scan: { ...reports[0].scan, timestamp: "December 1 2026" } };
+    expect(validateReport(dated).problems).toHaveLength(1);
+    const severe = { ...reports[0], findings: [{ rule: "r", severity: "bad", file: "a", message: "m" }] };
+    expect(validateReport(severe).problems).toHaveLength(1);
+  });
 });
