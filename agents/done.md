@@ -59,10 +59,12 @@
 - Step 2: versioned report schema, validation and `Query`
 - Step 3: local store and HTML report
 - Step 4: MCP server
-- Step 5: ingester, ClickHouse store and Grafana dashboards (**checked against a stub only**)
+- Step 5: ingester, ClickHouse store and Grafana dashboards (checked against a stub at first; see R.2)
 
 - **R.4** (2026-12-25): HTML report viewed in headless Chrome, light, dark and narrow
 - Cross-project totals use the configured scoring in `stile report`
+
+- **R.2** (2026-12-25): ingester, ClickHouse 26.12 and Grafana 13.4.1 verified with the compose file; Grafana now uses a read-only user
 
 ---
 

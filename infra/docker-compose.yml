@@ -1,8 +1,8 @@
-# Set CLICKHOUSE_PASSWORD and GRAFANA_ADMIN_PASSWORD in the environment or in infra/.env (do not commit it).
+# Set CLICKHOUSE_PASSWORD, GRAFANA_DB_PASSWORD and GRAFANA_ADMIN_PASSWORD in the environment or in infra/.env (do not commit it).
 # The ingester and the MCP server use CLICKHOUSE_URL=http://127.0.0.1:8123, CLICKHOUSE_USER and CLICKHOUSE_PASSWORD.
 services:
   clickhouse:
-    image: clickhouse/clickhouse-server:latest
+    image: clickhouse/clickhouse-server:26.12
     container_name: stile-clickhouse
     ports:
       - "127.0.0.1:8123:8123"
@@ -10,21 +10,23 @@ services:
       CLICKHOUSE_DB: stile
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-stile}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}
+      # Password of the read-only user that Grafana connects as
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?set GRAFANA_DB_PASSWORD}
     volumes:
+      - ./clickhouse/users.d/grafana.xml:/etc/clickhouse-server/users.d/grafana.xml:ro
       - clickhouse_data:/var/lib/clickhouse
       - ./clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4.1
     container_name: stile-grafana
     ports:
       - "127.0.0.1:3000:3000"
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
       # Installed before provisioning runs, so the datasource can load
-      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-stile}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.26.0
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?set GRAFANA_DB_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro

@@ -2,7 +2,7 @@
 
 Stile measures how far a codebase uses its design system: how many components come from it, how many style values come from design tokens, and how well the code follows your rules. Version 2.0 is a pipeline of replaceable parts: loaders read files, rules check them, reporters send results, and a store keeps history.
 
-Requires Node.js 22.13 or later. Stile is not yet published to npm; install it from this repository. The design is in `agents/TRD.md`. The ClickHouse and Grafana setup has never been run for real.
+Requires Node.js 22.13 or later. Stile is not yet published to npm; install it from this repository. The design is in `agents/TRD.md`.
 
 ## What it measures
 
@@ -145,11 +145,11 @@ The server side receives reports from many projects and stores them for dashboar
   - `CLICKHOUSE_URL` (required for `clickhouse`), `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`.
   - `STILE_HOST` (default `127.0.0.1`), `STILE_PORT` (default `3001`).
 - **ClickHouse** schema: `infra/clickhouse/init.sql`. **Grafana** dashboards and datasource: `infra/grafana/`.
-- **Compose:** `infra/docker-compose.yml` serves ClickHouse on `127.0.0.1:8123` and Grafana on `127.0.0.1:3000`. Set `CLICKHOUSE_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in the environment or in `infra/.env` (never commit it). `CLICKHOUSE_USER` defaults to `stile`.
+- **Compose:** `infra/docker-compose.yml` serves ClickHouse on `127.0.0.1:8123` and Grafana on `127.0.0.1:3000`. Set `CLICKHOUSE_PASSWORD`, `GRAFANA_DB_PASSWORD` (Grafana's read-only database user) and `GRAFANA_ADMIN_PASSWORD` in the environment or in `infra/.env` (never commit it). `CLICKHOUSE_USER` defaults to `stile`.
 
 A project sends reports with an `http` reporter: `url` is the ingester, `token` one of `STILE_TOKENS`.
 
-**Not verified:** ClickHouse and Grafana have never been run for real, so the compose file, schema, ingestion and dashboards are untested end to end.
+The compose setup was checked locally with ClickHouse 26.12 and Grafana 13.4.1. It is not hardened for production: there is no TLS.
 
 ## MCP server
 

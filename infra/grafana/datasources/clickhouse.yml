@@ -10,9 +10,9 @@ datasources:
       host: clickhouse
       port: 8123
       protocol: http
-      username: $CLICKHOUSE_USER
+      username: stile_grafana
       defaultDatabase: stile
       timeout: "30"
       serverVersion: auto
     secureJsonData:
-      password: $CLICKHOUSE_PASSWORD
+      password: $GRAFANA_DB_PASSWORD

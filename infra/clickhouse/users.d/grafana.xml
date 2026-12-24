@@ -1,0 +1,21 @@
+<clickhouse>
+  <!-- Grafana only reads. readonly=2 still lets its plugin set query settings. -->
+  <profiles>
+    <stile_read>
+      <readonly>2</readonly>
+    </stile_read>
+  </profiles>
+  <users>
+    <stile_grafana>
+      <password from_env="GRAFANA_DB_PASSWORD"/>
+      <profile>stile_read</profile>
+      <quota>default</quota>
+      <networks>
+        <ip>::/0</ip>
+      </networks>
+      <grants>
+        <query>GRANT SELECT ON stile.*</query>
+      </grants>
+    </stile_grafana>
+  </users>
+</clickhouse>
