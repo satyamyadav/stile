@@ -12,7 +12,6 @@
       "{workspaceRoot}/.github/workflows/ci.yml"
     ]
   },
-  "nxCloudId": "68fbf212f40cd261d5159042",
   "plugins": [
     {
       "plugin": "@nx/eslint/plugin",
