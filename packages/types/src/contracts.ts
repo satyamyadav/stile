@@ -42,10 +42,17 @@ export interface Token {
   name: string;
   type: TokenType;
   value: string;
+  /** Other names code uses for it, such as "--primary" or "token.colorPrimary" */
+  aliases?: string[];
 }
 
 export interface DesignSystem {
+  /** Import sources; subpaths included */
   packages: string[];
+  /** Absolute files or folders, for a design system inside the repository */
+  paths?: string[];
+  /** Import prefixes from tsconfig "paths", mapped to absolute folders */
+  aliases?: Array<{ prefix: string; target: string }>;
   /** Packages that are not UI, left out of adoption */
   ignore: string[];
   tokens: Token[];
