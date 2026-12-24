@@ -113,3 +113,119 @@ describe("theme references and MUI names", () => {
     expect(flagged(await source(`<font color="orange" />`))).toEqual(["orange"]);
   });
 });
+
+describe("class names held elsewhere", () => {
+  it.each<[string, string, string[]]>([
+    ["variables", `const base = "p-[1px]"; let extra = "p-[2px]"; if (on) extra = "p-[3px]"; extra += " p-[4px]"; <a className={cn(base, extra)} />`, ["1px", "2px", "3px", "4px"]],
+    ["objects and arrays", `const map = { a: "p-[1px]", b: { root: "p-[2px]" } }; const list = ["p-[3px]", "p-[4px]"]; <a className={map[key]} />; <b className={map.b.root} />; <c className={list.join(" ")} />`, ["1px", "2px", "3px", "4px"]],
+    ["mapped and destructured items", `const items = [{ tone: "bg-red-500" }]; const { tone } = { tone: "p-[1px]" }; <a className={tone} />; items.map((item) => <b className={item.tone} />)`, ["1px", "bg-red-500"]],
+    ["functions, state and defaults", `function pick(on) { return on ? "p-[1px]" : "p-[2px]"; } const [size, setSize] = useState("p-[3px]"); setSize("p-[4px]"); function A({ pad = "p-[5px]" }) { return <a className={cn(pick(on), size, pad, \`m-0 \${more}\`)} />; } const more = "p-[6px]";`, ["1px", "2px", "3px", "4px", "5px", "6px"]],
+    ["class properties and slots", `const slot = "p-[2px]"; const props = { className: "p-[1px]", classNames: { root: slot } }; <a classNames={{ root: "p-[3px]", item: () => "p-[4px]", list: on ? "p-[5px]" : cn("p-[6px]") }} />; <b classes={{ paper: "p-[7px]" }} />`, ["1px", "2px", "3px", "4px", "5px", "6px", "7px"]],
+    ["tv", `import { tv } from "tailwind-variants"; const extra = "p-[8px]"; tv({ base: "p-[1px]", slots: { icon: "p-[2px]" }, variants: { size: { sm: "p-[3px]", md: { icon: "p-[4px]" }, lg: extra } }, compoundVariants: [{ size: "bg-red-500", class: { icon: "p-[5px]" } }], compoundSlots: [{ slots: ["icon"], className: "p-[6px]" }], defaultVariants: { size: "bg-red-500" } })`, ["1px", "2px", "3px", "8px", "4px", "5px", "6px"]],
+    ["cva config in a variable", `const config = { variants: { size: { sm: "p-[1px]" } } }; cva("", config)`, ["1px"]],
+  ])("flags %s", async (_, code, expected) => {
+    expect(flagged(await source(code)).sort()).toEqual([...expected].sort());
+  });
+
+  it("leaves strings that do not reach a class position", async () => {
+    const result = await source(`
+      const unused = "bg-red-500";
+      const map = { a: "bg-red-500", b: "p-[1px]" };
+      const other = { tone: "p-[2px]" };
+      const fragment = "p-[3px]";
+      const glue = ["p-[4px]", "x"].join("-");
+      function f(value) { return <a className={cn(value, map.c, imported.x, \`w-\${fragment}\`, glue)} />; }
+      function g() { const unused = "p-0"; return <a className={unused} />; }
+      const recursive = (n) => (n ? recursive(n - 1) : "");
+      let loop = "p-0"; loop = loop + " m-0";
+      <b className={cn(recursive(2), loop, other.missing)} title={unused} />;
+    `);
+    expect(result.findings).toEqual([]);
+  });
+
+  it("flags sizes only where a spacing token has the value", async () => {
+    const code = `<a className="w-[16px] min-h-[16px] -top-[16px] inset-x-[16px] w-[300px] h-[calc(100%-16px)] max-w-[var(--x)] h-[var(--spacing-md)] w-16" />`;
+    const result = await source(code);
+    expect(flagged(result)).toEqual(["16px", "16px", "16px", "16px"]);
+    expect(used(result)).toEqual(["spacing.md"]);
+  });
+});
+
+describe("font shorthand and nested properties", () => {
+  it("reads only the size of font", async () => {
+    const result = await source(`
+      const a = css\`font: italic 600 14px/20px "Font 2px", serif;\`;
+      <a style={{ font: "12px/18px Arial", border: "1px solid red" }} />;
+      const styles = { font: { fontSize: 1, family: "x" }, other: { font: 14 }, third: { font: \`bold \${"13px"} serif\` } };
+    `);
+    expect(flagged(result)).toEqual(["14px", "12px", "red", "1", "13px"]);
+    expect(flagged(await sheet("a { font: 600 0.875rem/1.5 var(--font-family); b { font: var(--x)/20px serif; font: inherit } }"))).toEqual(["0.875rem"]);
+  });
+
+  it("reads SCSS nested properties", async () => {
+    const result = await sheet([
+      "a {",
+      "  font: { family: serif; size: 12px; }",
+      "  margin: 4px {",
+      "    left: 8px;",
+      "  }",
+      "  border: { radius: 3px; }",
+      "  &:hover { color: red; }",
+      "  b:not(.c) { size: 9px; }",
+      "}",
+    ].join("\n"));
+    expect(flagged(result)).toEqual(["12px", "4px", "8px", "3px", "red"]);
+  });
+
+  it("reads indented Sass", async () => {
+    const { findings } = await sheet([
+      "@use 'sass:map'",
+      "$gap: 4px",
+      "// color: red",
+      "   color: red",
+      "/* margin: 1px",
+      "   margin: 2px */",
+      ".a",
+      "  color: #000 // color: red",
+      "  font:",
+      "    size: 12px",
+      "  &:hover",
+      "    background: url(//x.png) blue",
+      "  padding: $gap /* 3px */",
+    ].join("\n"), "a.sass");
+    expect(findings.map((f) => [f.data?.["value"], f.line])).toEqual([["#000", 8], ["12px", 10], ["blue", 12]]);
+  });
+});
+
+describe("theme objects under other names", () => {
+  it("counts them", async () => {
+    const result = await source(`
+      import { theme as t } from "@/styles";
+      import design from "../theme";
+      import { colors as palette2 } from "./theme";
+      function A() {
+        const { colors } = useTheme();
+        const { palette, spacing: gaps } = useTheme();
+        const theme2 = useTheme();
+        const { token: antd } = theme.useToken();
+        const { primary } = palette;
+        return <a style={{ color: colors.primary.main, background: palette.primary.main, fill: t.colors.accent, stroke: theme2.palette.grey[800],
+          borderColor: antd.colorBrand, outlineColor: primary.main, caretColor: design.palette.primary.main, accentColor: palette2.accent, gap: gaps.md, margin: theme2.spacing(2) }} />;
+      }
+      const B = styled.div(({ theme: { palette: p } }) => ({ color: p.primary.main }));
+    `);
+    expect(used(result)).toEqual([
+      "color.primary.main", "color.primary.main", "color.accent", "color.grey.800", "color.accent", "color.primary.main",
+      "color.primary.main", "color.accent", "spacing.md", "theme.spacing", "color.primary.main",
+    ]);
+    expect(result.findings).toEqual([]);
+  });
+
+  it("does not take other objects for a theme", async () => {
+    const result = await source(`
+      const { colors } = useBrand(); const { theme } = useTheme(); import { colors as c } from "chalk";
+      <a style={{ color: colors.primary, background: theme, fill: c.accent }} />;
+    `);
+    expect(result.facts).toEqual([]);
+  });
+});

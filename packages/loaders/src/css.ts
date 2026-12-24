@@ -1,5 +1,5 @@
 /**
- * Reads .css, .scss and .less files into their declarations. This is not a full
+ * Reads .css, .scss, .sass and .less files into their declarations. This is not a full
  * parser: it only needs to tell declarations from selectors, at-rules and comments.
  */
 import { Loader, SourceFile } from "@stile/types";
@@ -39,13 +39,30 @@ function parse(file: SourceFile): Declaration[] {
   let blocks = 0;
   /** Braces opened by #{...} and @{...}, which are part of the text */
   let interpolations = 0;
+  /** Per open block, the prefix of SCSS nested properties: "font-" inside font: { } */
+  const namespaces: string[] = [];
+  const nests = /\.scss$/i.test(file.path);
+
+  /** The prefix a block gives its declarations, when its head is a property and not a selector */
+  const namespace = (end: number): string => {
+    const head = clean.slice(start, end).join("");
+    const found = /^\s*([a-z][a-z-]*):(?:\s*$|\s+\S)/.exec(head);
+    if (!nests || !found) return "";
+    // "font: bold {" sets font and nests under it; other words before ":" are selectors
+    if (head.slice(head.indexOf(":") + 1).trim()) {
+      if (!/^(font|margin|padding|border(-\w+)*|background|text-decoration)$/.test(found[1])) return "";
+      declare(end);
+    }
+    return `${namespaces[namespaces.length - 1] ?? ""}${found[1]}-`;
+  };
 
   const declare = (end: number) => {
     const statement = clean.slice(start, end).join("");
     const found = DECLARATION.exec(statement);
     if (!found) return;
     const [, space, property, separator, value] = found;
-    declarations.push({ property, value, offset: start + space.length + property.length + separator.length });
+    const prefix = /^[a-z]/i.test(property) ? (namespaces[namespaces.length - 1] ?? "") : "";
+    declarations.push({ property: `${prefix}${property}`, value, offset: start + space.length + property.length + separator.length });
   };
 
   for (let i = 0; i < content.length; i++) {
@@ -79,11 +96,13 @@ function parse(file: SourceFile): Declaration[] {
       interpolations--;
     } else if (c === "{") {
       blocks++;
+      namespaces.push(namespace(i));
       parens = 0;
       start = i + 1;
     } else if (c === "}") {
       if (--blocks < 0) fail(i, 'Unexpected "}"');
       declare(i);
+      namespaces.pop();
       parens = 0;
       start = i + 1;
     } else if (c === ";" && !parens) {
@@ -96,10 +115,61 @@ function parse(file: SourceFile): Declaration[] {
   return declarations;
 }
 
+/** The end of the line's content, before a trailing comment */
+function commentAt(line: string): number {
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"' || c === "'") {
+      for (i++; i < line.length && line[i] !== c; i++) if (line[i] === "\\") i++;
+    } else if (c === "(") {
+      // An unquoted URL may hold "//"
+      const close = /url$/i.test(line.slice(0, i)) ? line.indexOf(")", i) : -1;
+      if (close >= 0) i = close;
+    } else if (c === "/" && (line[i + 1] === "/" || line[i + 1] === "*")) return i;
+  }
+  return line.length;
+}
+
+/**
+ * The indented syntax: one declaration per line, "property: value", with nesting
+ * by indentation. A line that is not of that form is a selector or a directive.
+ */
+function parseIndented(content: string): Declaration[] {
+  const declarations: Declaration[] = [];
+  /** Open nested properties, by the indentation of their head */
+  const namespaces: Array<{ indent: number; prefix: string }> = [];
+  /** Lines indented further than this belong to a comment */
+  let comment: number | undefined;
+  let offset = 0;
+  for (const line of content.split("\n")) {
+    const at = offset;
+    offset += line.length + 1;
+    const text = line.replace(/\/\*.*?\*\//g, (m) => " ".repeat(m.length)).replace(/\r$/, "");
+    if (!text.trim()) continue;
+    const indent = text.length - text.trimStart().length;
+    if (comment !== undefined && indent > comment) continue;
+    comment = /^\s*\/[/*]/.test(text) ? indent : undefined;
+    if (comment !== undefined) continue;
+    while (namespaces.length && namespaces[namespaces.length - 1].indent >= indent) namespaces.pop();
+
+    const code = text.slice(0, commentAt(text));
+    const found = /^(\s*)(@apply(?=\s)|(?:--|[$@]|-)?[A-Za-z_][\w-]*(?=:(?:\s|$)))(:?)(.*)$/.exec(code);
+    if (!found) continue;
+    const [, space, property, separator, value] = found;
+    const prefix = /^[a-z]/i.test(property) ? (namespaces[namespaces.length - 1]?.prefix ?? "") : "";
+    if (separator && !value.trim()) namespaces.push({ indent, prefix: `${prefix}${property}-` });
+    else {
+      declarations.push({ property: `${prefix}${property}`, value, offset: at + space.length + property.length + separator.length });
+    }
+  }
+  return declarations;
+}
+
 export const cssLoader: Loader<Stylesheet> = {
   name: "css",
   apiVersion: 1,
   load(file: SourceFile) {
-    return { kind: "css", data: { declarations: parse(file) } };
+    const declarations = /\.sass$/i.test(file.path) ? parseIndented(file.content) : parse(file);
+    return { kind: "css", data: { declarations } };
   },
 };

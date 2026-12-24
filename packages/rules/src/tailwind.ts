@@ -1,7 +1,7 @@
 /** What a Tailwind class says about tokens */
 import { Token, TokenType } from "@stile/types";
 import { tokenForClass } from "./token-names";
-import { scanValue } from "./style-values";
+import { scanValue, tokenFor } from "./style-values";
 
 export interface ClassValue {
   category: TokenType;
@@ -11,6 +11,9 @@ export interface ClassValue {
 }
 
 const SPACING = /^(?:[pm][xytrblse]?|gap(?:-[xy])?|space-[xy])$/;
+/** Sizes and offsets are mostly layout dimensions no spacing token is meant for */
+const SIZE = /^(?:w|h|min-[wh]|max-[wh]|size|top|left|right|bottom|inset(?:-[xy])?)$/;
+const LONE_LENGTH = /^-?\d*\.?\d+(?:px|rem|em|pt)$/;
 const RADIUS = /^rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?$/;
 const COLOR = /^(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|shadow|decoration|accent|caret|divide|placeholder)$/;
 const UTILITY = /^(space-[xy]|gap-[xy]|gap|ring-offset|border-[xytrblse]|rounded-(?:tl|tr|bl|br|ss|se|es|ee|[trblse])|[a-z]+)(?:-(.+))?$/;
@@ -33,6 +36,17 @@ function utility(className: string): string {
 function arbitrary(prefix: string, content: string, tokens: Token[]): ClassValue[] {
   const hint = /^([a-z-]+):(?!\/)/.exec(content);
   const value = (hint ? content.slice(hint[0].length) : content).replace(/_/g, " ");
+  // Reported only where a spacing token has the value, so that it can be fixed
+  if (SIZE.test(prefix)) {
+    if (LONE_LENGTH.test(value)) {
+      return tokenFor(value, "spacing", tokens) ? [{ category: "spacing", value, status: "hardcoded" }] : [];
+    }
+    return /^(?:var\(|--)/.test(value)
+      ? scanValue(value, "spacing", tokens)
+          .filter((m) => m.token && tokens.some((t) => t.type === "spacing" && t.name === m.token))
+          .map((m) => ({ category: "spacing", value: m.token as string, status: "token" }))
+      : [];
+  }
   let category: TokenType | undefined;
   if (SPACING.test(prefix)) category = "spacing";
   else if (RADIUS.test(prefix)) category = "radius";

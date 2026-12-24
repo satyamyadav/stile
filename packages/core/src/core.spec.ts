@@ -140,6 +140,40 @@ describe("core", () => {
     ]);
   });
 
+  it("maps workspace packages, their exports and imports, and partial wildcards", () => {
+    const manifest = (folder: string, content: object) => {
+      fs.mkdirSync(path.join(root, folder), { recursive: true });
+      write(`${folder}/package.json`, JSON.stringify(content));
+    };
+    manifest(".", { name: "mono", workspaces: ["packages/*", "../outside", "!packages/old"] });
+    manifest("packages/kit", {
+      name: "@acme/kit",
+      main: "./dist/index.js",
+      imports: { "#lib/*": "./src/lib/*.ts", "#dep": "some-package", "#up": "./../../secret.ts" },
+      exports: {
+        "./button": { types: "./dist/button.d.ts", "kit-source": "./src/button.tsx" },
+        "./*": ["./src/*.ts"],
+        "./private": null,
+      },
+    });
+    manifest("packages/old", { name: "old" });
+    write("tsconfig.json", `{ "compilerOptions": { "paths": { "@app*": ["./src/app*"], "a/*/b": ["./x/*/y"] } } }`);
+
+    const aliases = pipeline().config.designSystem.aliases ?? [];
+    const targets = (prefix: string) =>
+      aliases.filter((a) => a.prefix === prefix).map((a) => path.relative(root, a.target));
+
+    expect(targets("@app*")).toEqual(["src/app*"]);
+    expect(targets("a/*/b")).toEqual(["x/*/y"]);
+    expect(targets("@acme/kit/button")).toEqual(["packages/kit/src/button.tsx", "packages/kit/dist/button.d.ts"]);
+    expect(targets("@acme/kit/*")).toEqual(["packages/kit/src/*.ts"]);
+    expect(targets("@acme/kit/")).toEqual(["packages/kit", "packages/kit/src"]);
+    expect(targets("@acme/kit")).toEqual(["packages/kit", "packages/kit/src", "packages/kit/dist/index.js"]);
+    expect(targets("#lib/*")).toEqual(["packages/kit/src/lib/*.ts"]);
+    expect([...targets("#dep"), ...targets("#up"), ...targets("@acme/kit/private"), ...targets("old")]).toEqual([]);
+    expect(targets("mono/")).toEqual(["", "src"]);
+  });
+
   it("rejects a design system path that does not exist", () => {
     expect(() => pipeline({ designSystem: { packages: ["./missing"] } })).toThrow("path not found: ./missing");
   });

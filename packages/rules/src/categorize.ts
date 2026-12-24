@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as ts from "typescript";
 import { DesignSystem } from "@stile/types";
 import { fromPackage, Import, readImports, Tag, walk } from "./ast";
-import { isInside, resolveImport } from "./resolve";
+import { isInside, isLocalImport, resolveImport } from "./resolve";
 
 export type Category = "ds" | "custom" | "other" | "ignored";
 
@@ -16,24 +16,64 @@ interface Module {
   file: string;
   sourceFile: ts.SourceFile;
   imports: Map<string, Import>;
-  variables?: Map<string, ts.Expression>;
+  variables?: Map<string, Variable>;
+}
+
+interface Variable {
+  value: ts.Expression;
+  /** The property taken from the value by destructuring */
+  property?: string;
 }
 
 /** Parsed re-export files, kept for one configuration, so for one scan */
 const caches = new WeakMap<DesignSystem, Map<string, Module | null>>();
 
-function variablesOf(module: Module): Map<string, ts.Expression> {
+function variablesOf(module: Module): Map<string, Variable> {
   if (!module.variables) {
-    const variables = new Map<string, ts.Expression>();
+    const variables = new Map<string, Variable>();
     walk(module.sourceFile, (node) => {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
-        variables.set(node.name.text, node.initializer);
+      if (!ts.isVariableDeclaration(node) || !node.initializer) return;
+      const value = node.initializer;
+      if (ts.isIdentifier(node.name)) variables.set(node.name.text, { value });
+      else if (ts.isObjectBindingPattern(node.name)) {
+        for (const { name, propertyName, dotDotDotToken } of node.name.elements) {
+          const property = propertyName ?? name;
+          if (dotDotDotToken || !ts.isIdentifier(name) || !ts.isIdentifier(property)) continue;
+          variables.set(name.text, { value, property: property.text });
+        }
       }
     });
+    // A top level function or class is not replaced by a variable of an inner scope
+    for (const statement of module.sourceFile.statements) {
+      if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) && statement.name) {
+        variables.delete(statement.name.text);
+      }
+    }
     module.variables = variables;
   }
   return module.variables;
 }
+
+/** ["Form", "Item"] for Form.Item; undefined for anything that is not a name or a property of one */
+function namesOf(node: ts.Expression): string[] | undefined {
+  if (ts.isIdentifier(node)) return [node.text];
+  if (ts.isPropertyAccessExpression(node)) {
+    const owner = namesOf(node.expression);
+    return owner && [...owner, node.name.text];
+  }
+  if (
+    ts.isParenthesizedExpression(node) || ts.isAsExpression(node) ||
+    ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)
+  ) {
+    return namesOf(node.expression);
+  }
+  return undefined;
+}
+
+const declares = (name: ts.BindingName, wanted: string): boolean =>
+  ts.isIdentifier(name)
+    ? name.text === wanted
+    : ts.isObjectBindingPattern(name) && name.elements.some((element) => declares(element.name, wanted));
 
 function isCreateContext(node: ts.Expression): boolean {
   if (!ts.isCallExpression(node)) return false;
@@ -94,9 +134,12 @@ export function categorizer(
     if (isListed(source, designSystem.packages)) return "ds";
     const namespace = found.imported === "*";
     const name = namespace ? members[0] : found.imported;
-    if (source === "react" && REACT_STRUCTURAL.includes(name)) return "ignored";
+    // React.Fragment through the default import names the member, not "default"
+    if (source === "react" && REACT_STRUCTURAL.includes(found.imported === "default" ? members[0] : name)) return "ignored";
     const target = resolveImport(from, source, designSystem);
-    if (target === undefined) return /^(\.|\/|@\/|~\/)/.test(source) ? "custom" : "other";
+    if (target === undefined) {
+      return /^(\.|\/|@\/|~\/)/.test(source) || isLocalImport(source, designSystem) ? "custom" : "other";
+    }
     if (isInside(target, designSystem)) return "ds";
     const module = depth < MAX_DEPTH && name !== undefined ? load(target) : null;
     return (module && exported(module, name, namespace ? members.slice(1) : members, depth + 1)) || "custom";
@@ -106,13 +149,25 @@ export function categorizer(
   function local(module: Module, name: string, members: string[], depth: number): Category {
     const found = module.imports.get(name);
     if (found) return imported(module.file, found, members, depth);
-    const value = variablesOf(module).get(name);
-    if (!value || depth >= MAX_DEPTH) return "custom";
-    if (isCreateContext(value)) return "ignored";
-    const target = styledTarget(value);
-    if (!target) return "custom";
-    const [base, ...rest] = target.getText(module.sourceFile).replace(/\s+/g, "").split(".");
-    return local(module, base, rest, depth + 1);
+    const variable = variablesOf(module).get(name);
+    if (!variable || depth >= MAX_DEPTH) return "custom";
+    const { value, property } = variable;
+    if (property === undefined) {
+      if (isCreateContext(value)) return "ignored";
+      const target = styledTarget(value);
+      if (target) return expression(module, target, [], depth + 1) ?? "custom";
+    }
+    // Another name for a component, such as Form.Item or { Title } of Typography
+    const taken = property === undefined ? members : [property, ...members];
+    return expression(module, value, taken, depth + 1) ?? "custom";
+  }
+
+  /** A name or property chain; undefined for other expressions */
+  function expression(module: Module, node: ts.Expression, members: string[], depth: number): Category | undefined {
+    const names = namesOf(node);
+    if (!names) return undefined;
+    const [base, ...rest] = names;
+    return local(module, base, [...rest, ...members], depth);
   }
 
   /** What a module exports under a name; undefined if it does not */
@@ -139,16 +194,13 @@ export function categorizer(
         }
       } else if (ts.isExportAssignment(statement) && name === "default") {
         const value = statement.expression;
-        if (ts.isIdentifier(value)) return local(module, value.text, members, depth);
+        const alias = expression(module, value, members, depth);
+        if (alias) return alias;
         const target = styledTarget(value);
-        if (!target) return "custom";
-        const [base, ...rest] = target.getText(module.sourceFile).replace(/\s+/g, "").split(".");
-        return local(module, base, rest, depth);
+        return (target && expression(module, target, [], depth)) ?? "custom";
       } else if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
         if (ts.isVariableStatement(statement)) {
-          const declared = statement.declarationList.declarations.some(
-            (d) => ts.isIdentifier(d.name) && d.name.text === name
-          );
+          const declared = statement.declarationList.declarations.some((d) => declares(d.name, name));
           if (declared) return local(module, name, members, depth);
         } else if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
           if (hasModifier(statement, ts.SyntaxKind.DefaultKeyword) ? name === "default" : statement.name?.text === name) {

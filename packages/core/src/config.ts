@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DesignSystem, RuleOptions, ScoringConfig, StileConfig } from "@stile/types";
 import { Builtins, loadModule, resolveExtension } from "./extensions";
-import { readAliases } from "./aliases";
+import { readAliases, readPackageAliases } from "./aliases";
 import { readTokens } from "./tokens";
 
 export const DEFAULT_EXCLUDES = ["**/node_modules/**", "**/dist/**", "**/build/**"];
@@ -177,6 +177,7 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
 
   const include = config.include ?? ["src/**/*"];
   const { packages, paths } = splitDesignSystem(config.designSystem?.packages ?? [], root);
+  const folders = projectFolders(root, include, paths);
 
   return {
     project: config.project as string,
@@ -193,7 +194,7 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
     designSystem: {
       packages,
       paths,
-      aliases: readAliases(projectFolders(root, include, paths)),
+      aliases: [...readAliases(folders), ...readPackageAliases(root, folders)],
       ignore: config.designSystem?.ignore ?? [],
       tokens: config.tokens ? readTokens(path.resolve(root, config.tokens)) : [],
     },

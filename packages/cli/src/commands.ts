@@ -2,7 +2,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import chalk from "chalk";
-import { createPipeline, deliver, loadConfig, scan } from "@stile/core";
+import { createPipeline, deliver, loadConfig, scan, workspacePackages } from "@stile/core";
 import { createLocalStore, renderHtmlReport } from "@stile/store-local";
 import { builtins, defaults } from "./builtins";
 
@@ -57,21 +57,26 @@ export async function runReport(
   }
 }
 
-function readPackage(dir: string): any {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf-8"));
-  } catch {
-    return {};
-  }
-}
+const usesReact = (manifest: Record<string, any>) =>
+  Boolean(manifest.dependencies?.react || manifest.peerDependencies?.react);
 
 export function runInit(dir: string, designSystem: string[]): void {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${path.resolve(dir)}`);
   const target = path.join(dir, "stile.config.js");
   if (fs.existsSync(target)) throw new Error(`${target} already exists`);
 
-  const manifest = readPackage(dir);
-  const react = Boolean(manifest.dependencies?.react || manifest.peerDependencies?.react);
+  const root = path.resolve(dir);
+  const packagesFound = workspacePackages(root);
+  const manifest = packagesFound.find((found) => found.folder === root)?.manifest ?? {};
+  const reactFolders = packagesFound.filter((found) => usesReact(found.manifest)).map((found) => found.folder);
+  const react = reactFolders.length > 0;
+  // The preset scans "src", which a monorepo keeps inside its packages
+  const include = reactFolders.includes(root)
+    ? []
+    : reactFolders.map((folder) => {
+        const source = fs.existsSync(path.join(folder, "src")) ? path.join(folder, "src") : folder;
+        return `${path.relative(root, source).split(path.sep).join("/")}/**/*.{ts,tsx,js,jsx,css,scss,less}`;
+      });
   const project = manifest.name || path.basename(path.resolve(dir));
   const packages = designSystem.length ? designSystem : ["@your-org/design-system"];
   const rules = react ? "" : `\n  rules: {\n    "component-usage": {},\n    tokens: {},\n  },`;
@@ -82,7 +87,9 @@ export function runInit(dir: string, designSystem: string[]): void {
   fs.writeFileSync(
     target,
     `${header} {
-  project: ${JSON.stringify(project)},${react ? `\n  extends: ["@stile/preset-react"],` : ""}
+  project: ${JSON.stringify(project)},${react ? `\n  extends: ["@stile/preset-react"],` : ""}${
+      include.length ? `\n  include: ${JSON.stringify(include)},` : ""
+    }
   designSystem: { packages: ${JSON.stringify(packages)} },
   // tokens: "./tokens.json",${rules}
   reporters: ["terminal", "json", "store"],

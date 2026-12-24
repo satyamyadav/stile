@@ -16,7 +16,7 @@ A scan produces three scores, each from 0 to 1, or `null` when there is no data 
 
 `overall` is the weighted average of the scores that are not `null`. It is `null` when both `adoption` and `tokens` are, so compliance alone gives no headline score. Each file's penalty sums its findings (`error` 1, `warn` 0.25), capped at 1; `info` findings do not count. Weights, penalties and formulas can be replaced in `scoring`.
 
-The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
+The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
 
 ## Quick start
 
@@ -29,7 +29,7 @@ npx stile scan                              # runs the rules and the reporters
 npx stile report -o stile-report.html       # HTML report from the local store
 ```
 
-`init` extends `@stile/preset-react` when `package.json` lists `react`; otherwise it writes the default rules. `-d` takes several packages. `report` needs `"store"` in `reporters` and a prior scan.
+`init` extends `@stile/preset-react` when `package.json`, or that of a workspace, lists `react`; otherwise it writes the default rules. If only workspaces list it, `include` is set to their `src` folders (or the workspace folder). `-d` takes several packages. `report` needs `"store"` in `reporters` and a prior scan.
 
 ## Commands
 
@@ -86,11 +86,13 @@ An entry of `designSystem.packages` that is a path (`"./src/ui"`, or any file or
 - Its own files record no component uses.
 - A path that starts with `./` or `../` and does not exist is an error.
 
-Aliases are read from the `tsconfig.json` or `jsconfig.json` in the config's folder and in the folders leading to each `include` glob and design system path. An alias written literally, such as `packages: ["@/components/ui"]`, matches imports spelled that way only, and the folder's own files are still counted.
+Aliases are read from the `tsconfig.json` or `jsconfig.json` in the config's folder and in the folders leading to each `include` glob and design system path. Wildcards may be partial (`"@app*"`).
+
+The repository's own packages are resolved the same way, from their manifests only: workspace packages (also when the config sits below the workspace root) and any package among the scanned folders, by `name`, `exports` and `#` `imports`. Where `exports` names several files, those under a condition containing `source` come first and build output last; without a match, the path inside the package or its `src` folder is tried. An alias written literally, such as `packages: ["@/components/ui"]`, matches imports spelled that way only, and the folder's own files are still counted.
 
 ### How components are classed
 
-A component made with `styled(X)` has the category of `X`. React contexts used as tags (`createContext()` results, and names ending in `Context`) and `Provider` and `Consumer` are ignored.
+A component made with `styled(X)` has the category of `X`, and so does another name for it: `const Item = Form.Item` or `const { Title } = Typography`, also when exported from a local file. React contexts used as tags (`createContext()` results, and names ending in `Context`) and `Provider` and `Consumer` are ignored.
 
 ### Monorepos
 

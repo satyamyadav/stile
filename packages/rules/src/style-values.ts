@@ -12,10 +12,14 @@ export const camelCase = (name: string) => name.replace(/-([a-z])/g, (_, letter:
 export function categoryOf(property: string): TokenType | undefined {
   const name = camelCase(property);
   if (RADIUS_PROPS.test(name)) return "radius";
-  if (name === "fontSize") return "fontSize";
+  // Only the size of a "font" shorthand is covered: see fontSizePart
+  if (name === "fontSize" || name === "font") return "fontSize";
   if (SPACING_PROPS.test(name)) return "spacing";
   return COLOR_PROPS.test(name) ? "color" : undefined;
 }
+
+/** The size in a "font" shorthand: what follows "/" is the line height and the family */
+export const fontSizePart = (value: string) => value.split("/")[0];
 
 const NAMED_COLORS = new Set(
   ("aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue " +

@@ -12,6 +12,6 @@ export const loaders: Record<string, Loader> = { ts: tsLoader, css: cssLoader, m
 
 export const defaultLoaders: NonNullable<StileConfig["loaders"]> = [
   { test: /\.[cm]?[jt]sx?$/, use: "ts" },
-  { test: /\.(css|scss|less)$/, use: "css" },
+  { test: /\.(css|scss|sass|less)$/, use: "css" },
   { test: /(^|\/)package\.json$/, use: "manifest" },
 ];

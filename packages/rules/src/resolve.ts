@@ -39,16 +39,44 @@ function shared(a: string, b: string): number {
   return count;
 }
 
+type Alias = NonNullable<DesignSystem["aliases"]>[number];
+
+/** What a specifier leaves for the target; a prefix may be exact, end in "/", or hold one "*" */
+function captured(prefix: string, specifier: string): string | undefined {
+  const [head, tail] = prefix.split("*");
+  if (tail !== undefined) {
+    const fits = specifier.length >= head.length + tail.length && specifier.startsWith(head) && specifier.endsWith(tail);
+    return fits ? specifier.slice(head.length, specifier.length - tail.length) : undefined;
+  }
+  if (prefix === "" || prefix.endsWith("/")) {
+    return specifier.startsWith(prefix) ? specifier.slice(prefix.length) : undefined;
+  }
+  return specifier === prefix ? "" : undefined;
+}
+
+const specificity = ({ prefix }: Alias) => prefix.split("*")[0].length;
+
 /** Where a specifier may point inside the repository, most likely first */
 function bases(from: string, specifier: string, designSystem: DesignSystem): string[] {
   if (/^(\.\.?(\/|$)|\/)/.test(specifier)) return [path.resolve(path.dirname(from), specifier)];
   return (designSystem.aliases ?? [])
-    .filter(({ prefix }) =>
-      prefix === "" || prefix.endsWith("/") ? specifier.startsWith(prefix) : specifier === prefix
-    )
+    .filter(({ prefix }) => captured(prefix, specifier) !== undefined)
     // The longest prefix wins; between projects of a monorepo, the one nearest the importing file
-    .sort((a, b) => b.prefix.length - a.prefix.length || shared(b.target, from) - shared(a.target, from))
-    .map(({ prefix, target }) => path.join(target, specifier.slice(prefix.length)));
+    .sort((a, b) => specificity(b) - specificity(a) || shared(b.target, from) - shared(a.target, from))
+    .map(({ prefix, target }) => {
+      const rest = captured(prefix, specifier) as string;
+      return target.includes("*") ? path.normalize(target.split("*").join(rest)) : path.join(target, rest);
+    });
+}
+
+/** True if an alias or package name maps the specifier into a folder of the repository */
+export function isLocalImport(specifier: string, designSystem: DesignSystem): boolean {
+  return (designSystem.aliases ?? []).some(({ prefix, target }) => {
+    // A bare "baseUrl" or "*" matches every package name, so it says nothing
+    if (specificity({ prefix, target }) === 0 || captured(prefix, specifier) === undefined) return false;
+    const fixed = target.includes("*") ? path.dirname(target.split("*")[0] + "_") : target;
+    return !fixed.split(path.sep).includes("node_modules") && fs.existsSync(fixed);
+  });
 }
 
 /** The local file an import names; "ds" if it points into a design system path */

@@ -164,7 +164,82 @@ describe("component-usage with a design system in the repository", () => {
     ]);
   });
 
+  it("gives member aliases the category of their source", async () => {
+    write("src/aliases.ts", `
+      import { Typography, Form } from "@acme/ui";
+      import { motion } from "framer-motion";
+      export const { Title, Text: Copy } = Typography;
+      export const FormItem = Form.Item;
+      const Moving = motion.div;
+      export { Moving };
+      export default Form.List;
+    `);
+    expect(
+      await categories(`
+        import { Typography, Form } from "@acme/ui";
+        import List, { Title, Copy, FormItem, Moving } from "@/aliases";
+        const { Paragraph } = Typography;
+        const Item = Form.Item as React.FC;
+        const Again = Item;
+        const Local = () => null;
+        const Renamed = Local;
+        function Page(props) {
+          const { Icon } = props;
+          return <><Paragraph /><Item /><Again /><Renamed /><Icon />
+            <Title /><Copy /><FormItem /><Moving /><List /></>;
+        }
+      `)
+    ).toEqual([
+      ["Paragraph", "ds"],
+      ["Item", "ds"],
+      ["Again", "ds"],
+      ["Renamed", "custom"],
+      ["Icon", "custom"],
+      ["Title", "ds"],
+      ["Copy", "ds"],
+      ["FormItem", "ds"],
+      ["Moving", "other"],
+      ["List", "ds"],
+    ]);
+  });
+
+  it("follows exact, prefix and pattern aliases of the repository's packages", async () => {
+    write("pkg/kit/src/dialog.tsx", `export const Dialog = () => null;`);
+    write("pkg/app/src/header.tsx", `export const Header = () => null;`);
+    write("pkg/ui/src/chip.tsx", `export const Chip = () => null;`);
+    const aliases = [
+      { prefix: "#header", target: path.join(root, "pkg/app/src/header.tsx") },
+      { prefix: "kit/*/view", target: path.join(root, "pkg/kit/src/*.tsx") },
+      { prefix: "@app*", target: path.join(root, "pkg/app/src*") },
+      { prefix: "ui/", target: path.join(root, "pkg/ui/src") },
+      { prefix: "kit/", target: path.join(root, "pkg/kit") },
+      { prefix: "react", target: path.join(root, "node_modules/react") },
+    ];
+    const designSystem = { packages: [], paths: [path.join(root, "pkg/ui")], aliases };
+    const { facts } = await runRule(
+      componentUsage,
+      `
+        import { Header } from "#header";
+        import { Dialog } from "kit/dialog/view";
+        import { Header as Partial } from "@app/header";
+        import { Chip } from "ui/chip";
+        import Icon from "kit/icon.svg";
+        import { Other } from "kite";
+        const x = <><Header /><Dialog /><Partial /><Chip /><Icon /><Other /></>;
+      `,
+      { designSystem, root }
+    );
+    expect(facts.map((f) => f.data?.["category"])).toEqual(["custom", "custom", "custom", "ds", "custom", "other"]);
+  });
+
   it("records nothing for the design system's own files", async () => {
     expect(await categories(`const A = () => null; const x = <A />;`, "src/ui/button.tsx")).toEqual([]);
+  });
+});
+
+describe("React members through the default import", () => {
+  it("ignores React.Fragment", async () => {
+    const { facts } = await runRule(componentUsage, `import React from "react"; const x = <React.Fragment />;`);
+    expect(facts.map((f) => f.data?.["category"])).toEqual(["ignored"]);
   });
 });

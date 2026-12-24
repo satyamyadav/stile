@@ -4,3 +4,4 @@ export * from "./extensions";
 export * from "./git";
 export * from "./pipeline";
 export * from "./tokens";
+export * from "./workspaces";

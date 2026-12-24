@@ -186,8 +186,8 @@ export default {
 - `tokens` reads TypeScript, stylesheets (CSS, SCSS, Less) and Tailwind class names. A var() fallback is not flagged.
 - Component classification resolves imports, including aliases and namespace members (`M.Card`).
 - `tokens` covers color, spacing, font size and radius to start. Bare numbers in `sx` and in design system component props are theme scale steps and are not flagged.
-- `component-usage` ignores context providers, consumers and contexts used as tags. A `styled(X)` component has the category of `X`.
-- A design system inside the repository is named by path in `designSystem.packages`. The core fills `DesignSystem.paths` and `DesignSystem.aliases` (from tsconfig and jsconfig `paths` and `baseUrl`); files in those paths record no component facts.
+- `component-usage` ignores context providers, consumers and contexts used as tags. A `styled(X)` component, a member alias (`const Item = Form.Item`) and a destructured name (`const { Title } = Typography`) have the category of their source.
+- A design system inside the repository is named by path in `designSystem.packages`. The core fills `DesignSystem.paths` and `DesignSystem.aliases` (from tsconfig and jsconfig `paths` and `baseUrl`, and from the `name`, `exports` and `imports` of the repository's package manifests; nothing is run). An alias prefix ending in `/` or empty matches by prefix, one with `*` is a pattern, any other is exact; files in those paths record no component facts.
 - `dependency` reads workspace manifests too; a rule's `files` may be a function of the project root.
 - `pattern` is limited to imports, props and text. Anything more complex is a custom rule.
 
