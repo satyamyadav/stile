@@ -66,6 +66,8 @@
 
 - **R.2** (2026-12-25): ingester, ClickHouse 26.12 and Grafana 13.4.1 verified with the compose file; Grafana now uses a read-only user
 
+- **R.3** (2026-12-25): CI passes on GitHub for `main` at cedc341
+
 ---
 
 ## Notes
