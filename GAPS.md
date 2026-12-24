@@ -1,6 +1,6 @@
 # Stile gap list
 
-Collected 2026-12-25 across four areas: `rootDir` and paths, false violations, score and counts, export. Nothing here has been fixed.
+Collected 2026-12-25 across four areas: `rootDir` and paths, false violations, score and counts, export. This describes the 1.2 code, which has since been fixed or replaced by 2.0.
 
 **Evidence:** `R` = reproduced, `C` = read from code only. S3, Kafka and ClickHouse were stand-ins (stubs or fakes). Postgres and Grafana were not run.
 

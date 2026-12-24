@@ -1,351 +1,184 @@
-# 🧩 Stile - Design System Analytics & Adherence Platform
+# Stile
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Nx](https://img.shields.io/badge/Nx-22.0.1-blue.svg)](https://nx.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-blue.svg)](https://www.typescriptlang.org/)
+Stile measures how far a codebase uses its design system: how many components come from it, how many style values come from design tokens, and how well the code follows your rules. Version 2.0 is a pipeline of replaceable parts: loaders read files, rules check them, reporters send results, and a store keeps history.
 
-**Stile** is an open-source analytics and adherence platform that helps organizations **measure**, **track**, and **improve** their design system adoption across engineering teams.
+Requires Node.js 22.13 or later. Stile is not yet published to npm; install it from this repository. The design is in `agents/TRD.md`. The ClickHouse and Grafana setup has never been run for real.
 
-## 🚀 Quick Start
+## What it measures
 
-### Prerequisites
+A scan produces three scores, each from 0 to 1, or `null` when there is no data to score:
 
-- Node.js ≥ 18
-- Docker & Docker Compose
-- Git
+| Score | Formula | Default weight |
+| --- | --- | --- |
+| `adoption` | design system component uses / all component uses (`ignored` components are left out) | 0.5 |
+| `tokens` | token values / (token values + hardcoded values) | 0.3 |
+| `compliance` | 1 - penalty / checked files, never below 0 | 0.2 |
 
-### Installation
+`overall` is the weighted average of the scores that are not `null`. Each file's penalty sums its findings (`error` 1, `warn` 0.25), capped at 1; `info` findings do not count. Weights, penalties and formulas can be replaced in `scoring`.
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-org/stile.git
-   cd stile
-   ```
+## Quick start
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start infrastructure**
-   ```bash
-   npm run docker:up
-   ```
-
-4. **Build all packages**
-   ```bash
-   npm run build
-   ```
-
-5. **Start the dashboard**
-   ```bash
-   npm run serve:dashboard
-   ```
-
-## 📦 Architecture
-
-Stile consists of four main modules:
-
-```mermaid
-flowchart LR
-    subgraph SCANNER["@stile/cli (Scanner)"]
-        SRC["Source Repos"] --> CORE["Stile Core Engine (Plugin System)"]
-        CORE --> REPORT["Report JSON/NDJSON"]
-    end
-
-    subgraph EXPORTER["@stile/exporter (Exporter)"]
-        REPORT --> HTTP["HTTP/S3/Kafka"]
-    end
-
-    subgraph LOADER["@stile/loader (Loader)"]
-        HTTP --> VALIDATE["Validate + Transform"]
-        VALIDATE --> CH[(ClickHouse/Postgres)]
-    end
-
-    subgraph DASHBOARD["@stile/dashboard (Analytics)"]
-        CH --> API["API (Next.js Routes / Fastify)"]
-        API --> UI["Dashboard UI"]
-    end
+```sh
+# In the stile repository, then in the project to measure
+npm install && npm run release:pack   # writes dist/release/stile-cli-0.1.0.tgz
+npm install -D /path/to/stile/dist/release/stile-cli-0.1.0.tgz
+npx stile init -d @your-org/design-system   # creates stile.config.js
+npx stile scan                              # runs the rules and the reporters
+npx stile report -o stile-report.html       # HTML report from the local store
 ```
 
-## 🛠️ Usage
+`init` extends `@stile/preset-react` when `package.json` lists `react`; otherwise it writes the default rules. `-d` takes several packages. `report` needs `"store"` in `reporters` and a prior scan.
 
-### 1. Scanner CLI
+## Commands
 
-Scan your codebase for design system adherence:
+| Command | Purpose |
+| --- | --- |
+| `stile init [-p <dir>] [-d <package...>]` | Create `stile.config.js`. Fails if it exists. |
+| `stile validate [-c <file>]` | Check the configuration. |
+| `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |
+| `stile report [-c <file>] [-o <file>] [--days <n>]` | Write an HTML report from the local store (default `stile-report.html`). |
 
-```bash
-# Initialize Stile in your project
-npx @stile/cli init
+`validate`, `scan` and `report` take `-c` (default `stile.config.js`).
 
-# Scan your codebase
-npx @stile/cli scan --path ./src --output stile-report.json
+## Configuration
 
-# Validate configuration
-npx @stile/cli validate
+`stile.config.js` is a CommonJS module:
+
+```js
+module.exports = {
+  project: "sample-app",
+  designSystem: { packages: ["@acme/ui"], ignore: ["react-router-dom"] },
+  tokens: "./tokens.json",
+  rules: {
+    "component-usage": {},
+    tokens: {},
+    dependency: { track: ["react"] },
+    pattern: [{ id: "no-moment", import: "moment", severity: "error" }],
+  },
+  reporters: ["terminal", ["json", { file: "stile-report.json" }]],
+};
 ```
 
-### 2. Exporter
+| Setting | Meaning |
+| --- | --- |
+| `project` | Required. A stable name for the codebase, the same on every machine. |
+| `extends` | Presets, applied first. Built in: `"@stile/preset-react"` (scans `src/**/*`, skips tests, enables the React-relevant rules). |
+| `include` | Globs of files to scan. Default `["src/**/*"]`. |
+| `exclude` | Extra globs. `node_modules`, `dist` and `build` are always excluded. |
+| `designSystem.packages` | Packages whose imports count as design system components. |
+| `designSystem.ignore` | Packages that are not UI and are left out of adoption. |
+| `tokens` | Path to a token file (below). |
+| `loaders` | `{ test: RegExp, use }` entries. Defaults: `ts` for JS/TS files, `manifest` for `package.json`. |
+| `rules` | Rule name to options; `false` disables. Names are built-in rules or module paths. |
+| `plugins` | Names or `[name, options]`; hooks `beforeScan` and `afterScan`. |
+| `reporters` | Names or `[name, options]`. Default `["terminal", "json"]`. |
+| `scoring` | `{ weights, penalties, formulas }`, see above. |
 
-Export scan results to various destinations:
+Your settings override presets; `rules`, `designSystem` and `scoring` merge by key.
 
-```bash
-# Export to HTTP endpoint
-npx @stile/exporter push --config stile.exporter.config.js
+### Token file
 
-# Export to S3
-npx @stile/exporter push --config s3.config.js
+JSON with the groups `color`, `spacing`, `fontSize` and `radius`. Groups may nest; each leaf is `{ "$value": "..." }`, for example `"primary": { "$value": "#0055ff" }` under `color`. Other top-level groups are an error.
 
-# Export to Kafka
-npx @stile/exporter push --config kafka.config.js
+## Rules
+
+| Rule | Options | What it does |
+| --- | --- | --- |
+| `component-usage` | `{}` | Records every JSX element as a `component` fact, categorised `ds`, `custom`, `other` or `ignored`. Feeds `adoption`. |
+| `tokens` | `{}` | In style contexts, records token use and reports each hardcoded value, naming a matching token if one exists. Feeds `tokens`. |
+| `dependency` | `{ track: [...] }` | Records the installed (or declared) version of each tracked package. Reports nothing. |
+| `pattern` | `[{ id, import \| prop \| text, severity?, message? }]` | `import` bans a package and its subpaths. `prop` bans `"Component.prop"`, or `"prop"` on any element. `text` bans text as written. |
+| `structure` | `{ rules: [{ id, files, mustBeIn?, name?, severity?, message? }] }` | `files` is a glob. `mustBeIn` is a folder the matching files must sit in, at any depth. `name` is a regular expression for the file name without its extension. |
+
+Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown settings are errors. Rules with `checks: true` count their files towards `compliance`.
+
+## Reporters
+
+| Reporter | Options | Output |
+| --- | --- | --- |
+| `terminal` | `maxFindings` (default 50) | Prints findings and a summary. |
+| `json` | `file` (default `stile-report.json`, relative to the project root) | Writes the full report as JSON. |
+| `store` | `file` (default `.stile/stile.db`) | Saves the report to a local SQLite database, used by `stile report` and `stile-mcp`. |
+| `http` | `url`, `token?`, `timeout` (30000 ms), `retries` (3), `backoff` (500 ms) | Posts the report to `<url>/reports` with `Authorization: Bearer <token>`. Runs last. |
+
+## Writing a custom rule
+
+A rule is a plain object that matches the `Rule` contract in `packages/types/src/contracts.ts`:
+
+- `name`, `apiVersion` (`1`), `accepts` (`"ts-ast"` or `"manifest"`), `checks`; optional `after`, `files`, `validate(options)`
+- `run(context, options)`: `context.file` has `path`, `absolutePath`, `content`; `context.report({ message, severity, line, column })` and `context.fact({ kind, name, value, count, data })`
+
+A working rule that flags `console.log(` calls, saved as `rules/no-console.js` and enabled with `"./rules/no-console.js": { severity: "warn" }`:
+
+```js
+// rules/no-console.js
+module.exports = {
+  name: "no-console",
+  apiVersion: 1,
+  accepts: ["ts-ast"],
+  checks: true,
+  run({ file, report }, options) {
+    file.content.split("\n").forEach((text, index) => {
+      const column = text.indexOf("console.log(");
+      if (column !== -1) {
+        report({
+          message: "console.log left in code",
+          severity: options.severity ?? "warn",
+          line: index + 1,
+          column: column + 1,
+        });
+      }
+    });
+  },
+};
 ```
 
-### 3. Loader
+Reporters and stores follow the same pattern. See `packages/types/src/contracts.ts`.
 
-Load scan results into analytics databases:
+## Server (optional)
 
-```bash
-# Start the loader API
-npx @stile/loader serve --port 3001
+The server side receives reports from many projects and stores them for dashboards and queries. It is built from the same packages.
 
-# Create database schema
-npx @stile/loader schema --config stile.loader.config.js
-```
+- **`stile-ingest`** receives reports: `POST /reports` (bearer token) and `GET /health`. Environment:
+  - `STILE_TOKENS` (required): comma-separated tokens allowed to send reports.
+  - `STILE_STORE`: `clickhouse` (default) or a module path exporting a store factory.
+  - `CLICKHOUSE_URL` (required for `clickhouse`), `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`.
+  - `STILE_HOST` (default `127.0.0.1`), `STILE_PORT` (default `3001`).
+- **ClickHouse** schema: `infra/clickhouse/init.sql`. **Grafana** dashboards and datasource: `infra/grafana/`.
+- **Compose:** `infra/docker-compose.yml` serves ClickHouse on `127.0.0.1:8123` and Grafana on `127.0.0.1:3000`. Set `CLICKHOUSE_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in the environment or in `infra/.env` (never commit it). `CLICKHOUSE_USER` defaults to `stile`.
 
-### 4. Dashboard
+A project sends reports with an `http` reporter: `url` is the ingester, `token` one of `STILE_TOKENS`.
 
-Access the analytics dashboard:
+**Not verified:** ClickHouse and Grafana have never been run for real, so the compose file, schema, ingestion and dashboards are untested end to end.
 
-```bash
-# Start the dashboard
-npm run serve:dashboard
+## MCP server
 
-# Open http://localhost:3000
-```
+`stile-mcp` is a stdio MCP server that lets an AI assistant read scan results.
 
-### Component Analysis Pipeline (ClickHouse + Grafana)
+- Store: the SQLite file at `STILE_DB` (default `.stile/stile.db`, must exist), unless `STILE_DB` is unset and `CLICKHOUSE_URL` is set, in which case ClickHouse is used.
+- Tools: `latest_scores`, `score_trend`, `findings`, `component_usage`, `dependency_versions`.
 
-Run the full scanner → exporter → loader → dashboard loop using the bundled Material UI test app:
+Example client entry (the path is an example):
 
-1. **Start infrastructure**
-   ```bash
-   npm run docker:up
-   # Wait for ClickHouse and Grafana to finish booting
-   ```
-
-2. **Create analytics schema (one-time)**
-   ```bash
-   node packages/loader/bin/stile-loader.js schema --config stile.loader.config.js
-   ```
-
-3. **Start the loader API**
-   ```bash
-   node packages/loader/bin/stile-loader.js serve --config stile.loader.config.js --port 3001
-   ```
-
-4. **Run a component analysis scan against the demo app**
-   ```bash
-   npx stile scan \
-     --config .test/material-ui-vite/stile.config.js \
-     --path .test/material-ui-vite/src \
-     --output .test/material-ui-vite/stile-report.json
-   ```
-
-5. **Export the report to the loader**
-   ```bash
-   node packages/exporter/bin/stile-exporter.js push \
-     --config stile.exporter.config.js \
-     --file .test/material-ui-vite/stile-report.json
-   ```
-
-6. **Explore the Grafana dashboard**
-   - Sign in at [http://localhost:3000](http://localhost:3000) (admin / admin)
-   - Open the *Stile Component Analysis* dashboard to review design-system vs. custom component trends
-
-The Grafana provisioning files under `infra/grafana` automatically register the ClickHouse datasource and pre-built dashboard so the metrics are ready as soon as data is ingested.
-
-## 📊 Features
-
-### Scanner Engine
-- **Plugin-based architecture** - Extensible rule system
-- **Framework agnostic** - Works with React, Vue, Angular, etc.
-- **Fast scanning** - Optimized for large codebases
-- **Custom rules** - Write your own adherence rules
-
-### Analytics Dashboard
-- **Adherence metrics** - Track design system adoption
-- **Violation trends** - Monitor rule violations over time
-- **Project health** - Compare adherence across projects
-- **Team insights** - Identify areas for improvement
-
-### Data Pipeline
-- **Multiple export formats** - HTTP, S3, Kafka
-- **Database support** - ClickHouse, PostgreSQL
-- **Real-time processing** - Stream processing capabilities
-- **Data validation** - Schema validation and deduplication
-
-## 🔧 Configuration
-
-### Scanner Configuration (`stile.config.js`)
-
-```javascript
-export default {
-  rootDir: "./src",
-  rules: [
-    {
-      test: /\.(t|j)sx?$/,
-      plugins: [
-        "@stile/plugin-no-inline-style",
-        "@stile/plugin-ds-usage",
-        "@stile/plugin-react-component-analysis"
-      ]
+```json
+{
+  "mcpServers": {
+    "stile": {
+      "command": "npx",
+      "args": ["stile-mcp"],
+      "env": { "STILE_DB": "/absolute/path/to/project/.stile/stile.db" }
     }
-  ],
-  output: {
-    format: "json"
-  },
-  exclude: [
-    "node_modules/**",
-    "dist/**",
-    "build/**"
-  ]
-};
-```
-
-### Exporter Configuration (`stile.exporter.config.js`)
-
-```javascript
-export default {
-  type: "http",
-  endpoint: "http://localhost:3001",
-  batchSize: 100,
-  retries: 3,
-  timeout: 30000,
-  auth: {
-    type: "api-key",
-    value: "your-api-key-here"
   }
-};
+}
 ```
 
-### Loader Configuration (`stile.loader.config.js`)
+## Development
 
-```javascript
-export default {
-  database: {
-    type: "clickhouse",
-    host: "localhost",
-    port: 8123,
-    database: "stile",
-    username: "stile",
-    password: "stile123"
-  },
-  batchSize: 1000,
-  retries: 3
-};
-```
-
-## 🧩 Default Plugins
-
-Stile comes with several built-in plugins:
-
-- **`@stile/plugin-no-inline-style`** - Detects inline styles
-- **`@stile/plugin-ds-usage`** - Tracks design system usage
-- **`@stile/plugin-unused-components`** - Finds unused components
-- **`@stile/plugin-inconsistent-spacing`** - Detects spacing issues
-- **`@stile/plugin-accessibility`** - Checks accessibility compliance
-
-## 🚀 Development
-
-### Project Structure
-
-```
-stile/
-├── packages/
-│   ├── cli/                 # Scanner CLI
-│   ├── core/                # Engine & resolver
-│   ├── exporter/            # Export module
-│   ├── loader/              # DB ingestion
-│   ├── dashboard/           # Next.js dashboard
-│   ├── rules/               # Default rule plugins
-│   └── types/               # Shared TS types
-├── infra/
-│   ├── clickhouse/
-│   ├── kafka/
-│   └── grafana/
-└── docs/
-    └── technical-requirements.md
-```
-
-### Available Scripts
-
-```bash
-# Build all packages
-npm run build
-
-# Run tests
+```sh
+npm install
+npm run build       # type-check the sources
 npm run test
-
-# Lint code
 npm run lint
-
-# Type check
-npm run typecheck
-
-# Start infrastructure
-npm run docker:up
-
-# Stop infrastructure
-npm run docker:down
-
-# Start dashboard
-npm run serve:dashboard
+npm run typecheck   # sources and tests
+npm run release:pack                       # pack the CLI and types into dist/release
 ```
-
-### Adding New Plugins
-
-1. Create a new plugin in `packages/rules/src/`
-2. Implement the `Plugin` interface
-3. Export the plugin from `packages/rules/src/index.ts`
-4. Use the plugin in your configuration
-
-## 📈 Roadmap
-
-- [ ] **Phase 1** - Scanner Core + CLI (2-3 weeks)
-- [ ] **Phase 2** - Exporter (1-2 weeks)
-- [ ] **Phase 3** - Loader + DB schema (2-3 weeks)
-- [ ] **Phase 4** - Analytics Dashboard (3-4 weeks)
-- [ ] **Phase 5** - Runtime SDK (optional)
-
-## 🤝 Contributing
-
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
-
-### Development Setup
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests
-5. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [Nx](https://nx.dev) for the monorepo tooling
-- [TypeScript](https://www.typescriptlang.org/) for type safety
-- [Next.js](https://nextjs.org/) for the dashboard
-- [ClickHouse](https://clickhouse.com/) for analytics storage
-
-## 📞 Support
-
-- 📧 Email: support@stile.dev
-- 🐛 Issues: [GitHub Issues](https://github.com/your-org/stile/issues)
-- 📖 Documentation: [docs.stile.dev](https://docs.stile.dev)
-
----
-
-**Made with ❤️ by the Stile team**

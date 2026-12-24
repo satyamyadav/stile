@@ -51,6 +51,16 @@
 - **Files**: `.eslintrc.json`, `nx.json`, `package.json`, `packages/examples/tsconfig.spec.json`
 - **Note**: verified locally, not yet on GitHub. Lint still reports `no-explicit-any` warnings.
 
+## Build steps 1 to 5 (TRD 2.0)
+
+- **Completed**: 2026-12-25 on branch `feat/stile-v2`
+- Tasks 1.1 to 1.19: contracts, core, CLI, loaders, rules, reporters, preset, sample app and end-to-end tests
+- Task 1.20: release packages build and install outside the repository (**not published**)
+- Step 2: versioned report schema, validation and `Query`
+- Step 3: local store and HTML report
+- Step 4: MCP server
+- Step 5: ingester, ClickHouse store and Grafana dashboards (**checked against a stub only**)
+
 ---
 
 ## Notes

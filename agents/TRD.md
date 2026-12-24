@@ -5,7 +5,7 @@
 **Date:** December 2026
 **Version:** 2.0 (replaces 1.2)
 
-This document describes the target design. The current code follows version 1.2 and has known defects, listed in [`GAPS.md`](../GAPS.md). Section 13 covers the differences.
+This document describes the design of the current code. Version 1.2 had the defects listed in [`GAPS.md`](../GAPS.md). Section 13 covers the differences.
 
 ---
 
@@ -54,7 +54,7 @@ flowchart LR
 |---|---|---|---|
 | Loader | Turn a file into something analyzable | JS, TS, JSX, TSX; package manifest | Vue, Svelte, CSS-in-JS |
 | Rule | Emit findings and facts for a file | Section 6 | Team-specific checks |
-| Plugin | Hook the whole run | Scoring, summary | Cross-file analysis |
+| Plugin | Hook the whole run | None yet | Cross-file analysis |
 | Reporter | Send the report somewhere | Terminal, JSON, local store, HTTP | S3, Kafka |
 | Ingester | Receive and validate reports | HTTP service | Kafka consumer |
 | Store | Save and query reports | Local (SQLite or DuckDB), ClickHouse | Postgres and others |
@@ -187,7 +187,7 @@ export default {
 
 ## 7. Scoring
 
-Scores are calculated from stored findings and facts, after the scan. Raw counts are always stored, so changing a formula does not require a rescan.
+Scores are calculated by the core from findings and facts, after the scan, using the functions in `@stile/types`, which stores share. Raw counts are always stored, so changing a formula does not require a rescan.
 
 | Score | Formula | Default weight |
 |---|---|---|
@@ -203,7 +203,7 @@ Scores are calculated from stored findings and facts, after the scan. Raw counts
 
 Example: adoption 60%, token coverage 80% and compliance 90% give `30 + 24 + 18 = 72`.
 
-Users can change weights and penalties in config, or replace a formula with a function. Each report records a `scoringVersion` (a hash of the scoring config) so trends can show when the definition changed.
+Adoption is `n/a` when no design system package is configured, and token coverage is `n/a` without a token file. Users can change weights and penalties in config, or replace a formula with a function. Each report records a `scoringVersion` (a hash of the scoring config) so trends can show when the definition changed.
 
 ## 8. Report
 
@@ -252,13 +252,21 @@ interface Report {
 - The ingester requires authentication, validates every report, and accepts large reports (compressed or in parts).
 - Ingestion is idempotent on `scanId`.
 
+### Token file
+
+Top-level groups `color`, `spacing`, `fontSize` and `radius`, nested as needed, with leaves written as `{ "$value": "..." }`, following the W3C design token format.
+
+```json
+{ "color": { "primary": { "$value": "#0055ff" } }, "spacing": { "md": { "$value": "8px" } } }
+```
+
 ## 10. Data exploration
 
 Not part of the scanner. It ships as optional packages.
 
 | Setup | Store | View |
 |---|---|---|
-| Small: one project or a few | Local SQLite or DuckDB | Static HTML report |
+| Small: one project or a few | Local SQLite (`node:sqlite`) | Static HTML report from `stile report` |
 | Large: many projects | ClickHouse | Grafana dashboards |
 
 The **MCP server** is read-only and queries either store through the `Store.query` contract, so AI tools can ask about adoption, violations and trends.
@@ -269,25 +277,22 @@ Nx monorepo, TypeScript.
 
 ```
 packages/
-├── types/            # contracts and report schema
-├── core/             # pipeline; depends on types only
-├── cli/              # scan, init, validate
-├── loaders/          # default loaders
+├── types/            # contracts, report schema, scoring and query semantics
+├── core/             # config and pipeline; depends on types
+├── cli/              # scan, validate, report, init
+├── loaders/          # ts and manifest
 ├── rules/            # default rules
-├── plugins/          # scoring and summary
-├── reporters/        # terminal, json, store, http
-├── reporter-s3/      # optional
-├── reporter-kafka/   # optional
-├── ingest/           # HTTP ingestion service
-├── store-local/
+├── reporters/        # terminal, json, http
+├── store-local/      # SQLite store, "store" reporter, HTML report
 ├── store-clickhouse/
+├── ingest/           # HTTP ingestion service
+├── mcp/              # read-only MCP server
 ├── preset-react/
-├── mcp/
-└── examples/         # sample apps with known expected results
+└── examples/         # sample app with hand-counted results, end-to-end tests
 infra/                # ClickHouse and Grafana
 ```
 
-Packages are built to JavaScript and published to npm. Third-party extensions are named `stile-loader-*`, `stile-rule-*`, `stile-plugin-*`, `stile-reporter-*` or `stile-store-*`.
+Node 22.13 or later. `npm run release:pack` bundles `@stile/cli` (with `stile`, `stile-ingest` and `stile-mcp`) and builds `@stile/types` for extension authors. Third-party extensions are named `stile-loader-*`, `stile-rule-*`, `stile-plugin-*`, `stile-reporter-*` or `stile-store-*`.
 
 ## 12. Build order
 
@@ -326,9 +331,17 @@ The 1.2 phase and task lists are retired. Progress is tracked against section 12
 - A contract test suite that third-party extensions can run.
 - Tests do not skip or pass on environment errors.
 
-## 15. Open questions
+## 15. Decisions and open questions
+
+Decided during the build:
+
+- The local store is SQLite, built into Node.
+- Postgres, S3 and Kafka are not included.
+- No preset applies by default; `stile init` adds the React preset to React projects.
+- `--path` is gone; `include` selects what is scanned.
+
+Open:
 
 1. Should token drift remain a goal, and what would it measure beyond token coverage over time?
-2. SQLite or DuckDB for the local store?
-3. Is Postgres needed at all?
-4. Should the preset apply when no `extends` is given?
+2. Should reports be uploadable in parts, beyond gzip?
+3. Cross-project totals use the default formulas and weights. Should the store accept custom ones?
