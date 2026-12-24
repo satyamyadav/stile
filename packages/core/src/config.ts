@@ -1,0 +1,138 @@
+/** Loading and validating stile.config.js (TRD section 5). */
+import * as fs from "fs";
+import * as path from "path";
+import { DesignSystem, RuleOptions, ScoringConfig, StileConfig } from "@stile/types";
+import { Builtins, loadModule, resolveExtension } from "./extensions";
+import { readTokens } from "./tokens";
+
+export const DEFAULT_EXCLUDES = ["**/node_modules/**", "**/dist/**", "**/build/**"];
+
+export interface ResolvedConfig {
+  project: string;
+  root: string;
+  include: string[];
+  exclude: string[];
+  designSystem: DesignSystem;
+  loaders: Array<{ test: RegExp; use: string }>;
+  rules: Record<string, Exclude<RuleOptions, false>>;
+  plugins: Array<[string, any]>;
+  reporters: Array<[string, any]>;
+  scoring: ScoringConfig;
+}
+
+const KEYS = [
+  "project", "extends", "include", "exclude", "designSystem", "tokens",
+  "loaders", "rules", "plugins", "reporters", "scoring",
+];
+
+/** Later values win; rules, design system and scoring merge by key */
+function merge(base: Partial<StileConfig>, next: Partial<StileConfig>): Partial<StileConfig> {
+  return {
+    ...base,
+    ...next,
+    exclude: [...(base.exclude ?? []), ...(next.exclude ?? [])],
+    designSystem: { ...base.designSystem, ...next.designSystem },
+    loaders: [...(next.loaders ?? []), ...(base.loaders ?? [])],
+    rules: { ...base.rules, ...next.rules },
+    scoring: { ...base.scoring, ...next.scoring },
+  };
+}
+
+function expand(config: Partial<StileConfig>, builtins: Builtins, root: string, seen: string[] = []): Partial<StileConfig> {
+  let result: Partial<StileConfig> = {};
+  for (const entry of config.extends ?? []) {
+    if (typeof entry !== "string") {
+      result = merge(result, expand(entry, builtins, root, seen));
+      continue;
+    }
+    if (seen.includes(entry)) throw new Error(`Circular "extends": ${[...seen, entry].join(" -> ")}`);
+    const preset = resolveExtension("preset", entry, builtins.presets, root) as Partial<StileConfig>;
+    result = merge(result, expand(preset, builtins, root, [...seen, entry]));
+  }
+  return merge(result, config);
+}
+
+const isStringList = (value: unknown) => Array.isArray(value) && value.every((v) => typeof v === "string");
+
+function validate(config: Partial<StileConfig>): string[] {
+  const problems: string[] = [];
+  for (const key of Object.keys(config)) {
+    if (!KEYS.includes(key)) problems.push(`Unknown setting "${key}"`);
+  }
+  if (typeof config.project !== "string" || !config.project.trim()) {
+    problems.push(`"project" is required: a stable name for this codebase`);
+  }
+  for (const key of ["include", "exclude"] as const) {
+    if (config[key] !== undefined && !isStringList(config[key])) problems.push(`"${key}" must be a list of globs`);
+  }
+  for (const key of ["packages", "ignore"] as const) {
+    const value = config.designSystem?.[key];
+    if (value !== undefined && !isStringList(value)) problems.push(`"designSystem.${key}" must be a list of package names`);
+  }
+  for (const loader of config.loaders ?? []) {
+    if (!(loader?.test instanceof RegExp) || typeof loader.use !== "string") {
+      problems.push(`Each loader needs a RegExp "test" and a string "use"`);
+    } else if (loader.test.global || loader.test.sticky) {
+      problems.push(`Loader test ${loader.test} must not use the g or y flag`);
+    }
+  }
+  for (const [name, options] of Object.entries(config.rules ?? {})) {
+    if (options !== false && (typeof options !== "object" || options === null)) {
+      problems.push(`Options for rule "${name}" must be an object, a list or false`);
+    }
+  }
+  for (const key of ["plugins", "reporters"] as const) {
+    const list = config[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || !list.every((e) => typeof e === "string" || (Array.isArray(e) && typeof e[0] === "string"))) {
+      problems.push(`"${key}" entries must be a name or [name, options]`);
+    }
+  }
+  for (const [name, weight] of Object.entries(config.scoring?.weights ?? {})) {
+    if (!(typeof weight === "number" && weight >= 0)) problems.push(`scoring.weights.${name} must be 0 or more`);
+  }
+  return problems;
+}
+
+const toPairs = (list: Array<string | [string, any]>): Array<[string, any]> =>
+  list.map((entry) => (typeof entry === "string" ? [entry, {}] : [entry[0], entry[1] ?? {}]));
+
+export function loadConfig(configPath: string, builtins: Builtins, defaults: Partial<StileConfig> = {}): ResolvedConfig {
+  const file = path.resolve(configPath);
+  if (!fs.existsSync(file)) throw new Error(`Configuration file not found: ${file}`);
+  const root = path.dirname(file);
+
+  let raw: Partial<StileConfig>;
+  try {
+    raw = loadModule(file, root);
+  } catch (error) {
+    throw new Error(`Failed to load configuration: ${(error as Error).message}`);
+  }
+
+  // Defaults apply underneath presets and the user's own settings
+  const config = merge(defaults, expand(raw, builtins, root));
+  const problems = validate(config);
+  if (problems.length) throw new Error(`Invalid configuration:\n  - ${problems.join("\n  - ")}`);
+
+  const rules: ResolvedConfig["rules"] = {};
+  for (const [name, options] of Object.entries(config.rules ?? {})) {
+    if (options !== false) rules[name] = options;
+  }
+
+  return {
+    project: config.project as string,
+    root,
+    include: config.include ?? ["src/**/*"],
+    exclude: [...DEFAULT_EXCLUDES, ...(config.exclude ?? [])],
+    designSystem: {
+      packages: config.designSystem?.packages ?? [],
+      ignore: config.designSystem?.ignore ?? [],
+      tokens: config.tokens ? readTokens(path.resolve(root, config.tokens)) : [],
+    },
+    loaders: config.loaders ?? [],
+    rules,
+    plugins: toPairs(config.plugins ?? []),
+    reporters: toPairs(raw.reporters ?? config.reporters ?? []),
+    scoring: config.scoring ?? {},
+  };
+}

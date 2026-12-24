@@ -1,0 +1,27 @@
+{
+  "name": "store-local",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/store-local/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p packages/store-local/tsconfig.lib.json"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p packages/store-local/tsconfig.lib.json && tsc --noEmit -p packages/store-local/tsconfig.spec.json"
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "packages/store-local/jest.config.js",
+        "passWithNoTests": true
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+/** Validates a report received from outside (schema version 1). */
+import { Report } from "./contracts";
+import { emptyCounts } from "./scoring";
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export function validateReport(input: unknown): { report?: Report; problems: string[] } {
+  const problems: string[] = [];
+  const check = (ok: boolean, message: string) => {
+    if (!ok && problems.length < 20) problems.push(message);
+  };
+
+  if (!isObject(input)) return { problems: ["report must be an object"] };
+  check(input["schemaVersion"] === 1, "schemaVersion must be 1");
+
+  const scan = input["scan"];
+  if (isObject(scan)) {
+    for (const key of ["scanId", "project", "timestamp", "toolVersion", "scoringVersion"]) {
+      check(typeof scan[key] === "string" && scan[key] !== "", `scan.${key} must be a non-empty string`);
+    }
+    check(!Number.isNaN(Date.parse(String(scan["timestamp"]))), "scan.timestamp must be a date");
+  } else check(false, "scan must be an object");
+
+  const list = (name: string, strings: string[], numbers: string[] = []) => {
+    const items = input[name];
+    if (!Array.isArray(items)) return check(false, `${name} must be an array`);
+    items.forEach((item, i) => {
+      if (!isObject(item)) return check(false, `${name}[${i}] must be an object`);
+      for (const key of strings) check(typeof item[key] === "string", `${name}[${i}].${key} must be a string`);
+      for (const key of numbers) check(Number.isFinite(item[key]), `${name}[${i}].${key} must be a number`);
+    });
+  };
+  list("findings", ["rule", "severity", "file", "message"]);
+  list("facts", ["rule", "file", "kind", "name"], ["count"]);
+  list("errors", ["message"]);
+
+  const counts = input["counts"];
+  if (isObject(counts)) {
+    for (const key of Object.keys(emptyCounts())) check(Number.isFinite(counts[key]), `counts.${key} must be a number`);
+  } else check(false, "counts must be an object");
+
+  const scores = input["scores"];
+  if (isObject(scores)) {
+    for (const key of ["adoption", "tokens", "compliance", "overall"]) {
+      check(scores[key] === null || Number.isFinite(scores[key]), `scores.${key} must be a number or null`);
+    }
+  } else check(false, "scores must be an object");
+
+  return problems.length ? { problems } : { report: input as unknown as Report, problems };
+}

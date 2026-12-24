@@ -1,0 +1,74 @@
+/** SQLite store built on node:sqlite (TRD section 10). */
+import { mkdirSync } from "fs";
+import { dirname, resolve } from "path";
+import { API_VERSION, Query, Report, ReporterFactory, runQuery, Store } from "@stile/types";
+
+interface Statement {
+  run(...values: string[]): unknown;
+  all(...values: string[]): Array<Record<string, unknown>>;
+}
+
+interface Database {
+  exec(sql: string): void;
+  prepare(sql: string): Statement;
+  close(): void;
+}
+
+// Loaded through process so module resolvers that do not know "node:sqlite" are bypassed
+function openDatabase(file: string): Database {
+  const { getBuiltinModule } = process as unknown as {
+    getBuiltinModule(id: string): { DatabaseSync: new (file: string) => Database };
+  };
+  const { DatabaseSync } = getBuiltinModule("node:sqlite");
+  return new DatabaseSync(file);
+}
+
+export function createLocalStore(file: string): Store {
+  mkdirSync(dirname(file), { recursive: true });
+  const db = openDatabase(file);
+  db.exec(`
+    PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS reports (
+      scan_id TEXT PRIMARY KEY,
+      project TEXT NOT NULL,
+      timestamp TEXT NOT NULL,
+      report TEXT NOT NULL CHECK (json_valid(report))
+    );
+    CREATE INDEX IF NOT EXISTS reports_project_timestamp ON reports (project, timestamp);
+  `);
+  let open = true;
+
+  return {
+    name: "local",
+    apiVersion: API_VERSION,
+    async save(report: Report) {
+      db.prepare(
+        "INSERT INTO reports (scan_id, project, timestamp, report) VALUES (?, ?, ?, ?) ON CONFLICT (scan_id) DO NOTHING"
+      ).run(report.scan.scanId, report.scan.project, report.scan.timestamp, JSON.stringify(report));
+    },
+    async query(query: Query) {
+      const rows = query.project
+        ? db.prepare("SELECT report FROM reports WHERE project = ?").all(query.project)
+        : db.prepare("SELECT report FROM reports").all();
+      return runQuery(rows.map((row) => JSON.parse(String(row["report"])) as Report), query);
+    },
+    async close() {
+      if (!open) return;
+      open = false;
+      db.close();
+    },
+  };
+}
+
+export const localReporter: ReporterFactory = (options: { file?: string } | undefined, run) => ({
+  name: "store",
+  apiVersion: API_VERSION,
+  async send(report) {
+    const store = createLocalStore(resolve(run.root, options?.file ?? ".stile/stile.db"));
+    try {
+      await store.save(report);
+    } finally {
+      await store.close?.();
+    }
+  },
+});

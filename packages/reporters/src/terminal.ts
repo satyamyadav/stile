@@ -1,0 +1,92 @@
+import chalk from "chalk";
+import { API_VERSION, Finding, Report, ReporterFactory, Severity } from "@stile/types";
+
+export interface TerminalOptions {
+  /** Findings to print before summarising the rest, default 50 */
+  maxFindings?: number;
+}
+
+const COLORS: Record<Severity, (text: string) => string> = {
+  error: (text) => chalk.red(text),
+  warn: (text) => chalk.yellow(text),
+  info: (text) => chalk.blue(text),
+};
+
+/** Text from scanned files must not be able to drive the terminal */
+function clean(text: string): string {
+  return text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ");
+}
+
+function percent(score: number | null): string {
+  return score === null ? "n/a" : `${Math.round(score * 100)}%`;
+}
+
+function byPosition(a: Finding, b: Finding): number {
+  if (a.file !== b.file) return a.file < b.file ? -1 : 1;
+  return (a.line ?? 0) - (b.line ?? 0) || (a.column ?? 0) - (b.column ?? 0);
+}
+
+function format(report: Report, maxFindings: number): string {
+  const lines: string[] = [];
+  const sorted = [...report.findings].sort(byPosition);
+  let current: string | undefined;
+
+  for (const finding of sorted.slice(0, maxFindings)) {
+    if (finding.file !== current) {
+      current = finding.file;
+      lines.push("", chalk.underline(clean(current)));
+    }
+    const position = finding.line === undefined ? "-" : `${finding.line}:${finding.column ?? 1}`;
+    lines.push(
+      `  ${chalk.dim(position.padEnd(8))} ${COLORS[finding.severity](finding.severity.padEnd(5))}  ` +
+        `${chalk.dim(clean(finding.rule))}  ${clean(finding.message)}`
+    );
+  }
+  if (sorted.length > maxFindings) lines.push("", `+${sorted.length - maxFindings} more`);
+
+  if (sorted.length) {
+    const rules = new Map<string, number>();
+    for (const { rule } of sorted) rules.set(rule, (rules.get(rule) ?? 0) + 1);
+    lines.push("", chalk.bold("Findings by rule"));
+    for (const [rule, count] of [...rules].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+      lines.push(`  ${clean(rule)}: ${count}`);
+    }
+  }
+
+  if (report.errors.length) {
+    lines.push("", chalk.red.bold("Errors"));
+    for (const { file, source, message } of report.errors) {
+      const where = [file, source && `(${source})`].filter(Boolean).join(" ");
+      lines.push(`  ${where ? `${clean(where)}: ` : ""}${clean(message)}`);
+    }
+  }
+
+  const { scores, counts } = report;
+  lines.push(
+    "",
+    chalk.bold("Scores"),
+    `  Adoption:   ${percent(scores.adoption)}`,
+    `  Tokens:     ${percent(scores.tokens)}`,
+    `  Compliance: ${percent(scores.compliance)}`,
+    `  Overall:    ${percent(scores.overall)}`,
+    "",
+    `Files: ${counts.files} (${counts.checkedFiles} checked)`,
+    `Findings: ${counts.errors} errors, ${counts.warnings} warnings, ${counts.infos} infos`
+  );
+  return `${lines.join("\n")}\n`;
+}
+
+export const terminal: ReporterFactory = (options?: TerminalOptions) => {
+  const maxFindings = options?.maxFindings ?? 50;
+  if (!Number.isInteger(maxFindings) || maxFindings < 0) {
+    throw new Error("terminal reporter: maxFindings must be an integer of 0 or more");
+  }
+  return {
+    name: "terminal",
+    apiVersion: API_VERSION,
+    send: (report) =>
+      new Promise<void>((resolve, reject) => {
+        process.stdout.write(format(report, maxFindings), (error) => (error ? reject(error) : resolve()));
+      }),
+  };
+};

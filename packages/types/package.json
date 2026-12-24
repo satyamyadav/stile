@@ -1,12 +1,9 @@
 {
   "name": "@stile/types",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
+  "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "private": true,
-  "dependencies": {},
-  "devDependencies": {
-    "typescript": "~5.9.2"
-  }
+  "dependencies": {}
 }

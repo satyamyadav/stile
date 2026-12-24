@@ -1,0 +1,247 @@
+/** Contracts every extension is built against. This package has no dependencies. */
+
+export const API_VERSION = 1;
+
+export type Severity = "info" | "warn" | "error";
+
+export interface Position {
+  line: number;
+  column: number;
+}
+
+export interface SourceFile {
+  /** Relative to the project root, with forward slashes */
+  path: string;
+  absolutePath: string;
+  content: string;
+}
+
+export interface SourceMap {
+  originalPosition(position: Position): Position;
+}
+
+export interface LoadResult<T = unknown> {
+  /** For example "ts-ast" or "manifest" */
+  kind: string;
+  data: T;
+  /** Required if positions differ from the original file */
+  sourceMap?: SourceMap;
+}
+
+/** A loader throws an Error with name "ParseError" for a file it cannot parse. */
+export interface Loader<T = unknown> {
+  name: string;
+  apiVersion: number;
+  load(file: SourceFile): LoadResult<T> | Promise<LoadResult<T>>;
+}
+
+export type TokenType = "color" | "spacing" | "fontSize" | "radius";
+
+export interface Token {
+  /** Dotted path, such as "color.primary" */
+  name: string;
+  type: TokenType;
+  value: string;
+}
+
+export interface DesignSystem {
+  packages: string[];
+  /** Packages that are not UI, left out of adoption */
+  ignore: string[];
+  tokens: Token[];
+}
+
+export interface FindingInput {
+  message: string;
+  severity?: Severity;
+  line?: number;
+  column?: number;
+  data?: Record<string, unknown>;
+}
+
+export interface Finding extends FindingInput {
+  rule: string;
+  severity: Severity;
+  file: string;
+}
+
+export interface FactInput {
+  /** For example "component", "token" or "dependency" */
+  kind: string;
+  name: string;
+  value?: string;
+  /** Defaults to 1 */
+  count?: number;
+  line?: number;
+  data?: Record<string, string>;
+}
+
+export interface Fact extends FactInput {
+  rule: string;
+  file: string;
+  count: number;
+}
+
+export interface RuleContext {
+  file: SourceFile;
+  input: LoadResult;
+  designSystem: DesignSystem;
+  report(finding: FindingInput): void;
+  fact(fact: FactInput): void;
+  /** Visible to later rules on the same file */
+  share<T>(key: string, value: T): void;
+  use<T>(key: string): T | undefined;
+}
+
+export interface Rule<Options = any> {
+  name: string;
+  apiVersion: number;
+  /** LoadResult kinds this rule reads */
+  accepts: string[];
+  /** Rules that must run first, if they are enabled */
+  after?: string[];
+  /** True if the rule can report findings; such files count towards compliance */
+  checks: boolean;
+  /** Extra files to read, as globs relative to the root, outside "include" */
+  files?: string[];
+  /** Returns a message for each problem with the configured options */
+  validate?(options: Options): string[];
+  run(context: RuleContext, options: Options): void | Promise<void>;
+}
+
+export interface RunContext {
+  project: string;
+  root: string;
+}
+
+export interface Plugin {
+  name: string;
+  apiVersion: number;
+  beforeScan?(run: RunContext): void | Promise<void>;
+  /** May add to the report */
+  afterScan?(run: RunContext, report: Report): void | Promise<void>;
+}
+
+export interface Reporter {
+  name: string;
+  apiVersion: number;
+  /** True for reporters that send over the network; they run last */
+  remote?: boolean;
+  send(report: Report): Promise<void>;
+}
+
+export type PluginFactory = (options: any, run: RunContext) => Plugin;
+export type ReporterFactory = (options: any, run: RunContext) => Reporter;
+
+export interface Counts {
+  files: number;
+  checkedFiles: number;
+  errors: number;
+  warnings: number;
+  infos: number;
+  /** Sum of per-file penalties */
+  penalty: number;
+  dsUses: number;
+  customUses: number;
+  otherUses: number;
+  tokenValues: number;
+  hardcodedValues: number;
+}
+
+/** Each score is 0 to 1, or null when there is no data */
+export interface Scores {
+  adoption: number | null;
+  tokens: number | null;
+  compliance: number | null;
+  overall: number | null;
+}
+
+export interface ScoringConfig {
+  weights?: Partial<Record<"adoption" | "tokens" | "compliance", number>>;
+  penalties?: Partial<Record<"error" | "warn", number>>;
+  formulas?: Partial<Record<"adoption" | "tokens" | "compliance", (counts: Counts) => number | null>>;
+}
+
+export interface ScanInfo {
+  scanId: string;
+  project: string;
+  repository?: string;
+  commit?: string;
+  branch?: string;
+  timestamp: string;
+  toolVersion: string;
+  scoringVersion: string;
+}
+
+export interface RunError {
+  file?: string;
+  source?: string;
+  message: string;
+}
+
+export interface Report {
+  schemaVersion: 1;
+  scan: ScanInfo;
+  findings: Finding[];
+  facts: Fact[];
+  counts: Counts;
+  scores: Scores;
+  errors: RunError[];
+}
+
+export type Query =
+  /** Latest scan of each project */
+  | { type: "latest"; project?: string }
+  /** Latest scan per project per day */
+  | { type: "trend"; project?: string; days?: number }
+  /** Findings in the latest scans */
+  | { type: "findings"; project?: string; rule?: string; limit?: number }
+  /** Facts in the latest scans, added up by name and value */
+  | { type: "facts"; kind: string; project?: string; limit?: number };
+
+export interface ProjectSummary {
+  scan: ScanInfo;
+  counts: Counts;
+  scores: Scores;
+}
+
+export interface FactTotal {
+  project: string;
+  name: string;
+  value?: string;
+  data?: Record<string, string>;
+  count: number;
+}
+
+export type QueryResult =
+  | { type: "latest"; projects: ProjectSummary[]; total: { counts: Counts; scores: Scores } }
+  | { type: "trend"; points: Array<ProjectSummary & { day: string }> }
+  | { type: "findings"; findings: Array<Finding & { project: string }>; total: number }
+  | { type: "facts"; facts: FactTotal[] };
+
+export interface Store {
+  name: string;
+  apiVersion: number;
+  /** Saving the same scanId twice changes nothing */
+  save(report: Report): Promise<void>;
+  query(query: Query): Promise<QueryResult>;
+  close?(): Promise<void>;
+}
+
+export type RuleOptions = false | Record<string, any> | any[];
+
+export interface StileConfig {
+  /** Stable name of the project, the same on every machine */
+  project: string;
+  extends?: Array<string | Partial<StileConfig>>;
+  include?: string[];
+  exclude?: string[];
+  designSystem?: { packages?: string[]; ignore?: string[] };
+  /** Path to a token file */
+  tokens?: string;
+  loaders?: Array<{ test: RegExp; use: string }>;
+  rules?: Record<string, RuleOptions>;
+  plugins?: Array<string | [string, any]>;
+  reporters?: Array<string | [string, any]>;
+  scoring?: ScoringConfig;
+}

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
-try {
-  require("tsconfig-paths/register");
-  require("@swc-node/register");
-} catch (error) {
-  console.error("Failed to bootstrap CLI runtime. Please run `npm install` first.");
-  console.error(error);
-  process.exit(1);
-}
+// Runs from TypeScript sources during development; releases are bundled
+const path = require("path");
 
+process.env.TS_NODE_PROJECT = path.join(__dirname, "../tsconfig.lib.json");
+require("tsconfig-paths").register({
+  baseUrl: path.join(__dirname, "../.."),
+  paths: { "@stile/*": ["*/src/index.ts"] },
+});
+require("@swc-node/register");
 require("../src/index.ts");

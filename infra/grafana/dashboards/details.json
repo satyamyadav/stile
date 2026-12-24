@@ -1,0 +1,167 @@
+{
+  "uid": "stile-details",
+  "title": "Stile Details (latest scans)",
+  "tags": [
+    "stile"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "stile-clickhouse"
+        },
+        "multi": true,
+        "includeAll": true,
+        "refresh": 2,
+        "query": "SELECT DISTINCT project FROM stile.stile_scans ORDER BY project",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Findings by rule",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT project, rule, severity, count() AS findings FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, rule, severity ORDER BY findings DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Component use",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT name, category, sum(`count`) AS uses FROM stile.stile_facts FINAL WHERE kind = 'component' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY name, category ORDER BY uses DESC LIMIT 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Dependency versions",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT project, name, value AS version FROM stile.stile_facts FINAL WHERE kind = 'dependency' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, name, value ORDER BY name, project"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Findings",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT project, severity, rule, file, line, message FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE project IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) ORDER BY severity, project, file, line LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

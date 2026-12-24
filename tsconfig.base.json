@@ -12,19 +12,53 @@
     "esModuleInterop": true,
     "target": "es2015",
     "module": "esnext",
-    "lib": ["es2015", "dom"],
+    "lib": [
+      "es2015",
+      "dom"
+    ],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@stile/core": ["packages/core/src/index.ts"],
-      "@stile/cli": ["packages/cli/src/index.ts"],
-      "@stile/exporter": ["packages/exporter/src/index.ts"],
-      "@stile/loader": ["packages/loader/src/index.ts"],
-      "@stile/dashboard": ["packages/dashboard/src/index.ts"],
-      "@stile/types": ["packages/types/src/index.ts"],
-      "@stile/plugins": ["packages/plugins/src/index.ts"]
+      "@stile/types": [
+        "packages/types/src/index.ts"
+      ],
+      "@stile/core": [
+        "packages/core/src/index.ts"
+      ],
+      "@stile/cli": [
+        "packages/cli/src/index.ts"
+      ],
+      "@stile/loaders": [
+        "packages/loaders/src/index.ts"
+      ],
+      "@stile/rules": [
+        "packages/rules/src/index.ts"
+      ],
+      "@stile/reporters": [
+        "packages/reporters/src/index.ts"
+      ],
+      "@stile/preset-react": [
+        "packages/preset-react/src/index.ts"
+      ],
+      "@stile/store-local": [
+        "packages/store-local/src/index.ts"
+      ],
+      "@stile/ingest": [
+        "packages/ingest/src/index.ts"
+      ],
+      "@stile/store-clickhouse": [
+        "packages/store-clickhouse/src/index.ts"
+      ],
+      "@stile/mcp": [
+        "packages/mcp/src/index.ts"
+      ]
     }
   },
-  "exclude": ["node_modules", "tmp", "dist", "build"]
+  "exclude": [
+    "node_modules",
+    "tmp",
+    "dist",
+    "build"
+  ]
 }

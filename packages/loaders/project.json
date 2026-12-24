@@ -1,0 +1,27 @@
+{
+  "name": "loaders",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/loaders/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p packages/loaders/tsconfig.lib.json"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p packages/loaders/tsconfig.lib.json && tsc --noEmit -p packages/loaders/tsconfig.spec.json"
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "packages/loaders/jest.config.js",
+        "passWithNoTests": true
+      }
+    }
+  }
+}

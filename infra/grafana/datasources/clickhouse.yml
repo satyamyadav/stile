@@ -10,9 +10,9 @@ datasources:
       host: clickhouse
       port: 8123
       protocol: http
-      username: stile
+      username: $CLICKHOUSE_USER
       defaultDatabase: stile
       timeout: "30"
       serverVersion: auto
     secureJsonData:
-      password: stile123
+      password: $CLICKHOUSE_PASSWORD

@@ -44,4 +44,6 @@ Thumbs.db
 .github/instructions/nx.instructions.md
 .next
 .nx
-.test
+.teststile-report.json
+stile-report.html
+.stile/

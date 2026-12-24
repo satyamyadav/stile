@@ -1,0 +1,73 @@
+import { Report } from "./contracts";
+import { runQuery } from "./aggregate";
+import { computeScores, countReport, emptyCounts } from "./scoring";
+import { validateReport } from "./validate";
+
+const finding = (file: string, severity: "info" | "warn" | "error") => ({ rule: "r", file, severity, message: "m" });
+
+function report(project: string, timestamp: string, dsUses: number, customUses: number): Report {
+  const counts = { ...emptyCounts(), files: 1, dsUses, customUses };
+  return {
+    schemaVersion: 1,
+    scan: { scanId: `${project}-${timestamp}`, project, timestamp, toolVersion: "1", scoringVersion: "1" },
+    findings: [],
+    facts: [],
+    errors: [],
+    counts,
+    scores: computeScores(counts),
+  };
+}
+
+describe("scoring", () => {
+  it("matches the worked example in the TRD", () => {
+    const scores = computeScores({
+      ...emptyCounts(),
+      dsUses: 6,
+      customUses: 4,
+      tokenValues: 8,
+      hardcodedValues: 2,
+      checkedFiles: 10,
+      penalty: 1,
+    });
+    expect(scores.overall).toBeCloseTo(0.72);
+  });
+
+  it("gives n/a without data and reweights the rest", () => {
+    expect(computeScores(emptyCounts())).toEqual({ adoption: null, tokens: null, compliance: null, overall: null });
+    expect(computeScores({ ...emptyCounts(), dsUses: 1, customUses: 1 }).overall).toBe(0.5);
+  });
+
+  it("caps the penalty per file and ignores info", () => {
+    const counts = countReport(
+      { files: 2, checkedFiles: 2 },
+      [finding("a", "error"), finding("a", "error"), finding("b", "warn"), finding("b", "info")],
+      []
+    );
+    expect(counts).toMatchObject({ errors: 2, warnings: 1, infos: 1, penalty: 1.25 });
+  });
+});
+
+describe("queries", () => {
+  const reports = [
+    report("web", "2026-01-01T08:00:00.000Z", 1, 9),
+    report("web", "2026-01-01T09:00:00.000Z", 5, 5),
+    report("web", "2026-01-02T09:00:00.000Z", 9, 1),
+    report("app", "2026-01-02T09:00:00.000Z", 0, 30),
+  ];
+
+  it("takes the latest scan per project and adds counts before scoring", () => {
+    const result = runQuery(reports, { type: "latest" });
+    expect(result.type === "latest" && result.total.counts).toMatchObject({ dsUses: 9, customUses: 31 });
+    expect(result.type === "latest" && result.total.scores.adoption).toBeCloseTo(9 / 40);
+  });
+
+  it("takes the latest scan per project per day for trends", () => {
+    const result = runQuery(reports, { type: "trend", project: "web" });
+    expect(result.type === "trend" && result.points.map((p) => p.counts.dsUses)).toEqual([5, 9]);
+  });
+
+  it("validates reports from outside", () => {
+    expect(validateReport(reports[0]).problems).toEqual([]);
+    expect(validateReport({ ...reports[0], counts: {} }).problems.length).toBeGreaterThan(0);
+  });
+});

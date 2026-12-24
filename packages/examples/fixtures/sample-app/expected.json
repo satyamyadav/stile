@@ -1,0 +1,78 @@
+{
+  "files": 6,
+  "checkedFiles": 5,
+  "errors": 1,
+  "warnings": 10,
+  "dsUses": 7,
+  "customUses": 5,
+  "otherUses": 4,
+  "tokenValues": 7,
+  "hardcodedValues": 10,
+  "penalty": 2,
+  "scores": {
+    "adoption": 0.4375,
+    "tokens": 0.4117647058823529,
+    "compliance": 0.6,
+    "overall": 0.4622794117647059
+  },
+  "dependency": {
+    "react": "18.2.0"
+  },
+  "findings": [
+    {
+      "file": "src/Card.tsx",
+      "line": 9,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Card.tsx",
+      "line": 10,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Card.tsx",
+      "line": 25,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Header.tsx",
+      "line": 7,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 1,
+      "rule": "pattern"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 10,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 11,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 12,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 13,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 14,
+      "rule": "tokens"
+    },
+    {
+      "file": "src/Report.tsx",
+      "line": 15,
+      "rule": "tokens"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+/** The work behind each CLI command */
+import * as fs from "fs";
+import * as path from "path";
+import chalk from "chalk";
+import { createPipeline, deliver, loadConfig, scan } from "@stile/core";
+import { createLocalStore, renderHtmlReport } from "@stile/store-local";
+import { builtins, defaults } from "./builtins";
+
+function setUp(configPath: string) {
+  return createPipeline(loadConfig(configPath, builtins, defaults), builtins);
+}
+
+/** Returns the exit code */
+export async function runScan(configPath: string): Promise<number> {
+  const pipeline = setUp(configPath);
+  const report = await scan(pipeline);
+  const failures = await deliver(pipeline, report);
+
+  for (const { reporter, optional, message } of failures) {
+    const note = optional ? " (optional)" : "";
+    console.error(chalk.red(`Reporter "${reporter}" failed${note}: ${message}`));
+  }
+  if (report.errors.length) {
+    console.error(chalk.red(`${report.errors.length} file(s) could not be read or parsed`));
+  }
+  return report.errors.length || failures.some((f) => !f.optional) ? 1 : 0;
+}
+
+export function runValidate(configPath: string): void {
+  setUp(configPath);
+  console.log(chalk.green("Configuration is valid"));
+}
+
+export async function runReport(
+  configPath: string,
+  options: { output: string; days?: number }
+): Promise<void> {
+  const config = loadConfig(configPath, builtins, defaults);
+  const storeOptions = config.reporters.find(([name]) => name === "store")?.[1];
+  const file = path.resolve(config.root, storeOptions?.file ?? ".stile/stile.db");
+  if (!fs.existsSync(file)) {
+    throw new Error(`No local store at ${file}. Add "store" to "reporters" and run a scan first.`);
+  }
+
+  const store = createLocalStore(file);
+  try {
+    const html = await renderHtmlReport(store, { project: config.project, days: options.days });
+    const output = path.resolve(options.output);
+    fs.writeFileSync(output, html);
+    console.log(chalk.green(`Report written to ${output}`));
+  } finally {
+    await store.close?.();
+  }
+}
+
+function readPackage(dir: string): any {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf-8"));
+  } catch {
+    return {};
+  }
+}
+
+export function runInit(dir: string, designSystem: string[]): void {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${path.resolve(dir)}`);
+  const target = path.join(dir, "stile.config.js");
+  if (fs.existsSync(target)) throw new Error(`${target} already exists`);
+
+  const manifest = readPackage(dir);
+  const react = Boolean(manifest.dependencies?.react || manifest.peerDependencies?.react);
+  const project = manifest.name || path.basename(path.resolve(dir));
+  const packages = designSystem.length ? designSystem : ["@your-org/design-system"];
+  const rules = react ? "" : `\n  rules: {\n    "component-usage": {},\n    tokens: {},\n  },`;
+
+  fs.writeFileSync(
+    target,
+    `module.exports = {
+  project: ${JSON.stringify(project)},${react ? `\n  extends: ["@stile/preset-react"],` : ""}
+  designSystem: { packages: ${JSON.stringify(packages)} },
+  // tokens: "./tokens.json",${rules}
+  reporters: ["terminal", "json", "store"],
+};
+`
+  );
+  console.log(chalk.green(`Created ${target}`));
+  if (!designSystem.length) console.log(chalk.yellow(`Set "designSystem.packages" to your design system.`));
+}

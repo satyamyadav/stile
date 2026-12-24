@@ -1,0 +1,27 @@
+{
+  "name": "store-clickhouse",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/store-clickhouse/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p packages/store-clickhouse/tsconfig.lib.json"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p packages/store-clickhouse/tsconfig.lib.json && tsc --noEmit -p packages/store-clickhouse/tsconfig.spec.json"
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "packages/store-clickhouse/jest.config.js",
+        "passWithNoTests": true
+      }
+    }
+  }
+}

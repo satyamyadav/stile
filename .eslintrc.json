@@ -1,23 +1,53 @@
 {
   "root": true,
   "parser": "@typescript-eslint/parser",
-  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
-  "plugins": ["@typescript-eslint"],
-  "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended"],
-  "env": { "node": true, "es2022": true },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/example-project/**", "**/out-tsc/**"],
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "module"
+  },
+  "plugins": [
+    "@typescript-eslint"
+  ],
+  "extends": [
+    "eslint:recommended",
+    "plugin:@typescript-eslint/recommended"
+  ],
+  "env": {
+    "node": true,
+    "es2022": true
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/example-project/**",
+    "**/out-tsc/**",
+    "**/fixtures/**"
+  ],
   "rules": {
-    "@typescript-eslint/no-explicit-any": "warn"
+    "@typescript-eslint/no-explicit-any": "warn",
+    "no-control-regex": "off"
   },
   "overrides": [
     {
-      "files": ["**/*.spec.ts"],
-      "env": { "jest": true },
-      "rules": { "@typescript-eslint/no-require-imports": "off" }
+      "files": [
+        "**/*.spec.ts"
+      ],
+      "env": {
+        "jest": true
+      },
+      "rules": {
+        "@typescript-eslint/no-require-imports": "off"
+      }
     },
     {
-      "files": ["**/bin/*.js", "**/jest.config.js"],
-      "rules": { "@typescript-eslint/no-require-imports": "off" }
+      "files": [
+        "**/bin/*.js",
+        "**/jest.config.js",
+        "jest.package.js"
+      ],
+      "rules": {
+        "@typescript-eslint/no-require-imports": "off"
+      }
     }
   ]
 }

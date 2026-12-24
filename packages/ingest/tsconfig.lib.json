@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc/ingest",
+    "declaration": true,
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "target": "es2022",
+    "lib": [
+      "es2022"
+    ],
+    "module": "commonjs",
+    "rootDir": "../.."
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.spec.ts"
+  ]
+}

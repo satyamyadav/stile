@@ -1,15 +1,22 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "../../dist/out-tsc",
+    "outDir": "../../dist/out-tsc/cli",
+    "declaration": true,
+    "types": [
+      "node",
+      "jest"
+    ],
+    "strict": true,
+    "target": "es2022",
+    "lib": [
+      "es2022"
+    ],
     "module": "commonjs",
-    "types": ["jest", "node"]
+    "rootDir": "../.."
   },
   "include": [
-    "jest.config.ts",
-    "src/**/*.test.ts",
     "src/**/*.spec.ts",
     "src/**/*.d.ts"
   ]
 }
-
