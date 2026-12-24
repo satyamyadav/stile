@@ -37,7 +37,7 @@ describe('CLI E2E Tests', () => {
       const cliPath = path.join(__dirname, '../../../cli/bin/stile.js');
       
       try {
-        const output = execSync(
+        execSync(
           `node ${cliPath} scan --config ${configPath} --output ${reportPath}`,
           { 
             cwd: exampleProjectPath,

@@ -26,6 +26,33 @@
 
 ---
 
+## Build step 0 (TRD 2.0)
+
+### Task 0.1: Stop the token leak
+- **Status**: Completed
+- **Completed**: 2026-12-25
+- **Files**: `packages/exporter/src/index.ts`
+- **Tests**: `packages/examples/src/e2e/cli-token-leak.e2e.spec.ts`
+
+### Task 0.2: Honour config `rootDir`
+- **Status**: Completed
+- **Completed**: 2026-12-25
+- **Files**: `packages/cli/src/index.ts`, `packages/core/src/index.ts`, `packages/types/src/index.ts`
+
+### Task 0.3: Report export status truthfully
+- **Status**: Completed
+- **Completed**: 2026-12-25
+- **Files**: `packages/cli/src/index.ts`, `packages/core/src/index.ts`
+- **Tests**: `packages/examples/src/e2e/cli-rootdir-export.e2e.spec.ts`
+
+### Task 0.4: Get CI green
+- **Status**: Completed
+- **Completed**: 2026-12-25
+- **Files**: `.eslintrc.json`, `nx.json`, `package.json`, `packages/examples/tsconfig.spec.json`
+- **Note**: verified locally, not yet on GitHub. Lint still reports `no-explicit-any` warnings.
+
+---
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes

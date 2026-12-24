@@ -4,6 +4,7 @@
 
 import { Project } from "ts-morph";
 import { glob } from "glob";
+import { execSync } from "child_process";
 import chalk from "chalk";
 import {
   ComponentInsight,
@@ -144,7 +145,7 @@ export class StileEngine {
     }
   }
 
-  async scan(config: StileConfig): Promise<ScanReport> {
+  async scan(config: StileConfig, options: { export?: boolean } = {}): Promise<ScanReport> {
     const startTime = Date.now();
 
     const pluginNames = config.rules.flatMap((rule) =>
@@ -179,7 +180,7 @@ export class StileEngine {
 
     const report: ScanReport = {
       meta: {
-        project: config.rootDir,
+        project: config.project || config.rootDir,
         commit: this.getCurrentCommit(),
         timestamp: new Date().toISOString(),
         version: "0.0.0",
@@ -205,39 +206,39 @@ export class StileEngine {
     console.log(chalk.gray(`Adherence score: ${adherenceScore}%`));
 
     // Auto-export if configured
-    if (config.export?.enabled) {
-      await this.exportReport(report, config);
+    if (config.export?.enabled && options.export !== false) {
+      try {
+        await this.exportReport(report, config);
+      } catch (error) {
+        // Export failure doesn't discard the scan result
+        console.warn(chalk.yellow(`⚠️  Export failed: ${error instanceof Error ? error.message : error}`));
+      }
     }
 
     return report;
   }
 
   /**
-   * Export scan report using configured exporter
+   * Export scan report using configured exporter. Throws if the export fails.
    */
-  private async exportReport(report: ScanReport, config: StileConfig): Promise<void> {
+  async exportReport(report: ScanReport, config: StileConfig): Promise<void> {
     if (!config.export || !config.export.enabled) {
       return;
     }
 
-    try {
-      // Map StileConfig.export to ExporterConfig
-      const exporterConfig = {
-        type: config.export.type,
-        endpoint: config.export.endpoint,
-        batchSize: config.export.batchSize,
-        retries: config.export.retries,
-        timeout: config.export.timeout,
-        auth: config.export.auth,
-      };
+    // Map StileConfig.export to ExporterConfig
+    const exporterConfig = {
+      type: config.export.type,
+      endpoint: config.export.endpoint,
+      batchSize: config.export.batchSize,
+      retries: config.export.retries,
+      timeout: config.export.timeout,
+      auth: config.export.auth,
+    };
 
-      const exporter = new StileExporter(exporterConfig);
-      await exporter.export(report);
-      console.log(chalk.green("✅ Report exported successfully"));
-    } catch (error) {
-      console.warn(chalk.yellow(`⚠️  Export failed: ${error instanceof Error ? error.message : error}`));
-      // Don't throw - export failure shouldn't fail the scan
-    }
+    const exporter = new StileExporter(exporterConfig);
+    await exporter.export(report);
+    console.log(chalk.green("✅ Report exported successfully"));
   }
 
   private async findFiles(config: StileConfig): Promise<string[]> {
@@ -262,7 +263,7 @@ export class StileEngine {
     const findings: Finding[] = [];
     const components: ComponentInsight[] = [];
     const commit = this.getCurrentCommit();
-    const project = config.rootDir;
+    const project = config.project || config.rootDir;
 
     const context: StileContext = {
       filePath,
@@ -345,7 +346,6 @@ export class StileEngine {
    */
   private getCurrentCommit(): string {
     try {
-      const { execSync } = require("child_process");
       return execSync("git rev-parse HEAD", { encoding: "utf-8" }).trim();
     } catch {
       return "unknown";

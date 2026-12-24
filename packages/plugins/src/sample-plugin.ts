@@ -60,7 +60,6 @@ export const sampleMagicNumberPlugin: StilePlugin = {
       }
       
       // Check if it's likely a magic number (not a version, date, etc.)
-      const line = lines[lineNumber - 1];
       const matchStart = match.index;
       const matchEnd = matchStart + match[0].length;
       

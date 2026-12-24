@@ -105,9 +105,10 @@ export class StileExporter {
       
       spinner.succeed(chalk.green("Export completed successfully!"));
     } catch (error) {
-      console.error(error);
       spinner.fail(chalk.red("Export failed:"));
-      throw error;
+      // Pass on the message only: the original error can carry auth headers
+      // and the report body, which must never reach logs
+      throw new Error(error instanceof Error ? error.message : String(error));
     }
   }
 

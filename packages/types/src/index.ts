@@ -56,6 +56,8 @@ export interface StileRule {
 
 export interface StileConfig {
   rootDir: string;
+  /** Project name used in reports; defaults to rootDir */
+  project?: string;
   rules: StileRule[];
   output?: {
     format: "json" | "ndjson";

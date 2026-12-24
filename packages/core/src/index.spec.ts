@@ -3,7 +3,7 @@
  */
 
 import { StileEngine } from './index';
-import { StileConfig, StilePlugin, StileContext } from '@stile/types';
+import { StileConfig, StilePlugin } from '@stile/types';
 
 // Mock external dependencies
 jest.mock('glob', () => ({

@@ -22,7 +22,7 @@ program
 program
   .command("scan")
   .description("Scan codebase for design system adherence")
-  .option("-p, --path <path>", "Path to scan", "./src")
+  .option("-p, --path <path>", "Path to scan (overrides rootDir in config)")
   .option("-c, --config <file>", "Configuration file", "stile.config.js")
   .option("-o, --output <file>", "Output file", "stile-report.json")
   .option("--format <format>", "Output format", "json")
@@ -52,6 +52,7 @@ program
       
       spinner.text = "Validating configuration...";
       validateConfig(config);
+      await assertDirectory(config.rootDir);
       
       spinner.text = "Loading plugins...";
       const engine = new StileEngine();
@@ -63,7 +64,8 @@ program
       spinner.text = "Scanning files...";
       
       // Run scan
-      const report = await engine.scan(config);
+      // Export runs below, after the local report is saved
+      const report = await engine.scan(config, { export: false });
       
       spinner.text = "Saving report...";
       
@@ -80,7 +82,13 @@ program
       console.log(chalk.gray(`Duration: ${report.summary.duration}ms`));
       
       if (config.export?.enabled) {
-        console.log(chalk.green("\n✅ Report exported successfully"));
+        try {
+          await engine.exportReport(report, config);
+        } catch (error) {
+          console.error(chalk.red(`Export failed: ${error instanceof Error ? error.message : String(error)}`));
+          console.error(chalk.yellow(`The local report was saved to ${options.output}`));
+          process.exitCode = 1;
+        }
       }
       
     } catch (error) {
@@ -125,9 +133,11 @@ program
   });
 
 /**
- * Load configuration from file
+ * Load configuration from file.
+ * A rootDir from the config resolves against the config's folder;
+ * a --path override resolves against the current folder.
  */
-async function loadConfig(configPath: string, rootDir?: string): Promise<StileConfig> {
+async function loadConfig(configPath: string, pathOverride?: string): Promise<StileConfig> {
   const fullPath = path.resolve(configPath);
   
   if (!(await fs.pathExists(fullPath))) {
@@ -140,8 +150,13 @@ async function loadConfig(configPath: string, rootDir?: string): Promise<StileCo
     
     const rawConfig = defaultConfig || {};
 
+    const declaredRoot: string = pathOverride || rawConfig.rootDir || "./src";
+    const baseDir = pathOverride ? process.cwd() : path.dirname(fullPath);
+
     return {
-      rootDir: rootDir || rawConfig.rootDir || "./src",
+      rootDir: path.resolve(baseDir, declaredRoot),
+      // Keep the name as written, so it doesn't vary between machines
+      project: rawConfig.project || declaredRoot,
       rules: normalizeRules(rawConfig.rules || []),
       output: rawConfig.output || { format: "json" },
       export: rawConfig.export, // Include export config
@@ -149,6 +164,13 @@ async function loadConfig(configPath: string, rootDir?: string): Promise<StileCo
     };
   } catch (error) {
     throw new Error(`Failed to load configuration: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+async function assertDirectory(dir: string): Promise<void> {
+  const stats = await fs.stat(dir).catch(() => undefined);
+  if (!stats?.isDirectory()) {
+    throw new Error(`Scan root is not a folder: ${dir}`);
   }
 }
 

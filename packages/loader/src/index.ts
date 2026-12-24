@@ -9,7 +9,7 @@ import { z } from "zod";
 import chalk from "chalk";
 import ora from "ora";
 import { request as httpRequest } from "http";
-import { ScanReport, Finding, LoaderConfig, ComponentInsight } from "@stile/types";
+import { ScanReport, Finding, LoaderConfig } from "@stile/types";
 
 type ClickHouseHttpClient = {
   exec: (query: string) => Promise<void>;
@@ -593,7 +593,7 @@ export class StileLoaderAPI {
     });
 
     // Get reports
-    this.fastify.get("/reports", async (request: any) => {
+    this.fastify.get("/reports", async () => {
       // Implementation would query the database
       return { reports: [] };
     });
