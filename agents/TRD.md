@@ -347,4 +347,4 @@ Open:
 
 1. Should token drift remain a goal, and what would it measure beyond token coverage over time?
 2. Should reports be uploadable in parts, beyond gzip?
-3. Cross-project totals use the default formulas and weights. Should the store accept custom ones?
+3. `stile report` applies the configured scoring to totals; the MCP server, ClickHouse queries and Grafana use the defaults. Should they accept custom scoring?

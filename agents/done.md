@@ -61,6 +61,9 @@
 - Step 4: MCP server
 - Step 5: ingester, ClickHouse store and Grafana dashboards (**checked against a stub only**)
 
+- **R.4** (2026-12-25): HTML report viewed in headless Chrome, light, dark and narrow
+- Cross-project totals use the configured scoring in `stile report`
+
 ---
 
 ## Notes

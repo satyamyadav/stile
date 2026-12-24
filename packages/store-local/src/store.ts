@@ -1,7 +1,7 @@
 /** SQLite store built on node:sqlite (TRD section 10). */
 import { mkdirSync } from "fs";
 import { dirname, resolve } from "path";
-import { API_VERSION, Query, Report, ReporterFactory, runQuery, Store } from "@stile/types";
+import { API_VERSION, Query, Report, ReporterFactory, runQuery, ScoringConfig, Store } from "@stile/types";
 
 interface Statement {
   run(...values: string[]): unknown;
@@ -23,7 +23,8 @@ function openDatabase(file: string): Database {
   return new DatabaseSync(file);
 }
 
-export function createLocalStore(file: string): Store {
+/** "scoring" sets the formulas and weights used for totals across projects */
+export function createLocalStore(file: string, options: { scoring?: ScoringConfig } = {}): Store {
   mkdirSync(dirname(file), { recursive: true });
   const db = openDatabase(file);
   db.exec(`
@@ -50,7 +51,7 @@ export function createLocalStore(file: string): Store {
       const rows = query.project
         ? db.prepare("SELECT report FROM reports WHERE project = ?").all(query.project)
         : db.prepare("SELECT report FROM reports").all();
-      return runQuery(rows.map((row) => JSON.parse(String(row["report"])) as Report), query);
+      return runQuery(rows.map((row) => JSON.parse(String(row["report"])) as Report), query, options);
     },
     async close() {
       if (!open) return;

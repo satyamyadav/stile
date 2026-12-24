@@ -120,7 +120,7 @@ export async function renderHtmlReport(
   const dependencies = (await store.query({ type: "facts", kind: "dependency", project, limit: all })) as Result<"facts">;
 
   const scoreCells = (scores: Scores) => SERIES.map((s) => percent(scores[s.key]));
-  const scoreRows = latest.projects.map((p) => [p.scan.project, ...scoreCells(p.scores), p.scan.timestamp]);
+  const scoreRows = latest.projects.map((p) => [p.scan.project, ...scoreCells(p.scores), `${p.scan.timestamp.slice(0, 16).replace("T", " ")} UTC`]);
   if (latest.projects.length > 0) scoreRows.push(["Total", ...scoreCells(latest.total.scores), ""]);
 
   const topFindings = [...findings.findings]

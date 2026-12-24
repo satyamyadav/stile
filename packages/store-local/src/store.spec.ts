@@ -36,6 +36,14 @@ describe("store-local", () => {
     expect(existsSync(file)).toBe(true);
   });
 
+  it("uses the given formulas for totals", async () => {
+    const custom = createLocalStore(file, { scoring: { formulas: { adoption: () => 0.25 } } });
+    await custom.save(report("1", "2026-12-01T10:00:00.000Z", 6));
+    const result = await custom.query({ type: "latest" });
+    expect(result.type === "latest" && result.total.scores.adoption).toBe(0.25);
+    await custom.close?.();
+  });
+
   it("leaves totals unchanged when a scan is saved twice", async () => {
     await store.save(report("1", "2026-12-01T10:00:00.000Z", 6));
     const before = await store.query({ type: "latest" });

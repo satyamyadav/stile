@@ -46,7 +46,7 @@ export async function runReport(
     throw new Error(`No local store at ${file}. Add "store" to "reporters" and run a scan first.`);
   }
 
-  const store = createLocalStore(file);
+  const store = createLocalStore(file, { scoring: config.scoring });
   try {
     const html = await renderHtmlReport(store, { project: config.project, days: options.days });
     const output = path.resolve(options.output);
