@@ -7,6 +7,7 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@stile/types": "file:../types",
+    "@stile/store-clickhouse": "file:../store-clickhouse",
     "fastify": "^4.24.3"
   }
 }

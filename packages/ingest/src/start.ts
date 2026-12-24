@@ -5,16 +5,15 @@ import { createIngestServer } from "./index";
 
 type Env = Record<string, string | undefined>;
 
-/** Stores are loaded by name, so the ingester does not depend on any of them */
+/** A store is loaded only when chosen, by name or module path */
 export async function loadStore(env: Env): Promise<Store> {
   const name = env["STILE_STORE"] || "clickhouse";
   let store: Store & { init?(): Promise<void> };
 
   if (name === "clickhouse") {
     if (!env["CLICKHOUSE_URL"]) throw new Error("CLICKHOUSE_URL is required for the clickhouse store");
-    const packageName = "@stile/store-clickhouse";
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    store = require(packageName).createClickHouseStore({
+    store = require("@stile/store-clickhouse").createClickHouseStore({
       url: env["CLICKHOUSE_URL"],
       username: env["CLICKHOUSE_USER"],
       password: env["CLICKHOUSE_PASSWORD"],
