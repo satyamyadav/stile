@@ -36,7 +36,7 @@ describe("tokens: flagged", () => {
     ["StyleSheet.create", `const s = StyleSheet.create({ box: { borderTopLeftRadius: 4 } });`, ["4"]],
     ["styled objects", `const A = styled.div({ "&:hover": { backgroundColor: "blue" } }); const B = styled(A)(() => ({ gap: "2px" }));`, ["blue", "2px"]],
     ["typed and named objects", `const a: React.CSSProperties = { color: "red" }; const cardStyle = { padding: { xs: 8 } };`, ["red", "8"]],
-    ["var fallbacks of unknown variables", `const x = <a style={{ color: "var(--brand, #000)" }} />;`, ["#000"]],
+    ["var fallbacks are not flagged", `const x = <a style={{ color: "var(--brand, #000)" }} />;`, []],
     ["function arguments", `const x = <a style={{ color: alpha("#000", 0.5) }} />;`, ["#000"]],
   ])("%s", async (_, code, expected) => {
     expect(await hardcoded(code)).toEqual(expected);

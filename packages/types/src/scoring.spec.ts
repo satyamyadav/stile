@@ -37,6 +37,12 @@ describe("scoring", () => {
     expect(computeScores({ ...emptyCounts(), dsUses: 1, customUses: 1 }).overall).toBe(0.5);
   });
 
+  it("gives no overall score from compliance alone", () => {
+    const counts = { ...emptyCounts(), checkedFiles: 2 };
+    expect(computeScores(counts)).toEqual({ adoption: null, tokens: null, compliance: 1, overall: null });
+    expect(computeScores({ ...counts, tokenValues: 1 }).overall).toBe(1);
+  });
+
   it("caps the penalty per file and ignores info", () => {
     const counts = countReport(
       { files: 2, checkedFiles: 2 },

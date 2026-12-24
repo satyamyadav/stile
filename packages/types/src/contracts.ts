@@ -109,8 +109,11 @@ export interface Rule<Options = any> {
   after?: string[];
   /** False if the rule only records facts; otherwise its files count towards compliance */
   checks?: boolean;
-  /** Extra files to read, as globs relative to the root, outside "include" */
-  files?: string[];
+  /**
+   * Extra files to read, as globs relative to the root, outside "include".
+   * A function can derive them from the project; its "!" globs leave files out.
+   */
+  files?: string[] | ((root: string) => string[]);
   /** Returns a message for each problem with the configured options */
   validate?(options: Options): string[];
   run(context: RuleContext, options: Options): void | Promise<void>;
@@ -155,7 +158,7 @@ export interface Counts {
   hardcodedValues: number;
 }
 
-/** Each score is 0 to 1, or null when there is no data */
+/** Each score is 0 to 1, or null when there is no data; overall also needs adoption or tokens */
 export interface Scores {
   adoption: number | null;
   tokens: number | null;

@@ -5,9 +5,10 @@ import { DesignSystem, FactInput, FindingInput, LoadResult, Rule } from "@stile/
 export async function runRule(
   rule: Rule,
   content: string,
-  { options = {}, path = "src/App.tsx", designSystem = {}, input }: {
+  { options = {}, path = "src/App.tsx", root = "/project", designSystem = {}, input }: {
     options?: unknown;
     path?: string;
+    root?: string;
     designSystem?: Partial<DesignSystem>;
     input?: LoadResult;
   } = {}
@@ -16,7 +17,7 @@ export async function runRule(
   const facts: FactInput[] = [];
   await rule.run(
     {
-      file: { path, absolutePath: `/project/${path}`, content },
+      file: { path, absolutePath: `${root}/${path}`, content },
       input: input ?? { kind: "ts-ast", data: ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true) },
       designSystem: { packages: [], ignore: [], tokens: [], ...designSystem },
       report: (finding) => findings.push(finding),

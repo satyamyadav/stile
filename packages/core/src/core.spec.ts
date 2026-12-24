@@ -68,7 +68,7 @@ describe("core", () => {
     const report = await scan(pipeline());
 
     expect(report.counts).toMatchObject({ files: 2, checkedFiles: 2, warnings: 1 });
-    expect(report.scores).toMatchObject({ compliance: 0.875, adoption: null, tokens: null, overall: 0.875 });
+    expect(report.scores).toMatchObject({ compliance: 0.875, adoption: null, tokens: null, overall: null });
     expect(report.findings).toEqual([expect.objectContaining({ file: "src/a.txt", rule: "todo" })]);
   });
 
@@ -114,6 +114,49 @@ describe("core", () => {
     expect(readTokens(path.join(root, "tokens.json"))).toEqual([
       { name: "color.brand.main", type: "color", value: "#fff" },
     ]);
+  });
+
+  it("splits design system paths from packages and reads tsconfig aliases", () => {
+    fs.mkdirSync(path.join(root, "src/ui"));
+    write("base.json", `{ "compilerOptions": { "paths": { "@/*": ["./src/*"], "exact": ["./src/a.txt"] } } }`);
+    write("tsconfig.json", `{ // comment\n "extends": "./base", /* more */ "include": ["src/**/*"], }`);
+
+    const { designSystem } = pipeline({ designSystem: { packages: ["./src/ui", "@/components/ui", "antd"] } }).config;
+
+    expect(designSystem.packages).toEqual(["@/components/ui", "antd"]);
+    expect(designSystem.paths).toEqual([path.join(root, "src/ui")]);
+    expect(designSystem.aliases).toEqual([
+      { prefix: "@/", target: path.join(root, "src") },
+      { prefix: "exact", target: path.join(root, "src/a.txt") },
+    ]);
+  });
+
+  it("follows referenced tsconfig files for aliases", () => {
+    write("tsconfig.json", `{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }`);
+    write("tsconfig.app.json", `{ "compilerOptions": { "baseUrl": "src", "paths": { "~/*": ["*"] } } }`);
+    expect(pipeline().config.designSystem.aliases).toEqual([
+      { prefix: "~/", target: path.join(root, "src") },
+      { prefix: "", target: path.join(root, "src") },
+    ]);
+  });
+
+  it("rejects a design system path that does not exist", () => {
+    expect(() => pipeline({ designSystem: { packages: ["./missing"] } })).toThrow("path not found: ./missing");
+  });
+
+  it("reads a rule's derived extra files, leaving out negated globs", async () => {
+    write("src/a.txt", "fine");
+    for (const folder of ["libs/one", "libs/old"]) {
+      fs.mkdirSync(path.join(root, folder), { recursive: true });
+      write(`${folder}/b.txt`, "TODO");
+    }
+    todoRule.files = () => ["libs/*/b.txt", "!libs/old/b.txt"];
+    try {
+      const report = await scan(pipeline());
+      expect(report.findings.map((f) => f.file)).toEqual(["libs/one/b.txt"]);
+    } finally {
+      delete todoRule.files;
+    }
   });
 
   it("strips credentials from repository URLs", () => {

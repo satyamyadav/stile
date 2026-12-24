@@ -1,5 +1,6 @@
 /** What counts as a hardcoded value or a token reference inside a style value */
 import { Token, TokenType } from "@stile/types";
+import { reference, tokenForPreprocessor, tokenForVariable } from "./token-names";
 
 const COLOR_PROPS = /^(color|bg|background|backgroundColor|backgroundImage|border|border(Top|Right|Bottom|Left|Block|Inline)(Start|End)?|border\w*Color|outline|outlineColor|fill|stroke|boxShadow|textShadow|shadowColor|textColor|tintColor|caretColor|accentColor|textDecorationColor)$/;
 const SPACING_PROPS = /^((padding|margin)(Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|(Block|Inline)(Start|End)?)?|gap|rowGap|columnGap|gridGap|gridRowGap|gridColumnGap)$/;
@@ -45,29 +46,53 @@ export interface Match {
 
 const blank = (text: string, pattern: RegExp) => text.replace(pattern, (match) => " ".repeat(match.length));
 
-const cssVariable = (token: Token) => `--${token.name.replace(/\./g, "-")}`;
+/** Where the parenthesis that opens at "from" closes */
+function closing(text: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")" && !--depth) return i + 1;
+  }
+  return text.length;
+}
 
-/** Finds the hardcoded values and CSS variable token uses in a style value */
+/** Finds the hardcoded values and token uses in a style value */
 export function scanValue(text: string, category: TokenType, tokens: Token[]): Match[] {
   const matches: Match[] = [];
   let rest = blank(text, /url\((?:"[^"]*"|'[^']*'|[^)]*)\)/gi);
   rest = blank(rest, /"[^"]*"|'[^']*'/g);
 
-  // var(--color-primary, #000): the fallback of a token variable is not a hardcoded value
-  rest = rest.replace(/var\(\s*(--[\w-]+)(?:[^()]|\([^()]*\))*\)/g, (match: string, name: string, index: number) => {
-    const token = tokens.find((t) => cssVariable(t) === name);
-    if (!token) return match.replace(/var\(\s*--[\w-]+/, (head) => " ".repeat(head.length));
-    matches.push({ index, value: match, token: token.name });
-    return " ".repeat(match.length);
-  });
+  // var() and theme() are references, fallbacks included
+  for (let found; (found = /(?<![\w-])(var|theme)\(/.exec(rest)); ) {
+    const end = closing(rest, found.index);
+    const written = text.slice(found.index, end);
+    let token: string | undefined;
+    if (found[1] === "var") {
+      for (const [variable] of written.matchAll(/--[\w-]+/g)) {
+        token ??= tokenForVariable(variable, tokens)?.name;
+      }
+    } else {
+      const path = written.slice(6, -1).replace(/["'\s]/g, "").split("/")[0].split(/[.[\]]+/).filter(Boolean);
+      token = reference(["theme", ...path], tokens)?.name;
+    }
+    if (token) matches.push({ index: found.index, value: written, token });
+    rest = rest.slice(0, found.index) + " ".repeat(end - found.index) + rest.slice(end);
+  }
+
+  for (const found of rest.matchAll(/(?<![\w-])[$@][A-Za-z][\w-]*/g)) {
+    const token = tokenForPreprocessor(found[0], tokens);
+    if (token) matches.push({ index: found.index as number, value: found[0], token: token.name });
+  }
 
   if (category === "color") {
-    const colors = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)|(?<![\w$.#-])[a-z]+(?![\w(-])/gi;
+    const colors = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^()]*\)|(?<![\w$@.#-])[a-z]+(?![\w(-]|\.\w)/gi;
     for (const found of rest.matchAll(colors)) {
       const value = found[0];
-      if (value.includes(HOLE)) continue;
+      const index = found.index as number;
+      // Partly computed, such as hsl(var(--x)) or rgba($black, 0.5)
+      if (value.includes(HOLE) || /[$@]/.test(value) || value !== text.slice(index, index + value.length)) continue;
       if (/^[a-z]+$/i.test(value) && !NAMED_COLORS.has(value.toLowerCase())) continue;
-      matches.push({ index: found.index as number, value });
+      matches.push({ index, value });
     }
   } else {
     for (const found of rest.matchAll(/(?<![\w.#\u0001-])-?(\d*\.?\d+)(?:px|rem|em|pt)(?![\w%])/gi)) {

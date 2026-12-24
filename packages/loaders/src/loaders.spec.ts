@@ -85,6 +85,6 @@ describe("defaultLoaders", () => {
   });
 
   it("leaves other files alone", () => {
-    for (const file of ["a.css", "my-package.json", "tsconfig.json", "a.vue"]) expect(match(file)).toBeUndefined();
+    for (const file of ["a.md", "my-package.json", "tsconfig.json", "a.vue"]) expect(match(file)).toBeUndefined();
   });
 });

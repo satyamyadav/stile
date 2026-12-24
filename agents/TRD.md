@@ -183,9 +183,12 @@ export default {
 | `dependency` | Versions of chosen packages | Facts |
 | `structure` | File locations and names | Findings |
 
+- `tokens` reads TypeScript, stylesheets (CSS, SCSS, Less) and Tailwind class names. A var() fallback is not flagged.
 - Component classification resolves imports, including aliases and namespace members (`M.Card`).
 - `tokens` covers color, spacing, font size and radius to start. Bare numbers in `sx` and in design system component props are theme scale steps and are not flagged.
-- `component-usage` ignores context providers and consumers.
+- `component-usage` ignores context providers, consumers and contexts used as tags. A `styled(X)` component has the category of `X`.
+- A design system inside the repository is named by path in `designSystem.packages`. The core fills `DesignSystem.paths` and `DesignSystem.aliases` (from tsconfig and jsconfig `paths` and `baseUrl`); files in those paths record no component facts.
+- `dependency` reads workspace manifests too; a rule's `files` may be a function of the project root.
 - `pattern` is limited to imports, props and text. Anything more complex is a custom rule.
 
 ## 7. Scoring
@@ -200,13 +203,13 @@ Scores are calculated by the core from findings and facts, after the scan, using
 
 - `filePenalty = min(1, errors × 1 + warnings × 0.25)`. `info` findings cost nothing.
 - A **checked file** is one that at least one finding-producing rule ran on.
-- **Overall** is the weighted mean of the scores that have data. Weights are renormalized over those.
+- **Overall** is the weighted mean of the scores that have data. Weights are renormalized over those. It is `n/a` when both adoption and token coverage are `n/a`: compliance alone gives no headline score. Totals follow the same rule.
 - A score with a zero denominator is `n/a`, never 100%.
 - Scores are stored from 0 to 1 and shown as percentages.
 
 Example: adoption 60%, token coverage 80% and compliance 90% give `30 + 24 + 18 = 72`.
 
-Adoption is `n/a` when no design system package is configured, and token coverage is `n/a` without a token file. Users can change weights and penalties in config, or replace a formula with a function. Each report records a `scoringVersion` (a hash of the scoring config) so trends can show when the definition changed.
+Adoption is `n/a` when no design system package or path is configured, and token coverage is `n/a` without a token file. Users can change weights and penalties in config, or replace a formula with a function. Each report records a `scoringVersion` (a hash of the scoring config and a revision of the built-in definitions) so trends can show when the definition changed.
 
 ## 8. Report
 

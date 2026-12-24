@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DesignSystem, RuleOptions, ScoringConfig, StileConfig } from "@stile/types";
 import { Builtins, loadModule, resolveExtension } from "./extensions";
+import { readAliases } from "./aliases";
 import { readTokens } from "./tokens";
 
 export const DEFAULT_EXCLUDES = ["**/node_modules/**", "**/dist/**", "**/build/**"];
@@ -67,7 +68,7 @@ function validate(config: Partial<StileConfig>): string[] {
   }
   for (const key of ["packages", "ignore"] as const) {
     const value = config.designSystem?.[key];
-    if (value !== undefined && !isStringList(value)) problems.push(`"designSystem.${key}" must be a list of package names`);
+    if (value !== undefined && !isStringList(value)) problems.push(`"designSystem.${key}" must be a list of package names${key === "packages" ? " or paths" : ""}`);
   }
   for (const loader of config.loaders ?? []) {
     if (!(loader?.test instanceof RegExp) || typeof loader.use !== "string") {
@@ -117,6 +118,41 @@ function validate(config: Partial<StileConfig>): string[] {
 const toPairs = (list: Array<string | [string, any]>): Array<[string, any]> =>
   list.map((entry) => (typeof entry === "string" ? [entry, {}] : [entry[0], entry[1] ?? {}]));
 
+/** Entries that are paths name a design system inside the repository; the rest are import sources */
+function splitDesignSystem(entries: string[], root: string): { packages: string[]; paths: string[] } {
+  const packages: string[] = [];
+  const paths: string[] = [];
+  const missing: string[] = [];
+  for (const entry of entries) {
+    const explicit = path.isAbsolute(entry) || /^\.\.?(\/|$)/.test(entry);
+    const target = path.resolve(root, entry);
+    if (fs.existsSync(target)) paths.push(target);
+    else if (explicit) missing.push(entry);
+    else packages.push(entry);
+  }
+  if (missing.length) {
+    throw new Error(`Invalid configuration:\n  - "designSystem.packages" path not found: ${missing.join(", ")}`);
+  }
+  return { packages, paths };
+}
+
+/** The root and the folders down to each include glob and design system path, where tsconfig files sit */
+function projectFolders(root: string, include: string[], paths: string[]): string[] {
+  const folders = new Set([root]);
+  const starts = include.map((glob) => {
+    const parts = glob.replace(/^\.\//, "").split("/").slice(0, -1);
+    const end = parts.findIndex((part) => /[*?{[]/.test(part));
+    return path.resolve(root, ...parts.slice(0, end === -1 ? parts.length : end));
+  });
+  for (let folder of [...starts, ...paths]) {
+    while (folder.startsWith(root + path.sep)) {
+      folders.add(folder);
+      folder = path.dirname(folder);
+    }
+  }
+  return [...folders];
+}
+
 export function loadConfig(configPath: string, builtins: Builtins, defaults: Partial<StileConfig> = {}): ResolvedConfig {
   const file = path.resolve(configPath);
   if (!fs.existsSync(file)) throw new Error(`Configuration file not found: ${file}`);
@@ -139,10 +175,13 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
     if (options !== false) rules[name] = options;
   }
 
+  const include = config.include ?? ["src/**/*"];
+  const { packages, paths } = splitDesignSystem(config.designSystem?.packages ?? [], root);
+
   return {
     project: config.project as string,
     root,
-    include: config.include ?? ["src/**/*"],
+    include,
     // A folder named on its own excludes everything inside it
     exclude: [
       ...DEFAULT_EXCLUDES,
@@ -152,7 +191,9 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
       }),
     ],
     designSystem: {
-      packages: config.designSystem?.packages ?? [],
+      packages,
+      paths,
+      aliases: readAliases(projectFolders(root, include, paths)),
       ignore: config.designSystem?.ignore ?? [],
       tokens: config.tokens ? readTokens(path.resolve(root, config.tokens)) : [],
     },

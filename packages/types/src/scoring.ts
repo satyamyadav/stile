@@ -74,6 +74,9 @@ export function computeScores(counts: Counts, config: ScoringConfig = {}): Score
     overall: null,
   };
 
+  // Compliance alone says nothing about the design system, so it gives no headline score
+  if (scores.adoption === null && scores.tokens === null) return scores;
+
   let total = 0;
   let weightSum = 0;
   for (const key of ["adoption", "tokens", "compliance"] as const) {

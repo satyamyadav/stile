@@ -1,3 +1,6 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { componentUsage } from "./component-usage";
 import { runRule } from "./testing";
 
@@ -58,5 +61,110 @@ describe("component-usage", () => {
         const y = <div><span /><my-element /><svg:path /></div>;
       `)
     ).toEqual([]);
+  });
+});
+
+describe("component-usage with a design system in the repository", () => {
+  let root: string;
+
+  const write = (file: string, content: string) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), content);
+  };
+
+  beforeAll(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "stile-ds-"));
+    write("src/ui/index.ts", `export * from "./button";`);
+    write("src/ui/button.tsx", `export const Button = () => <button />;`);
+    write("src/ui/card.tsx", `export default function Card() { return null; }`);
+    write("src/shared/index.ts", `
+      export { Button as PrimaryButton } from "../ui/button";
+      export { default as Card } from "@/ui/card";
+      export * from "../ui";
+      export * from "./styled";
+    `);
+    write("src/shared/styled.ts", `
+      import styled from "styled-components";
+      import { Button } from "../ui";
+      import { Box } from "framer-motion";
+      export const BigButton = styled(Button)\`margin: 0;\`;
+      export const Panel = styled(Box).attrs({})\`margin: 0;\`;
+      export const Plain = styled.div\`margin: 0;\`;
+      export const Theme = React.createContext(null);
+    `);
+  });
+  afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const categories = async (code: string, file = "src/App.tsx") => {
+    const designSystem = {
+      packages: ["@acme/ui"],
+      paths: [path.join(root, "src/ui")],
+      aliases: [{ prefix: "@/", target: path.join(root, "src") }],
+    };
+    const { facts } = await runRule(componentUsage, code, { designSystem, root, path: file });
+    return facts.map((f) => [f.name, f.data?.["category"]]);
+  };
+
+  it("counts relative, alias and barrel imports of the design system", async () => {
+    expect(
+      await categories(`
+        import { Button } from "./ui";
+        import Card from "@/ui/card";
+        import * as UI from "@/ui";
+        import { PrimaryButton, Card as Shared, Button as Starred } from "@/shared";
+        const x = <><Button /><Card /><UI.Button /><PrimaryButton /><Shared /><Starred /></>;
+      `)
+    ).toEqual([
+      ["Button", "ds"],
+      ["Card", "ds"],
+      ["Button", "ds"],
+      ["PrimaryButton", "ds"],
+      ["Card", "ds"],
+      ["Button", "ds"],
+    ]);
+  });
+
+  it("gives styled components the category of what they wrap", async () => {
+    expect(
+      await categories(`
+        import styled from "styled-components";
+        import { Dialog } from "@acme/ui";
+        import { BigButton, Panel, Plain } from "@/shared";
+        const Wide = styled(Dialog)({});
+        const Wider = styled(Wide)\`margin: 0;\`;
+        const Own = styled.div\`margin: 0;\`;
+        const x = <><Wide /><Wider /><BigButton /><Panel /><Plain /><Own /></>;
+      `)
+    ).toEqual([
+      ["Wide", "ds"],
+      ["Wider", "ds"],
+      ["BigButton", "ds"],
+      ["Panel", "other"],
+      ["Plain", "custom"],
+      ["Own", "custom"],
+    ]);
+  });
+
+  it("treats aliased local files as custom and contexts as ignored", async () => {
+    write("src/Widget.tsx", `export const Widget = () => null;`);
+    expect(
+      await categories(`
+        import { createContext } from "react";
+        import { Widget } from "@/Widget";
+        import { Theme } from "@/shared";
+        import { UserContext } from "some-library";
+        const Store = createContext<number>(0);
+        const x = <><Widget /><Theme /><UserContext /><Store /></>;
+      `)
+    ).toEqual([
+      ["Widget", "custom"],
+      ["Theme", "ignored"],
+      ["UserContext", "ignored"],
+      ["Store", "ignored"],
+    ]);
+  });
+
+  it("records nothing for the design system's own files", async () => {
+    expect(await categories(`const A = () => null; const x = <A />;`, "src/ui/button.tsx")).toEqual([]);
   });
 });

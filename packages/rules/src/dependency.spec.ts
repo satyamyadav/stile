@@ -1,3 +1,6 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { dependency } from "./dependency";
 import { runRule } from "./testing";
 
@@ -25,6 +28,28 @@ describe("dependency", () => {
 
   it("records nothing when nothing is tracked", async () => {
     expect((await runRule(dependency, "", { input, options: { track: [] } })).facts).toEqual([]);
+  });
+
+  it("reads the manifests of package.json and pnpm workspaces", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "stile-workspaces-"));
+    const files = dependency.files as (root: string) => string[];
+    try {
+      expect(files(root)).toEqual(["package.json"]);
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ workspaces: { packages: ["apps/*", "../out"] } }));
+      fs.writeFileSync(
+        path.join(root, "pnpm-workspace.yaml"),
+        "packages:\n  # libraries\n  - 'packages/**'\n  - \"./tools/cli/\"\n  - '!packages/old'\ncatalog:\n  - no\n"
+      );
+      expect(files(root)).toEqual([
+        "package.json",
+        "apps/*/package.json",
+        "packages/**/package.json",
+        "tools/cli/package.json",
+        "!packages/old/package.json",
+      ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("validates options", () => {

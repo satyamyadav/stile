@@ -14,7 +14,9 @@ A scan produces three scores, each from 0 to 1, or `null` when there is no data 
 | `tokens` | token values / (token values + hardcoded values) | 0.3 |
 | `compliance` | 1 - penalty / checked files, never below 0 | 0.2 |
 
-`overall` is the weighted average of the scores that are not `null`. Each file's penalty sums its findings (`error` 1, `warn` 0.25), capped at 1; `info` findings do not count. Weights, penalties and formulas can be replaced in `scoring`.
+`overall` is the weighted average of the scores that are not `null`. It is `null` when both `adoption` and `tokens` are, so compliance alone gives no headline score. Each file's penalty sums its findings (`error` 1, `warn` 0.25), capped at 1; `info` findings do not count. Weights, penalties and formulas can be replaced in `scoring`.
+
+The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
 
 ## Quick start
 
@@ -65,7 +67,7 @@ module.exports = {
 | `extends` | Presets, applied first. Built in: `"@stile/preset-react"` (scans `src/**/*`, skips tests, enables the React-relevant rules). |
 | `include` | Globs of files to scan. Default `["src/**/*"]`. |
 | `exclude` | Extra globs. `node_modules`, `dist` and `build` are always excluded. |
-| `designSystem.packages` | Packages whose imports count as design system components. |
+| `designSystem.packages` | Packages whose imports count as design system components, or paths to a design system inside the repository (below). |
 | `designSystem.ignore` | Packages that are not UI and are left out of adoption. |
 | `tokens` | Path to a token file (below). |
 | `loaders` | `{ test: RegExp, use }` entries. Defaults: `ts` for JS/TS files, `manifest` for `package.json`. |
@@ -75,6 +77,24 @@ module.exports = {
 | `scoring` | `{ weights, penalties, formulas }`, see above. |
 
 Your settings override presets; `rules`, `designSystem` and `scoring` merge by key.
+
+### Design system in the repository
+
+An entry of `designSystem.packages` that is a path (`"./src/ui"`, or any file or folder that exists relative to the config, such as `"src/components/ui"`) marks that code as the design system:
+
+- Imports of it count, however they are written: relative, through a `paths` alias or `baseUrl` of `tsconfig.json` or `jsconfig.json` (with `extends`), or through a local barrel that re-exports it.
+- Its own files record no component uses.
+- A path that starts with `./` or `../` and does not exist is an error.
+
+Aliases are read from the `tsconfig.json` or `jsconfig.json` in the config's folder and in the folders leading to each `include` glob and design system path. An alias written literally, such as `packages: ["@/components/ui"]`, matches imports spelled that way only, and the folder's own files are still counted.
+
+### How components are classed
+
+A component made with `styled(X)` has the category of `X`. React contexts used as tags (`createContext()` results, and names ending in `Context`) and `Provider` and `Consumer` are ignored.
+
+### Monorepos
+
+`dependency` also reads the `package.json` of each workspace listed in the root `package.json` `workspaces` field or `pnpm-workspace.yaml`.
 
 ### Token file
 

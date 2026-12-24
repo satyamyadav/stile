@@ -98,7 +98,12 @@ function toPosix(file: string): string {
 
 async function findFiles(patterns: string[], config: ResolvedConfig): Promise<string[]> {
   if (!patterns.length) return [];
-  const files = await glob(patterns, { cwd: config.root, ignore: config.exclude, nodir: true });
+  const negated = patterns.filter((p) => p.startsWith("!")).map((p) => p.slice(1));
+  const files = await glob(patterns.filter((p) => !p.startsWith("!")), {
+    cwd: config.root,
+    ignore: [...config.exclude, ...negated],
+    nodir: true,
+  });
   return files.map(toPosix).sort();
 }
 
@@ -114,6 +119,8 @@ async function extension<T>(label: string, work: () => T | Promise<T>): Promise<
 function scoringVersion(config: ResolvedConfig): string {
   const { weights, penalties, formulas } = config.scoring;
   const definition = JSON.stringify({
+    // Raise when the built-in score definitions change
+    revision: 2,
     weights: { ...DEFAULT_WEIGHTS, ...weights },
     penalties: { ...DEFAULT_PENALTIES, ...penalties },
     formulas: Object.entries(formulas ?? {}).map(([name, fn]) => [name, String(fn)]).sort(),
@@ -127,7 +134,7 @@ function applicableScoring(config: ResolvedConfig): ScoringConfig {
   return {
     ...config.scoring,
     formulas: {
-      ...(!config.designSystem.packages.length && { adoption: missing }),
+      ...(!config.designSystem.packages.length && !config.designSystem.paths?.length && { adoption: missing }),
       ...(!config.designSystem.tokens.length && { tokens: missing }),
       ...config.scoring.formulas,
     },
@@ -149,7 +156,9 @@ export async function scan(pipeline: Pipeline, now = new Date()): Promise<Report
   // Each rule's extra files are matched separately, so they reach only that rule
   const extraByRule = new Map<ActiveRule, Set<string>>();
   for (const active of pipeline.rules) {
-    extraByRule.set(active, new Set(await findFiles(active.rule.files ?? [], config)));
+    const { files = [] } = active.rule;
+    const patterns = typeof files === "function" ? files(config.root) : files;
+    extraByRule.set(active, new Set(await findFiles(patterns, config)));
   }
   const extra = [...extraByRule.values()].flatMap((files) => [...files]);
   let matched = 0;
