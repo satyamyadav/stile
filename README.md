@@ -35,7 +35,7 @@ npx stile report -o stile-report.html       # HTML report from the local store
 
 | Command | Purpose |
 | --- | --- |
-| `stile init [-p <dir>] [-d <package...>]` | Create `stile.config.js`. Fails if it exists. |
+| `stile init [-p <dir>] [-d <package...>]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has. Fails if the file exists. |
 | `stile validate [-c <file>]` | Check the configuration. |
 | `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |
 | `stile scan --fail-on <severity>` | Also exit 1 if there is a finding of `error`, `warn` or `info` severity or above. |

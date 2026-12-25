@@ -114,6 +114,25 @@ describe("stile CLI", () => {
     });
   });
 
+  it("init writes every setting, and the result scans a project without src", async () => {
+    const app = path.join(elsewhere, "app-only");
+    fs.mkdirSync(path.join(app, "app"), { recursive: true });
+    fs.writeFileSync(path.join(app, "package.json"), `{ "name": "n", "dependencies": { "react": "19" } }`);
+    fs.writeFileSync(path.join(app, "app/page.tsx"), "export default () => <div />;\n");
+
+    expect((await stile(["init", "-p", app])).status).toBe(0);
+
+    const text = fs.readFileSync(path.join(app, "stile.config.js"), "utf-8");
+    const keys = [
+      "project", "extends", "include", "exclude", "designSystem", "tokens",
+      "loaders", "rules", "plugins", "reporters", "scoring",
+    ];
+    for (const key of keys) expect(text).toContain(`${key}:`);
+    const scan = await stile(["scan", "-c", path.join(app, "stile.config.js")]);
+    expect(scan.output).toContain("Files: 2");
+    expect(scan.status).toBe(0);
+  });
+
   it("matches the hand-counted results", async () => {
     const { status, output } = await stile(["scan", "-c", config()]);
 

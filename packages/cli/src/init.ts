@@ -1,0 +1,136 @@
+/** "stile init": writes a config that lists every setting with its default */
+import * as fs from "fs";
+import * as path from "path";
+import chalk from "chalk";
+import { DEFAULT_EXCLUDES, workspacePackages } from "@stile/core";
+import { defaultLoaders } from "@stile/loaders";
+import preset from "@stile/preset-react";
+import { DEFAULT_PENALTIES, DEFAULT_WEIGHTS } from "@stile/types";
+
+const SOURCES = "{ts,tsx,js,jsx,css,scss,sass,less}";
+/** Folders that rarely hold the app's own source */
+const NOT_SOURCE = [
+  "node_modules", "dist", "build", "out", "coverage", "public", "vendor",
+  "scripts", "test", "tests", "__tests__", "__mocks__", "e2e", "cypress",
+];
+
+const usesReact = (manifest: Record<string, any>) =>
+  Boolean(manifest.dependencies?.react || manifest.peerDependencies?.react);
+
+const posix = (from: string, to: string) => path.relative(from, to).split(path.sep).join("/");
+
+function hasSource(folder: string): boolean {
+  return fs.readdirSync(folder, { withFileTypes: true }).some((entry) =>
+    entry.isDirectory()
+      ? !entry.name.startsWith(".") && !NOT_SOURCE.includes(entry.name) && hasSource(path.join(folder, entry.name))
+      : /\.(tsx?|jsx?|s?css|sass|less)$/.test(entry.name) && !/\.config\.|\.d\.ts$/.test(entry.name)
+  );
+}
+
+/** "src" if there is one; otherwise the folders that hold source files */
+function sourceGlobs(root: string): string[] {
+  if (fs.existsSync(path.join(root, "src"))) return ["src/**/*"];
+  const entries = fs.readdirSync(root, { withFileTypes: true });
+  const folders = entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !NOT_SOURCE.includes(e.name))
+    .map((e) => e.name)
+    .filter((name) => hasSource(path.join(root, name)))
+    .sort();
+  const globs = folders.length
+    ? [`${folders.length > 1 ? `{${folders.join(",")}}` : folders[0]}/**/*.${SOURCES}`]
+    : [];
+  if (entries.some((e) => e.isFile() && /\.(tsx|jsx)$/.test(e.name))) globs.push("*.{tsx,jsx}");
+  return globs.length ? globs : ["src/**/*"];
+}
+
+const list = (values: unknown[]) => JSON.stringify(values).replace(/","/g, '", "');
+
+export function runInit(dir: string, designSystem: string[]): void {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${path.resolve(dir)}`);
+  const target = path.join(dir, "stile.config.js");
+  if (fs.existsSync(target)) throw new Error(`${target} already exists`);
+
+  const root = path.resolve(dir);
+  const found = workspacePackages(root);
+  const manifest = found.find((entry) => entry.folder === root)?.manifest ?? {};
+  const reactFolders = found.filter((entry) => usesReact(entry.manifest)).map((entry) => entry.folder);
+  const react = reactFolders.length > 0;
+  // A monorepo keeps its source inside its packages
+  const include = react && !reactFolders.includes(root)
+    ? reactFolders.map((folder) => {
+        const source = fs.existsSync(path.join(folder, "src")) ? path.join(folder, "src") : folder;
+        return `${posix(root, source)}/**/*.${SOURCES}`;
+      })
+    : sourceGlobs(root);
+
+  const exclude = [...DEFAULT_EXCLUDES, ...(react ? preset.exclude ?? [] : [])];
+  const ignore = react ? preset.designSystem?.ignore ?? [] : [];
+  const track = (preset.rules?.["dependency"] as { track: string[] }).track;
+  const packages = designSystem.length ? designSystem : ["@your-org/design-system"];
+  const loaders = defaultLoaders.map(({ test, use }) => `    { test: ${test}, use: ${JSON.stringify(use)} },`);
+  // An ES module project cannot load a CommonJS config
+  const header = manifest.type === "module" ? "export default" : "module.exports =";
+
+  fs.writeFileSync(
+    target,
+    `${header} {
+  // A stable name for this codebase; scans are grouped by it
+  project: ${JSON.stringify(manifest.name || path.basename(root))},
+
+  // Presets applied underneath the settings below
+  extends: ${list(react ? ["@stile/preset-react"] : [])},
+
+  // Files to scan and to skip, as globs relative to this file
+  include: ${list(include)},
+  exclude: ${list(exclude)},
+
+  designSystem: {
+    // Package names, or folders in this repository such as "./src/components/ui"
+    packages: ${list(packages)},
+    // Imports that count neither for nor against adoption
+    ignore: ${list(ignore)},
+  },
+
+  // Design token file; without one there is no token score
+  // tokens: "./tokens.json",
+
+  // Which loader reads which file; the first match wins
+  loaders: [
+${loaders.join("\n")}
+  ],
+
+  // Set a rule to false to turn it off. Add severity: "info", "warn" or "error" to override it
+  rules: {
+    "component-usage": {},
+    tokens: {},
+    dependency: ${react ? `{ track: ${list(track)} }` : "false"},
+    // Banned imports, props or text: [{ id: "no-moment", import: "moment", message: "Use date-fns" }]
+    pattern: false,
+    // File placement and names: { rules: [{ id: "hooks", files: "**/use*.ts", mustBeIn: "src/hooks" }] }
+    structure: false,
+  },
+
+  // Extensions that run before and after a scan
+  plugins: [],
+
+  reporters: [
+    ["terminal", { maxFindings: 50 }],
+    ["json", { file: "stile-report.json" }],
+    ["store", { file: ".stile/stile.db" }],
+    // ["http", { url: "http://127.0.0.1:4000", token: process.env.STILE_TOKEN, timeout: 30000, retries: 3, backoff: 500 }],
+  ],
+
+  scoring: {
+    // Share of each score in the overall score
+    weights: ${JSON.stringify(DEFAULT_WEIGHTS)},
+    // Cost of one finding to its file, capped at 1 per file
+    penalties: ${JSON.stringify(DEFAULT_PENALTIES)},
+    // Replace a score with your own function of the counts
+    // formulas: { adoption: (c) => c.dsUses / (c.dsUses + c.customUses) },
+  },
+};
+`
+  );
+  console.log(chalk.green(`Created ${target}`));
+  if (!designSystem.length) console.log(chalk.yellow(`Set "designSystem.packages" to your design system.`));
+}

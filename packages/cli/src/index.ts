@@ -1,7 +1,8 @@
 /** @stile/cli */
 import chalk from "chalk";
 import { Command } from "commander";
-import { runInit, runReport, runScan, runValidate } from "./commands";
+import { runReport, runScan, runValidate } from "./commands";
+import { runInit } from "./init";
 
 const program = new Command();
 program.name("stile").description("Measure design system adoption and adherence").version("0.1.0");

@@ -1,9 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { runInit } from "./commands";
-
-jest.mock("./builtins", () => ({ builtins: {}, defaults: {} }));
+import { runInit } from "./init";
 
 describe("stile init", () => {
   let root: string;
@@ -33,12 +31,24 @@ describe("stile init", () => {
     const text = config();
 
     expect(text).toContain(`extends: ["@stile/preset-react"]`);
-    expect(text).toContain(`include: ["apps/web/src/**/*.{ts,tsx,js,jsx,css,scss,less}"]`);
+    expect(text).toContain(`include: ["apps/web/src/**/*.{ts,tsx,js,jsx,css,scss,sass,less}"]`);
   });
 
-  it("keeps the preset's folders when the root uses React", () => {
+  it("scans src when the root uses React", () => {
     write("package.json", `{ "dependencies": { "react": "19" } }`);
-    expect(config()).not.toContain("include:");
+    write("src/App.tsx", "");
+    expect(config()).toContain(`include: ["src/**/*"]`);
+  });
+
+  it("finds the source folders when there is no src", () => {
+    write("package.json", `{ "dependencies": { "react": "19" } }`);
+    write("app/page.tsx", "");
+    write("components/ui/button.tsx", "");
+    write("styles/globals.css", "");
+    write("public/sw.js", "");
+    write("content/post.mdx", "");
+    write("next.config.js", "");
+    expect(config()).toContain(`include: ["{app,components,styles}/**/*.{ts,tsx,js,jsx,css,scss,sass,less}"]`);
   });
 
   it("writes the default rules without React", () => {
