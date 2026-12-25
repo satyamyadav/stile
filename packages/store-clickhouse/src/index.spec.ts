@@ -38,6 +38,12 @@ beforeAll((done) => {
       if (body.startsWith("SELECT count()")) {
         const id = requestUrl.searchParams.get("param_scanId");
         response.write(JSON.stringify({ n: String(reports.filter((r) => r.scanId === id).length) }) + "\n");
+      } else if (body.startsWith("SELECT * FROM stile.stile_scans")) {
+        for (const row of tables["stile_scans"] ?? []) response.write(JSON.stringify(row) + "\n");
+      } else if (body.startsWith("SELECT scanId, kind")) {
+        for (const { scanId, kind, name, value, data, count } of tables["stile_facts"] ?? []) {
+          response.write(JSON.stringify({ scanId, kind, name, value, data, n: String(count) }) + "\n");
+        }
       } else if (body.startsWith("SELECT report")) {
         for (const row of reports) response.write(JSON.stringify({ report: row.report }) + "\n");
       }
@@ -131,6 +137,15 @@ it("answers queries from the stored reports", async () => {
   const result = await store().query({ type: "latest", project: "web" });
   expect(result).toMatchObject({ type: "latest", projects: [{ scan: { scanId: "s1" } }] });
   expect(seen[seen.length - 1]?.url.searchParams.get("param_project")).toBe("web");
+});
+
+it("builds trends from the score and fact rows, not from whole reports", async () => {
+  await store().save(report("s1"));
+  seen = [];
+  const result = await store().query({ type: "trend", days: 36500 });
+  expect(result).toMatchObject({ points: [{ day: "2026-12-01", counts: { dsUses: 3 }, scores: { adoption: 0.75 } }] });
+  expect(seen.some((s) => s.body.includes("stile_reports"))).toBe(false);
+  expect(seen[0].url.searchParams.get("param_since")).toMatch(/^\d{4}-\d\d-\d\d /);
 });
 
 it("sends credentials in headers only", async () => {

@@ -1,5 +1,7 @@
 /** A Store on ClickHouse, over its HTTP interface. */
-import { API_VERSION, Query, QueryResult, Report, runQuery, ScoringConfig, Store } from "@stile/types";
+import {
+  API_VERSION, Counts, emptyCounts, Fact, Query, QueryResult, Report, runQuery, ScoringConfig, Store,
+} from "@stile/types";
 import { schema } from "./schema";
 
 export { schema };
@@ -156,6 +158,66 @@ export function createClickHouseStore(options: ClickHouseOptions): ClickHouseSto
       .map((line) => JSON.parse(line) as T);
   }
 
+  /**
+   * Trend points from the scan and fact tables: full reports for every project and
+   * day would not fit in one response.
+   */
+  async function trendReports(query: Query & { type: "trend" }): Promise<Report[]> {
+    const params: Record<string, string> = {};
+    const conditions: string[] = [];
+    if (query.project) {
+      conditions.push("project = {project:String}");
+      params["project"] = query.project;
+    }
+    if (query.days) {
+      conditions.push("`timestamp` >= {since:DateTime64(3, 'UTC')}");
+      params["since"] = new Date(Date.now() - query.days * 86_400_000).toISOString().replace("T", " ").replace("Z", "");
+    }
+    const latest =
+      `SELECT * FROM ${database}.stile_scans FINAL${conditions.length ? ` WHERE ${conditions.join(" AND ")}` : ""}` +
+      " ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`)";
+    const scans = await select<Record<string, any>>(latest, params);
+    const facts = await select<{ scanId: string; kind: string; name: string; value: string; data: string; n: string }>(
+      "SELECT scanId, kind, if(kind = 'dependency', name, '') AS name, if(kind = 'dependency', value, '') AS value," +
+        ` data, sum(\`count\`) AS n FROM ${database}.stile_facts FINAL` +
+        ` WHERE kind IN ('component', 'dependency') AND scanId IN (SELECT scanId FROM (${latest}))` +
+        " GROUP BY scanId, kind, name, value, data",
+      params
+    );
+
+    const byScan = new Map<string, Fact[]>();
+    for (const { scanId, kind, name, value, data, n } of facts) {
+      let list = byScan.get(scanId);
+      if (!list) byScan.set(scanId, (list = []));
+      list.push({ rule: "", file: "", kind, name, value, data: JSON.parse(data), count: Number(n) });
+    }
+    return scans.map((row) => {
+      const number = (column: string) => Number(row[column]);
+      const score = (column: string) => (row[column] === null ? null : Number(row[column]));
+      return {
+        schemaVersion: 1,
+        scan: {
+          scanId: row["scanId"],
+          project: row["project"],
+          timestamp: `${String(row["timestamp"]).replace(" ", "T")}Z`,
+          ...(row["repository"] && { repository: row["repository"] }),
+          ...(row["commit"] && { commit: row["commit"] }),
+          ...(row["branch"] && { branch: row["branch"] }),
+          toolVersion: row["toolVersion"],
+          scoringVersion: row["scoringVersion"],
+        },
+        counts: Object.fromEntries(Object.keys(emptyCounts()).map((key) => [key, number(key)])) as unknown as Counts,
+        scores: {
+          adoption: score("adoption"), tokens: score("tokens"),
+          compliance: score("compliance"), overall: score("overall"),
+        },
+        findings: [],
+        facts: byScan.get(row["scanId"]) ?? [],
+        errors: [],
+      };
+    });
+  }
+
   return {
     name: "clickhouse",
     apiVersion: API_VERSION,
@@ -183,12 +245,12 @@ export function createClickHouseStore(options: ClickHouseOptions): ClickHouseSto
     },
 
     async query(query: Query): Promise<QueryResult> {
+      if (query.type === "trend") return runQuery(await trendReports(query), query, { scoring: options.scoring });
       // Only the scans runQuery can use are fetched
-      const per = query.type === "trend" ? "project, toDate(`timestamp`)" : "project";
       const params: Record<string, string> = query.project ? { project: query.project } : {};
       const where = query.project ? " WHERE project = {project:String}" : "";
       const found = await select<{ report: string }>(
-        `SELECT report FROM ${database}.stile_reports FINAL${where} ORDER BY \`timestamp\` DESC LIMIT 1 BY ${per}`,
+        `SELECT report FROM ${database}.stile_reports FINAL${where} ORDER BY \`timestamp\` DESC LIMIT 1 BY project`,
         params
       );
       return runQuery(

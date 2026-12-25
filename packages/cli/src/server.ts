@@ -1,6 +1,6 @@
 /** "stile server": runs ClickHouse, the ingester and Grafana with Docker Compose */
 import { spawnSync } from "child_process";
-import { randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -16,8 +16,15 @@ export interface ServerOptions {
   dir?: string;
 }
 
+const DEFAULT_PROJECT = "stile-server";
+const defaultDir = () => path.join(os.homedir(), ".stile", "server");
+
 export const serverDir = (options: ServerOptions = {}) =>
-  path.resolve(options.dir || process.env["STILE_HOME"] || path.join(os.homedir(), ".stile", "server"));
+  path.resolve(options.dir || process.env["STILE_HOME"] || defaultDir());
+
+/** Docker keeps containers and data by project name, so each new folder needs its own */
+const projectName = (dir: string) =>
+  dir === defaultDir() ? DEFAULT_PROJECT : `${DEFAULT_PROJECT}-${createHash("sha256").update(dir).digest("hex").slice(0, 8)}`;
 
 export function readEnv(file: string): Record<string, string> {
   const values: Record<string, string> = {};
@@ -36,6 +43,7 @@ export function ensureEnv(dir: string): Record<string, string> {
     const lines = [
       ...SECRETS.map((name) => `${name}=${randomBytes(24).toString("hex")}`),
       ...Object.entries(PORTS).map(([name, port]) => `${name}=${process.env[name] || port}`),
+      `STILE_COMPOSE_PROJECT=${projectName(path.resolve(dir))}`,
     ];
     fs.writeFileSync(file, lines.join("\n") + "\n", { mode: 0o600, flag: "wx" });
   }
@@ -63,7 +71,8 @@ function compose(dir: string, args: string[], values: Record<string, string>): v
   if (spawnSync("docker", ["info"], { env, stdio: "ignore" }).status !== 0) {
     throw new Error("Docker is not available. Install Docker, start it, and try again.");
   }
-  const project = process.env["STILE_COMPOSE_PROJECT"] || "stile-server";
+  // A .env without the name was made when every folder shared the default one
+  const project = process.env["STILE_COMPOSE_PROJECT"] || values["STILE_COMPOSE_PROJECT"] || DEFAULT_PROJECT;
   const run = spawnSync(
     "docker",
     ["compose", "-p", project, "--project-directory", dir, "-f", path.join(dir, "docker-compose.yml"), "--profile", "ingest", ...args],
@@ -97,6 +106,10 @@ export function serverUp(options: ServerOptions = {}): void {
 
 export function serverDown(options: ServerOptions & { deleteData?: boolean } = {}): void {
   const { dir, values } = existing(options);
+  const shared = !values["STILE_COMPOSE_PROJECT"] && dir !== defaultDir() && fs.existsSync(path.join(defaultDir(), ".env"));
+  if (options.deleteData && shared) {
+    throw new Error(`${dir} shares its stored data with the server in ${defaultDir()}, so it is not deleted from here.`);
+  }
   compose(dir, ["down", ...(options.deleteData ? ["--volumes"] : [])], values);
 }
 

@@ -92,12 +92,14 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
   const reactFolders = found.filter((entry) => usesReact(entry.manifest)).map((entry) => entry.folder);
   const react = reactFolders.length > 0;
   // A monorepo keeps its source inside its packages
-  const include = react && !reactFolders.includes(root)
-    ? reactFolders.map((folder) => {
-        const source = fs.existsSync(path.join(folder, "src")) ? path.join(folder, "src") : folder;
-        return `${posix(root, source)}/**/*.${SOURCES}`;
-      })
-    : sourceGlobs(root);
+  const packageGlobs = reactFolders
+    .filter((folder) => folder !== root)
+    .map((folder) => {
+      const source = fs.existsSync(path.join(folder, "src")) ? path.join(folder, "src") : folder;
+      return `${posix(root, source)}/**/*.${SOURCES}`;
+    });
+  // The root's own source counts if it uses React, or if no package does
+  const include = [...(reactFolders.includes(root) || !react ? sourceGlobs(root) : []), ...packageGlobs];
 
   const exclude = [...DEFAULT_EXCLUDES, ...(react ? preset.exclude ?? [] : [])];
   const ignore = react ? preset.designSystem?.ignore ?? [] : [];

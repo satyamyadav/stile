@@ -45,7 +45,7 @@ it.each([
   ["score_trend", { project: "web", days: 7 }, { type: "trend", project: "web", days: 7 }],
   ["findings", { rule: "tokens", limit: 5 }, { type: "findings", rule: "tokens", limit: 5 }],
   ["component_usage", {}, { type: "facts", kind: "component" }],
-  ["dependency_versions", { project: "web" }, { type: "facts", kind: "dependency", project: "web" }],
+  ["dependency_versions", { project: "web" }, { type: "facts", kind: "dependency", project: "web", limit: Number.MAX_SAFE_INTEGER }],
 ])("%s runs its query", async (name, args, query) => {
   const result = await client.callTool({ name, arguments: args });
   expect(queries).toEqual([query]);

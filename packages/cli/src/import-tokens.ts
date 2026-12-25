@@ -122,7 +122,11 @@ function readConfig(file: string, source: string): Declared[] {
     if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
       return unwrap(node.expression, seen);
     }
-    if (ts.isCallExpression(node)) return unwrap(node.arguments[0], seen);
+    if (ts.isCallExpression(node)) {
+      // defineConfig({...}) passes its object on; rem(24) makes a value that cannot be read
+      const argument = unwrap(node.arguments[0], seen);
+      return argument && ts.isObjectLiteralExpression(argument) ? argument : undefined;
+    }
     if (ts.isIdentifier(node) && !seen.has(node.text)) {
       return unwrap(constants.get(node.text), seen.add(node.text));
     }

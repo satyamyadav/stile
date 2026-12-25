@@ -59,15 +59,16 @@ export function createMcpServer(store: Pick<Store, "query">): McpServer {
   );
   tool(
     "component_usage",
-    "Component use counts in the latest scans; data.category is ds, custom, other or ignored.",
+    "Component use counts in the latest scans; data.category is ds, custom, other or ignored. " +
+      "`total` counts all rows.",
     { project, limit },
     (input) => ({ type: "facts", kind: "component", project: input.project, limit: input.limit })
   );
   tool(
     "dependency_versions",
-    "Versions of tracked dependencies in the latest scan of each project.",
-    { project, limit },
-    (input) => ({ type: "facts", kind: "dependency", project: input.project, limit: input.limit })
+    "Versions of tracked dependencies in the latest scan of each project; all of them unless `limit` is set.",
+    { project, limit: z.number().int().min(1).max(1000).optional().describe("Most rows to return (default all)") },
+    (input) => ({ type: "facts", kind: "dependency", project: input.project, limit: input.limit ?? Number.MAX_SAFE_INTEGER })
   );
 
   return server;

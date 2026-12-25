@@ -1,5 +1,5 @@
 import { Report } from "./contracts";
-import { runQuery, systemShares } from "./aggregate";
+import { runQuery, systemShares, trendReport } from "./aggregate";
 import { computeScores, countReport, emptyCounts } from "./scoring";
 import { validateReport } from "./validate";
 
@@ -112,4 +112,14 @@ describe("design system shares", () => {
     expect(result.type === "trend" && result.points[0].systems?.map((s) => s.system)).toEqual(["ui", "radix"]);
     expect(result.type === "trend" && result.points[0].dependencies).toEqual([{ name: "react", version: "19.0.0" }]);
   });
+});
+
+it("gives the same trend from trimmed reports, and counts facts cut by a limit", () => {
+  const scan = { scanId: "s", project: "web", timestamp: "2026-12-01T10:00:00.000Z", toolVersion: "1", scoringVersion: "a" };
+  const fact = (kind: string, name: string, data: Record<string, string>) => ({ rule: "r", file: "a", kind, name, value: "1", count: 2, data });
+  const facts = [fact("component", "A", { category: "ds", system: "ui" }), fact("component", "B", { category: "ds", system: "ui" }), fact("dependency", "react", {}), fact("dependency", "vue", {}), fact("token", "c", {})];
+  const report = { schemaVersion: 1 as const, scan, counts: emptyCounts(), scores: computeScores(emptyCounts()), findings: [finding("a", "warn")], facts, errors: [] };
+  expect(runQuery([trendReport(report)], { type: "trend" })).toEqual(runQuery([report], { type: "trend" }));
+  expect(trendReport(report).facts).toHaveLength(3);
+  expect(runQuery([report], { type: "facts", kind: "dependency", limit: 1 })).toMatchObject({ total: 2 });
 });

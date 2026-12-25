@@ -1,6 +1,8 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import * as ts from "typescript";
+import { walk } from "./ast";
 import { dependency } from "./dependency";
 import { runRule } from "./testing";
 
@@ -15,6 +17,17 @@ const input = {
     ],
   },
 };
+
+describe("walk", () => {
+  it("visits a very deep expression without running out of stack", () => {
+    const code = `const s = ${Array(20000).fill('"x"').join(" + ")};`;
+    let strings = 0;
+    walk(ts.createSourceFile("a.ts", code, ts.ScriptTarget.Latest, true), (node) => {
+      if (ts.isStringLiteral(node)) strings++;
+    });
+    expect(strings).toBe(20000);
+  });
+});
 
 describe("dependency", () => {
   it("records tracked packages only, preferring the installed version", async () => {

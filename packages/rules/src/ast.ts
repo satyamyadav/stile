@@ -9,8 +9,14 @@ export function positionAt(sourceFile: ts.SourceFile, offset: number): Position 
 export const positionOf = (sourceFile: ts.SourceFile, node: ts.Node) => positionAt(sourceFile, node.getStart(sourceFile));
 
 export function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
-  visit(node);
-  ts.forEachChild(node, (child) => walk(child, visit));
+  // A list, not recursion: a long "a" + "b" + ... chain nests thousands of levels deep
+  const pending = [node];
+  for (let next; (next = pending.pop()); ) {
+    visit(next);
+    const children: ts.Node[] = [];
+    ts.forEachChild(next, (child) => void children.push(child));
+    for (let i = children.length - 1; i >= 0; i--) pending.push(children[i]);
+  }
 }
 
 /** The package itself or one of its subpaths */

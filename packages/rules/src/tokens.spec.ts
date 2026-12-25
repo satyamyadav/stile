@@ -17,6 +17,12 @@ const used = async (code: string) =>
   (await run(code)).facts.filter((f) => f.data?.["status"] === "token").map((f) => f.value);
 
 describe("tokens: flagged", () => {
+  it("reads a very long concatenation in a style and in a class name", async () => {
+    const long = Array(20000).fill('"x "').join(" + ");
+    const { findings } = await run(`const a = <div style={{ color: ${long} + "#000" }} className={${long}} />;`);
+    expect(findings.map((f) => f.data?.["value"])).toEqual(["#000"]);
+  });
+
   it("style objects, naming the matching token with its position", async () => {
     const { findings, facts } = await run(`const x = <div style={{\n  color: "#fff",\n  padding: 16,\n  fontSize: "13px",\n}} />;`);
     expect(findings).toEqual([

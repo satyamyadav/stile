@@ -19,6 +19,10 @@ describe("stile server", () => {
     expect(ensureEnv(dir)).toEqual(first);
   });
 
+  it("gives a folder of its own its own Docker project", () => {
+    expect(ensureEnv(dir)["STILE_COMPOSE_PROJECT"]).toMatch(/^stile-server-[0-9a-f]{8}$/);
+  });
+
   it("prints the token", () => {
     const { STILE_TOKEN } = ensureEnv(dir);
     const log = jest.spyOn(console, "log").mockImplementation(() => undefined);

@@ -18,6 +18,20 @@ function latestBy(reports: Report[], key: (report: Report) => string): Report[] 
 
 const SCORES = ["adoption", "tokens", "compliance"] as const;
 
+/** A report cut down to what a trend point is made of, so that a year of them fits in memory */
+export function trendReport(report: Report): Report {
+  const kept = new Map<string, Fact>();
+  for (const fact of report.facts) {
+    const dependency = fact.kind === "dependency";
+    if (fact.kind !== "component" && !dependency) continue;
+    const key = JSON.stringify([fact.kind, dependency && [fact.name, fact.value], fact.data]);
+    const total = kept.get(key);
+    if (total) total.count += fact.count;
+    else kept.set(key, { ...fact });
+  }
+  return { ...report, findings: [], facts: [...kept.values()], errors: [] };
+}
+
 /** Each total score counts only the projects that have that score */
 function totals(projects: ProjectSummary[], scoring: ScoringConfig = {}) {
   const sum = (list: ProjectSummary[]) => list.reduce((all, p) => addCounts(all, p.counts), emptyCounts());
@@ -116,7 +130,7 @@ export function runQuery(
         }
       }
       const facts = [...totals.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-      return { type: "facts", facts: facts.slice(0, query.limit ?? 100) };
+      return { type: "facts", facts: facts.slice(0, query.limit ?? 100), total: facts.length };
     }
   }
 }

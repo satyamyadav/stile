@@ -240,7 +240,8 @@ export type QueryResult =
   | { type: "latest"; projects: ProjectSummary[]; total: { counts: Counts; scores: Scores } }
   | { type: "trend"; points: Array<ProjectSummary & { day: string }> }
   | { type: "findings"; findings: Array<Finding & { project: string }>; total: number }
-  | { type: "facts"; facts: FactTotal[] };
+  /** "total" counts all rows, also those the limit left out */
+  | { type: "facts"; facts: FactTotal[]; total?: number };
 
 export interface Store {
   name: string;

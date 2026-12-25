@@ -9,6 +9,7 @@ import {
   runQuery,
   ScoringConfig,
   Store,
+  trendReport,
   validateReport,
 } from "@stile/types";
 
@@ -33,17 +34,18 @@ function openDatabase(file: string, options: { readOnly?: boolean } = {}): Datab
 }
 
 /** The reports of a store whose scan ids are not in "skip", without writing to it; invalid rows are left out */
-export function readReports(file: string, skip: ReadonlySet<string> = new Set()): Report[] {
+export function* readReports(file: string, skip: ReadonlySet<string> = new Set()): Generator<Report> {
   const db = openDatabase(file, { readOnly: true });
   try {
     db.exec("PRAGMA busy_timeout = 5000");
     const one = db.prepare("SELECT report FROM reports WHERE scan_id = ?");
-    return db
-      .prepare("SELECT scan_id FROM reports")
-      .all()
-      .map((row) => String(row["scan_id"]))
-      .filter((id) => !skip.has(id))
-      .flatMap((id) => validateReport(JSON.parse(String(one.all(id)[0]?.["report"]))).report ?? []);
+    // One at a time: a long history does not fit in memory at once
+    for (const row of db.prepare("SELECT scan_id FROM reports").all()) {
+      const id = String(row["scan_id"]);
+      if (skip.has(id)) continue;
+      const { report } = validateReport(JSON.parse(String(one.all(id)[0]?.["report"])));
+      if (report) yield report;
+    }
   } finally {
     db.close();
   }
@@ -74,10 +76,22 @@ export function createLocalStore(file: string, options: { scoring?: ScoringConfi
       ).run(report.scan.scanId, report.scan.project, report.scan.timestamp, JSON.stringify(report));
     },
     async query(query: Query) {
-      const rows = query.project
-        ? db.prepare("SELECT report FROM reports WHERE project = ?").all(query.project)
-        : db.prepare("SELECT report FROM reports").all();
-      return runQuery(rows.map((row) => JSON.parse(String(row["report"])) as Report), query, options);
+      // Only the scans runQuery can use: the latest of each project, or of each project's day
+      const trend = query.type === "trend";
+      const since = query.type === "trend" && query.days ? new Date(Date.now() - query.days * 86_400_000).toISOString() : "";
+      const ids = db
+        .prepare(
+          `SELECT scan_id FROM (SELECT scan_id, row_number() OVER (
+             PARTITION BY project${trend ? ", substr(timestamp, 1, 10)" : ""} ORDER BY timestamp DESC) AS n
+           FROM reports WHERE timestamp >= ?${query.project ? " AND project = ?" : ""}) WHERE n = 1`
+        )
+        .all(since, ...(query.project ? [query.project] : []));
+      const one = db.prepare("SELECT report FROM reports WHERE scan_id = ?");
+      const reports = ids.map((row) => {
+        const report = JSON.parse(String(one.all(String(row["scan_id"]))[0]?.["report"])) as Report;
+        return trend ? trendReport(report) : report;
+      });
+      return runQuery(reports, query, options);
     },
     async close() {
       if (!open) return;

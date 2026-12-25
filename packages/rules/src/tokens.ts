@@ -82,6 +82,19 @@ function unwrap(node: ts.Expression): ts.Expression {
   return node;
 }
 
+/** The operands of a + b + c, without recursing down its left side, which can be thousands deep */
+function operands(node: ts.Expression, joins: (operator: ts.SyntaxKind) => boolean): ts.Expression[] {
+  const rights: ts.Expression[] = [];
+  while (ts.isBinaryExpression(node) && joins(node.operatorToken.kind)) {
+    rights.push(node.right);
+    node = node.left;
+  }
+  return [node, ...rights.reverse()];
+}
+
+const isArithmetic = (operator: ts.SyntaxKind) =>
+  operator >= ts.SyntaxKind.PlusToken && operator <= ts.SyntaxKind.PercentToken;
+
 type Binding =
   | { kind: "variable"; node: ts.VariableDeclaration }
   | { kind: "element"; node: ts.BindingElement }
@@ -511,9 +524,8 @@ function analyzeSource(context: RuleContext): void {
         value(node.right, category, inCall);
       } else if (operator === ts.SyntaxKind.AmpersandAmpersandToken) {
         value(node.right, category, inCall);
-      } else if (operator >= ts.SyntaxKind.PlusToken && operator <= ts.SyntaxKind.PercentToken) {
-        value(node.left, category, true);
-        value(node.right, category, true);
+      } else if (isArithmetic(operator)) {
+        for (const operand of operands(node, isArithmetic)) value(operand, category, true);
       }
     } else if (ts.isArrayLiteralExpression(node)) {
       for (const element of node.elements) value(element, category, inCall);
@@ -609,7 +621,9 @@ function analyzeSource(context: RuleContext): void {
     } else if (ts.isBinaryExpression(node)) {
       const operator = node.operatorToken.kind;
       if (operator === ts.SyntaxKind.AmpersandAmpersandToken) again(node.right);
-      else if (operator === ts.SyntaxKind.BarBarToken || operator === ts.SyntaxKind.QuestionQuestionToken || operator === ts.SyntaxKind.PlusToken) {
+      else if (operator === ts.SyntaxKind.PlusToken) {
+        operands(node, (kind) => kind === ts.SyntaxKind.PlusToken).forEach(again);
+      } else if (operator === ts.SyntaxKind.BarBarToken || operator === ts.SyntaxKind.QuestionQuestionToken) {
         again(node.left);
         again(node.right);
       }
