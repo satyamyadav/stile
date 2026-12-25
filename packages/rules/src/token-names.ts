@@ -90,6 +90,12 @@ export function reference(path: string[], tokens: Token[]): Reference | undefine
 
   // "tokens.color.nope" is a mistyped token, not a theme reference
   if (path[root] !== "theme" || !Object.prototype.hasOwnProperty.call(GROUPS, first)) return undefined;
+  if (first === "typography") {
+    // Weights and families are not covered
+    if (/^font(Weight|Family|SecondaryFamily)/.test(members[0] ?? "")) return undefined;
+    // theme.typography.h4.fontSize is the h4 size
+    if (members.length > 1 && members[members.length - 1] === "fontSize") members.pop();
+  }
   const category = GROUPS[first];
   const match = members.length ? named(category, [members.join("-")], tokens) : undefined;
   return { category, name: match?.name ?? joined };

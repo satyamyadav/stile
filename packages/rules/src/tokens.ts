@@ -542,7 +542,12 @@ function analyzeSource(context: RuleContext): void {
         else if (ts.isPropertyAssignment(property)) {
           const key = ts.isIdentifier(property.name) || ts.isStringLiteral(property.name) ? property.name.text : "";
           const category = categoryOf(key) ?? (scaleNumbers ? systemCategory(key) : undefined) ?? inherited;
-          if (key === "font") {
+          const written = unwrap(property.initializer);
+          // sx={{ typography: "body2" }} takes a variant of the theme
+          if (key === "typography" && scaleNumbers && ts.isStringLiteralLike(written) && /^\w+$/.test(written.text)) {
+            const found = resolveReference(["theme", "typography", written.text], tokens);
+            if (found) tokenUse(found.category, found.name, written.getStart(sourceFile));
+          } else if (key === "font") {
             // font: { size } is an object of its own, not a shorthand
             if (ts.isObjectLiteralExpression(unwrap(property.initializer))) styles(property.initializer);
             else {

@@ -73,6 +73,7 @@
 - Upgraded fastify to 5, zod to 4 and glob to 15; the built CLI installs with no audit warnings (2026-12-25)
 - Step 6: `init` creates `tokens.json` and suggests the design system; adoption per design system (2026-12-25)
 - Step 8: `stile dashboard` with Shaper and MCP, without Docker (2026-12-25; not run on Linux)
+- Step 7: `init` reads MUI, Ant Design and Chakra themes (2026-12-25; Ant Design and Chakra tested with unit tests only)
 
 ---
 

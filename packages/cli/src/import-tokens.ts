@@ -1,6 +1,7 @@
 /**
  * Builds a token file from what a project declares: CSS custom properties in
- * ":root", Tailwind 4 "@theme" blocks and the Tailwind config.
+ * ":root", Tailwind 4 "@theme" blocks, the Tailwind config, and MUI, Ant Design
+ * and Chakra themes.
  * Project code is parsed, never run.
  */
 import * as fs from "fs";
@@ -9,6 +10,7 @@ import * as path from "path";
 import * as ts from "typescript";
 import { readTokens, workspacePackages } from "@stile/core";
 import { TokenType } from "@stile/types";
+import { readThemes, ThemeToken } from "./import-theme";
 
 const STYLE_FOLDERS = ["styles", "src", "app", "assets", "css"];
 const SKIPPED = ["node_modules", "dist", "build", "out", "coverage", "public", "vendor"];
@@ -220,7 +222,40 @@ interface Leaf {
   $aliases?: string[];
 }
 
-function build(root: string): { tokens: Record<string, Record<string, Leaf>>; sources: string[] } | undefined {
+/** A group of tokens, or a token */
+type Node = { [key: string]: any };
+
+/**
+ * Adds a theme's token under its group, unless the name is taken. Where a token
+ * stands in the way of a group, the name is written as one key.
+ */
+function place(tokens: Node, { type, path: keys, value, variable }: ThemeToken): boolean {
+  const leaf = (aliases: Array<string | undefined>) => {
+    const names = aliases.filter(Boolean);
+    return { $value: value, ...(names.length ? { $aliases: names } : {}) };
+  };
+  const group: Node = (tokens[type] ??= {});
+  let node = group;
+  for (const [index, key] of keys.entries()) {
+    const last = index === keys.length - 1;
+    const child: Node | undefined = Object.prototype.hasOwnProperty.call(node, key) ? node[key] : undefined;
+    if (child && "$value" in child !== last) break;
+    if (last) {
+      if (child) return false;
+      // Dots separate the parts of a token name, so a key such as 0.5 needs an alias
+      const dotted = keys.some((part) => part.includes("."));
+      node[key] = leaf([variable, dotted ? keys.join(".") : undefined]);
+      return true;
+    }
+    node = node[key] = child ?? {};
+  }
+  const flat = keys.join("-");
+  if (Object.prototype.hasOwnProperty.call(group, flat)) return false;
+  group[flat] = leaf([variable]);
+  return true;
+}
+
+function build(root: string): { tokens: Node; sources: string[] } | undefined {
   const folders = [...new Set([root, ...workspacePackages(root).map((entry) => entry.folder)])];
   const relative = (file: string) => path.relative(root, file).split(path.sep).join("/");
   const rootVariables = new Map<string, Variable>();
@@ -280,8 +315,9 @@ function build(root: string): { tokens: Record<string, Record<string, Leaf>>; so
     if (aliases.length) leaf.$aliases = [...new Set([...(leaf.$aliases ?? []), ...aliases])];
   }
 
-  if (!groups.size) return undefined;
-  const tokens = Object.fromEntries([...groups].map(([type, group]) => [type, Object.fromEntries(group)]));
+  const tokens: Node = Object.fromEntries([...groups].map(([type, group]) => [type, Object.fromEntries(group)]));
+  for (const token of readThemes(root)) if (place(tokens, token)) sources.add(token.source);
+  if (!Object.keys(tokens).length) return undefined;
   return { tokens, sources: [...sources].sort() };
 }
 

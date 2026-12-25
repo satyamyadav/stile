@@ -42,7 +42,7 @@ npx stile report -o stile-report.html       # HTML report from the local store
 
 | Command | Purpose |
 | --- | --- |
-| `stile init [-p <dir>] [-d <package...>] [--server [url]] [--no-tokens]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has and the design system from a UI folder or known UI library, and creates `tokens.json` from CSS variables and Tailwind. Fails if the config exists. |
+| `stile init [-p <dir>] [-d <package...>] [--server [url]] [--no-tokens]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has and the design system from a UI folder or known UI library, and creates `tokens.json` from CSS variables, Tailwind and MUI, Ant Design or Chakra themes. Fails if the config exists. |
 | `stile server up\|status\|token\|down` | Run ClickHouse, the ingester and Grafana with Docker: see [docs/server.md](docs/server.md). |
 | `stile dashboard [--db <file...>]` | Run local dashboards and an MCP server without Docker (macOS and Linux): see [docs/dashboard.md](docs/dashboard.md). `stile dashboard token` prints the token. |
 | `stile validate [-c <file>]` | Check the configuration. |

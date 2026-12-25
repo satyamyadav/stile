@@ -9,6 +9,7 @@ import { tokensRule } from "./tokens";
 export * from "./component-usage";
 export * from "./dependency";
 export * from "./pattern";
+export { resolveImport } from "./resolve";
 export * from "./structure";
 export * from "./tokens";
 

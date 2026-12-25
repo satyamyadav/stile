@@ -314,7 +314,7 @@ Node 22.13 or later. `npm run release:pack` bundles `@stile/cli` (with `stile`, 
 
 ### Step 6: easier setup
 
-- **Token file.** `stile init` builds `tokens.json` from what the project already declares: CSS custom properties, Tailwind 4 `@theme` blocks and the Tailwind config. Project code is parsed, never run. An existing token file is used, never overwritten. `--no-tokens` skips this.
+- **Token file.** `stile init` builds `tokens.json` from what the project already declares: CSS custom properties, Tailwind 4 `@theme` blocks, the Tailwind config and (step 7) MUI, Ant Design and Chakra themes. Project code is parsed, never run. An existing token file is used, never overwritten. `--no-tokens` skips this.
 - **Design system.** Without `-d`, `init` picks a UI folder in the repository (such as `components/ui`), else a known UI library in the dependencies, and says what it picked and why.
 - **Per design system.** With several `designSystem.packages`, each design system use records which entry it came from (`data.system` on the component fact). The terminal and HTML reports show each entry's share of all component uses; the shares add up to adoption. The report schema does not change.
 
