@@ -77,6 +77,10 @@
 
 ---
 
+## Step 9: better dashboards (2026-12-25)
+
+Design system shares in the MCP score tools and a Grafana panel; MCP and dashboard totals use the config's `scoring`; Grafana totals average the stored scores.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes

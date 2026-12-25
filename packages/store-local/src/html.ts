@@ -1,5 +1,5 @@
 /** Static HTML report over a Store (TRD section 10). No scripts and no external requests. */
-import { FactTotal, Query, QueryResult, Scores, Store } from "@stile/types";
+import { FactTotal, Query, QueryResult, Scores, Store, systemShares } from "@stile/types";
 
 type Result<T extends Query["type"]> = Extract<QueryResult, { type: T }>;
 type TrendPoint = Result<"trend">["points"][number];
@@ -109,25 +109,18 @@ const details = (data: FactTotal["data"]): string =>
 
 /** Each design system's part of a project's component uses, for projects with several */
 function designSystemSection(facts: FactTotal[]): string {
-  const projects = new Map<string, { total: number; several: boolean; uses: Map<string, number> }>();
-  for (const { project, data, count } of facts) {
-    if (data?.["category"] === "ignored") continue;
-    let entry = projects.get(project);
-    if (!entry) projects.set(project, (entry = { total: 0, several: false, uses: new Map() }));
-    entry.total += count;
-    const system = data?.["category"] === "ds" ? data["system"] : undefined;
-    if (system === undefined) continue;
-    entry.uses.set(system, (entry.uses.get(system) ?? 0) + count);
-    entry.several ||= data?.["systems"] !== undefined;
+  const projects = new Map<string, FactTotal[]>();
+  for (const fact of facts) {
+    const list = projects.get(fact.project);
+    if (list) list.push(fact);
+    else projects.set(fact.project, [fact]);
   }
   const rows = [...projects]
-    .filter(([, { several, uses }]) => several || uses.size > 1)
     .sort(([a], [b]) => a.localeCompare(b))
-    .flatMap(([project, { total, uses }]) =>
-      [...uses]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([system, count]) => [project, system, percent(count / total), count])
-    );
+    .flatMap(([project, list]) => {
+      const { systems, several } = systemShares(list);
+      return several ? systems.map(({ system, share, uses }) => [project, system, percent(share), uses]) : [];
+    });
   if (rows.length === 0) return "";
   return `<h2>Design systems</h2>
 <p class="muted">Share of all component uses; the shares add up to adoption.</p>

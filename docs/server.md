@@ -19,7 +19,12 @@ This creates passwords and a token, starts ClickHouse, the ingester and Grafana,
 The first start downloads the images.
 
 Grafana is at http://127.0.0.1:3000, user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `~/.stile/server/.env`.
-Open "Stile Overview" or "Stile Details".
+Open "Stile Overview" or "Stile Details". The overview includes adoption by design system over time.
+
+Each project's scores use that project's own `scoring`. The "all selected" totals average those stored scores,
+weighted by what each score counts. With the built-in formulas, or one project selected, this is the same number
+`stile report` gives. With custom formulas and several projects it can differ, because Grafana cannot run them;
+the MCP server can (see [coding tools](coding-agents.md)).
 
 | Command | Does |
 |---|---|

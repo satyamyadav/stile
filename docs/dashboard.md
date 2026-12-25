@@ -55,7 +55,8 @@ a project that was not scanned on a day still counts.
 
 ## MCP
 
-A read-only server over the same store, with the [tools of `stile-mcp`](coding-agents.md):
+A read-only server over the same store, with the [tools of `stile-mcp`](coding-agents.md). Totals across projects use
+the `scoring` of `stile.config.js` in the folder you start `stile dashboard` in, if there is one.
 
 ```sh
 claude mcp add --transport http stile http://127.0.0.1:3002/mcp

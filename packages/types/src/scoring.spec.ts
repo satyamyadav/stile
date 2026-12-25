@@ -1,5 +1,5 @@
 import { Report } from "./contracts";
-import { runQuery } from "./aggregate";
+import { runQuery, systemShares } from "./aggregate";
 import { computeScores, countReport, emptyCounts } from "./scoring";
 import { validateReport } from "./validate";
 
@@ -89,5 +89,25 @@ describe("queries", () => {
     expect(validateReport(dated).problems).toHaveLength(1);
     const severe = { ...reports[0], findings: [{ rule: "r", severity: "bad", file: "a", message: "m" }] };
     expect(validateReport(severe).problems).toHaveLength(1);
+  });
+});
+
+describe("design system shares", () => {
+  const use = (count: number, category: string, system?: string) => ({
+    rule: "component-usage", file: "a.tsx", kind: "component", name: "X", value: "x", count,
+    data: { category, ...(system && { system }) },
+  });
+
+  it("gives each system its part of the uses that count, per scan", () => {
+    const facts = [use(1, "ds", "radix"), use(3, "ds", "ui"), use(4, "custom"), use(9, "ignored")];
+    expect(systemShares(facts)).toEqual({
+      systems: [{ system: "ui", uses: 3, share: 0.375 }, { system: "radix", uses: 1, share: 0.125 }],
+      several: true,
+    });
+    const scan = { scanId: "s", project: "web", timestamp: "2026-12-01T10:00:00.000Z", toolVersion: "1", scoringVersion: "a" };
+    const counts = emptyCounts();
+    const report = { schemaVersion: 1 as const, scan, counts, scores: computeScores(counts), findings: [], facts, errors: [] };
+    const result = runQuery([report], { type: "trend" });
+    expect(result.type === "trend" && result.points[0].systems?.map((s) => s.system)).toEqual(["ui", "radix"]);
   });
 });

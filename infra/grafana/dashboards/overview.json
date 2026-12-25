@@ -55,7 +55,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT sum(dsUses) / nullIf(sum(dsUses + customUses + otherUses), 0) AS Adoption FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE adoption IS NOT NULL"
+          "rawSql": "SELECT sum(adoption * (dsUses + customUses + otherUses)) / nullIf(sum(dsUses + customUses + otherUses), 0) AS Adoption FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE adoption IS NOT NULL"
         }
       ],
       "fieldConfig": {
@@ -92,7 +92,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT sum(tokenValues) / nullIf(sum(tokenValues + hardcodedValues), 0) AS Tokens FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE tokens IS NOT NULL"
+          "rawSql": "SELECT sum(tokens * (tokenValues + hardcodedValues)) / nullIf(sum(tokenValues + hardcodedValues), 0) AS Tokens FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE tokens IS NOT NULL"
         }
       ],
       "fieldConfig": {
@@ -129,7 +129,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT if(sum(checkedFiles) = 0, NULL, greatest(0, 1 - sum(penalty) / sum(checkedFiles))) AS Compliance FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE compliance IS NOT NULL"
+          "rawSql": "SELECT sum(compliance * (checkedFiles)) / nullIf(sum(checkedFiles), 0) AS Compliance FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) WHERE compliance IS NOT NULL"
         }
       ],
       "fieldConfig": {
@@ -340,6 +340,47 @@
           "queryType": "timeseries",
           "format": 0,
           "rawSql": "SELECT toStartOfDay(`timestamp`) AS time, project, compliance FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) AND $__timeFilter(`timestamp`) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`)) ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "always"
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Adoption by design system",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "WITH scans AS (SELECT scanId, project, toStartOfDay(`timestamp`) AS time FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) AND $__timeFilter(`timestamp`) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`))), uses AS (SELECT s.time AS time, s.project AS project, if(f.category = 'ds', JSONExtractString(f.data, 'system'), '') AS system, f.`count` AS n FROM (SELECT * FROM stile.stile_facts FINAL WHERE kind = 'component' AND category != 'ignored' AND scanId IN (SELECT scanId FROM scans)) AS f INNER JOIN scans AS s ON f.scanId = s.scanId), systems AS (SELECT DISTINCT project, system AS name FROM uses WHERE system != '') SELECT uses.time AS time, concat(uses.project, ': ', systems.name) AS metric, sumIf(uses.n, uses.system = systems.name) / sum(uses.n) AS share FROM uses INNER JOIN systems ON uses.project = systems.project GROUP BY time, metric ORDER BY time, metric"
         }
       ],
       "fieldConfig": {

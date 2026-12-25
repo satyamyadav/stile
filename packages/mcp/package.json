@@ -7,6 +7,8 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@stile/core": "file:../core",
+    "@stile/preset-react": "file:../preset-react",
     "@stile/store-clickhouse": "file:../store-clickhouse",
     "@stile/store-local": "file:../store-local",
     "@stile/types": "file:../types",

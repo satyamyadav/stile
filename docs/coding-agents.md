@@ -19,6 +19,8 @@ and fix the findings it reports.
 
 ## Ask about past results (MCP)
 
+`latest_scores` and `score_trend` also give `systems`, each design system's share of component uses.
+
 `stile-mcp` is a read-only MCP server with the tools `latest_scores`, `score_trend`, `findings`,
 `component_usage` and `dependency_versions`. Run one full scan first, then, in Claude Code:
 
@@ -32,4 +34,5 @@ Other stores:
 |---|---|
 | `STILE_DB` | That SQLite file (default `.stile/stile.db`) |
 | `CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | A server's ClickHouse |
+| `STILE_CONFIG` | The config whose `scoring` is used for totals (default `stile.config.js` in the current folder) |
 | `STILE_STORE` | `clickhouse`, or your own store module (absolute path) |

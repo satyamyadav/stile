@@ -2,6 +2,7 @@
 import { existsSync } from "fs";
 import * as path from "path";
 import { API_VERSION, Store } from "@stile/types";
+import { projectScoring } from "./scoring";
 
 export const DEFAULT_DB = ".stile/stile.db";
 
@@ -14,6 +15,7 @@ function clickHouse(env: Env): Store {
     url: env["CLICKHOUSE_URL"],
     username: env["CLICKHOUSE_USER"],
     password: env["CLICKHOUSE_PASSWORD"],
+    scoring: projectScoring(env),
   });
 }
 
@@ -42,5 +44,5 @@ export async function openStore(env: Env): Promise<Store> {
   // A read-only server must not create an empty database
   if (!existsSync(file)) throw new Error(`No database at ${file}; run a scan first or set STILE_DB`);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require("@stile/store-local").createLocalStore(file);
+  return require("@stile/store-local").createLocalStore(file, { scoring: projectScoring(env) });
 }

@@ -153,6 +153,17 @@ function projectFolders(root: string, include: string[], paths: string[]): strin
   return [...folders];
 }
 
+/** Only the "scoring" setting, for reading stored scans without scanning */
+export function loadScoring(configPath: string, builtins: Builtins): ScoringConfig {
+  const file = path.resolve(configPath);
+  const root = path.dirname(file);
+  try {
+    return expand(loadModule(file, root), builtins, root).scoring ?? {};
+  } catch (error) {
+    throw new Error(`Failed to load scoring from ${file}: ${(error as Error).message}`);
+  }
+}
+
 export function loadConfig(configPath: string, builtins: Builtins, defaults: Partial<StileConfig> = {}): ResolvedConfig {
   const file = path.resolve(configPath);
   if (!fs.existsSync(file)) throw new Error(`Configuration file not found: ${file}`);

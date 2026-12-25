@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import { API_VERSION, Fact, Finding, Report, ReporterFactory, Severity } from "@stile/types";
+import { API_VERSION, Fact, Finding, Report, ReporterFactory, Severity, systemShares } from "@stile/types";
 
 export interface TerminalOptions {
   /** Findings to print before summarising the rest, default 50 */
@@ -28,21 +28,11 @@ function byPosition(a: Finding, b: Finding): number {
 
 /** Each design system's part of all component uses; none unless there are several */
 function designSystemShares(facts: Fact[]): string[] {
-  const uses = new Map<string, number>();
-  let total = 0;
-  let several = false;
-  for (const { kind, data, count } of facts) {
-    if (kind !== "component" || data?.["category"] === "ignored") continue;
-    total += count;
-    const system = data?.["category"] === "ds" ? data["system"] : undefined;
-    if (system === undefined) continue;
-    uses.set(system, (uses.get(system) ?? 0) + count);
-    several ||= data?.["systems"] !== undefined;
-  }
-  if (!several && uses.size < 2) return [];
-  return [...uses]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([system, count]) => `  ${clean(system)}: ${((count / total) * 100).toFixed(1)}% (${count} ${count === 1 ? "use" : "uses"})`);
+  const { systems, several } = systemShares(facts.filter((f) => f.kind === "component"));
+  if (!several) return [];
+  return systems.map(
+    ({ system, share, uses }) => `  ${clean(system)}: ${(share * 100).toFixed(1)}% (${uses} ${uses === 1 ? "use" : "uses"})`
+  );
 }
 
 function format(report: Report, maxFindings: number): string {

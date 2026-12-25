@@ -1,5 +1,5 @@
 /** A Store on ClickHouse, over its HTTP interface. */
-import { API_VERSION, Query, QueryResult, Report, runQuery, Store } from "@stile/types";
+import { API_VERSION, Query, QueryResult, Report, runQuery, ScoringConfig, Store } from "@stile/types";
 import { schema } from "./schema";
 
 export { schema };
@@ -11,6 +11,8 @@ export interface ClickHouseOptions {
   password?: string;
   database?: string;
   timeoutMs?: number;
+  /** Sets the formulas and weights used for totals across projects */
+  scoring?: ScoringConfig;
 }
 
 export type ClickHouseStore = Store & { init(): Promise<void> };
@@ -191,7 +193,8 @@ export function createClickHouseStore(options: ClickHouseOptions): ClickHouseSto
       );
       return runQuery(
         found.map((row) => JSON.parse(row.report) as Report),
-        query
+        query,
+        { scoring: options.scoring }
       );
     },
   };

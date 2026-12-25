@@ -186,7 +186,8 @@ another database and your own ingest server.
 `stile-mcp` is a stdio MCP server that lets an AI assistant read scan results.
 
 - Store: `STILE_STORE` if set: `clickhouse`, or a module exporting a store factory, as for `stile-ingest` (its store must implement `query`; give an absolute path). Otherwise ClickHouse if `CLICKHOUSE_URL` is set and `STILE_DB` is not, else the SQLite file at `STILE_DB` (default `.stile/stile.db`, must exist).
-- Tools: `latest_scores`, `score_trend`, `findings`, `component_usage`, `dependency_versions`.
+- Tools: `latest_scores`, `score_trend`, `findings`, `component_usage`, `dependency_versions`. The score tools also give each design system's share of component uses.
+- Scoring: totals use the `scoring` of `stile.config.js` in the current folder, or of the file `STILE_CONFIG` names, as `stile report` does.
 
 Example client entry (the path is an example):
 

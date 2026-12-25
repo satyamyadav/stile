@@ -215,6 +215,15 @@ export interface ProjectSummary {
   scan: ScanInfo;
   counts: Counts;
   scores: Scores;
+  /** Each design system's part of the component uses, when the scan names them */
+  systems?: SystemShare[];
+}
+
+export interface SystemShare {
+  system: string;
+  uses: number;
+  /** 0 to 1, of all component uses that count towards adoption */
+  share: number;
 }
 
 export interface FactTotal {

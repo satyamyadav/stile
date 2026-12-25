@@ -1,5 +1,5 @@
 /** Query semantics shared by all stores (TRD section 8). */
-import { FactTotal, ProjectSummary, Query, QueryResult, Report, ScoringConfig } from "./contracts";
+import { Fact, FactTotal, ProjectSummary, Query, QueryResult, Report, ScoringConfig, SystemShare } from "./contracts";
 import { addCounts, computeScores, emptyCounts } from "./scoring";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,7 +30,32 @@ function totals(projects: ProjectSummary[], scoring: ScoringConfig = {}) {
   return { counts, scores: computeScores(counts, { ...scoring, formulas }) };
 }
 
-const summary = ({ scan, counts, scores }: Report): ProjectSummary => ({ scan, counts, scores });
+/**
+ * Each design system's part of all component uses, largest first. "several" says
+ * whether there is more than one to tell apart. Takes component facts only.
+ */
+export function systemShares(facts: Array<Pick<Fact, "data" | "count">>): { systems: SystemShare[]; several: boolean } {
+  const uses = new Map<string, number>();
+  let total = 0;
+  let several = false;
+  for (const { data, count } of facts) {
+    if (data?.["category"] === "ignored") continue;
+    total += count;
+    const system = data?.["category"] === "ds" ? data["system"] : undefined;
+    if (system === undefined) continue;
+    uses.set(system, (uses.get(system) ?? 0) + count);
+    several ||= data?.["systems"] !== undefined;
+  }
+  const systems = [...uses]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([system, count]) => ({ system, uses: count, share: count / total }));
+  return { systems, several: several || systems.length > 1 };
+}
+
+function summary({ scan, counts, scores, facts }: Report): ProjectSummary {
+  const { systems } = systemShares(facts.filter((f) => f.kind === "component"));
+  return { scan, counts, scores, ...(systems.length && { systems }) };
+}
 
 export function runQuery(
   reports: Report[],

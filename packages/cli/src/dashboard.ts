@@ -9,7 +9,7 @@ import chalk from "chalk";
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createIngestServer } from "@stile/ingest";
-import { createMcpServer } from "@stile/mcp";
+import { createMcpServer, projectScoring } from "@stile/mcp";
 import { createLocalStore, readReports } from "@stile/store-local";
 import { Store } from "@stile/types";
 import { readEnv } from "./server";
@@ -210,7 +210,7 @@ export async function runDashboard(options: DashboardOptions = {}): Promise<numb
   const binary = await shaperBinary(dir);
 
   const db = path.join(dir, "stile.db");
-  const hub = createLocalStore(db);
+  const hub = createLocalStore(db, { scoring: projectScoring() });
   const seen = new Set<string>();
   const server = createDashboardServer(hub, values["STILE_TOKEN"]);
   let shaper: ChildProcess | undefined;

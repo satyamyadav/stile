@@ -3,6 +3,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { Query, Store } from "@stile/types";
 
+export { projectScoring } from "./scoring";
+
 const project = z.string().optional().describe("Only this project; all projects if left out");
 const limit = z.number().int().min(1).max(1000).optional().describe("Most rows to return (default 100)");
 
@@ -37,13 +39,15 @@ export function createMcpServer(store: Pick<Store, "query">): McpServer {
   tool(
     "latest_scores",
     "Design system adoption, token coverage, compliance and overall scores (0 to 1, null means no data) " +
-      "from the latest scan of each project, with a total.",
+      "from the latest scan of each project, with a total. `systems` gives each design system's " +
+      "share of component uses.",
     { project },
     (input) => ({ type: "latest", project: input.project })
   );
   tool(
     "score_trend",
-    "Scores over time: the latest scan of each project on each day.",
+    "Scores over time: the latest scan of each project on each day, with each design system's " +
+      "share of component uses in `systems`.",
     { project, days: z.number().int().min(1).optional().describe("Only the last N days") },
     (input) => ({ type: "trend", project: input.project, days: input.days })
   );
