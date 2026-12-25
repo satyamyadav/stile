@@ -42,3 +42,16 @@ ORDER BY current.day, rules.rule;
 SELECT 'Adoption by design system'::LABEL;
 SELECT day::XAXIS, (project || ': ' || system)::CATEGORY, share::LINECHART_PERCENT
 FROM stile_systems WHERE project IN getvariable('Project') ORDER BY day, 2;
+
+SELECT DISTINCT name::DROPDOWN AS Package FROM stile_dependencies ORDER BY name;
+
+SELECT 'Projects on each version'::LABEL;
+WITH current AS (SELECT * FROM stile_current WHERE project IN getvariable('Project')),
+found AS (SELECT * FROM stile_dependencies WHERE name = getvariable('Package') AND project IN getvariable('Project')),
+versions AS (SELECT DISTINCT version FROM found)
+SELECT current.day::XAXIS, versions.version::CATEGORY, count(found.project)::LINECHART AS projects
+FROM current
+CROSS JOIN versions
+LEFT JOIN found ON found.project = current.project AND found.day = current.scanned AND found.version = versions.version
+GROUP BY current.day, versions.version
+ORDER BY current.day, versions.version;

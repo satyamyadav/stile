@@ -217,6 +217,8 @@ export interface ProjectSummary {
   scores: Scores;
   /** Each design system's part of the component uses, when the scan names them */
   systems?: SystemShare[];
+  /** Tracked dependency versions; a monorepo can have several of one package */
+  dependencies?: Array<{ name: string; version: string }>;
 }
 
 export interface SystemShare {

@@ -47,7 +47,7 @@ export function createMcpServer(store: Pick<Store, "query">): McpServer {
   tool(
     "score_trend",
     "Scores over time: the latest scan of each project on each day, with each design system's " +
-      "share of component uses in `systems`.",
+      "share of component uses in `systems` and tracked versions in `dependencies`.",
     { project, days: z.number().int().min(1).optional().describe("Only the last N days") },
     (input) => ({ type: "trend", project: input.project, days: input.days })
   );

@@ -396,6 +396,66 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 10,
+      "type": "state-timeline",
+      "title": "Dependency versions over time",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT s.time AS time, concat(s.project, ': ', f.name) AS metric, arrayStringConcat(arraySort(groupUniqArray(f.value)), ', ') AS version FROM (SELECT scanId, project, toStartOfDay(`timestamp`) AS time FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) AND $__timeFilter(`timestamp`) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`))) AS s INNER JOIN (SELECT * FROM stile.stile_facts FINAL WHERE kind = 'dependency') AS f ON f.scanId = s.scanId GROUP BY time, metric ORDER BY time, metric"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "metric"
+            ],
+            "naming": {
+              "asLabels": true
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 70
+          },
+          "displayName": "${__field.labels.metric}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "always",
+        "mergeValues": true,
+        "legend": {
+          "showLegend": false
+        }
+      }
     }
   ]
 }

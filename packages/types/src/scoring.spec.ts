@@ -99,8 +99,9 @@ describe("design system shares", () => {
   });
 
   it("gives each system its part of the uses that count, per scan", () => {
-    const facts = [use(1, "ds", "radix"), use(3, "ds", "ui"), use(4, "custom"), use(9, "ignored")];
-    expect(systemShares(facts)).toEqual({
+    const react = { rule: "dependency", file: "package.json", kind: "dependency", name: "react", value: "19.0.0", count: 1 };
+    const facts = [react, react, use(1, "ds", "radix"), use(3, "ds", "ui"), use(4, "custom"), use(9, "ignored")];
+    expect(systemShares(facts.filter((f) => f.kind === "component"))).toEqual({
       systems: [{ system: "ui", uses: 3, share: 0.375 }, { system: "radix", uses: 1, share: 0.125 }],
       several: true,
     });
@@ -109,5 +110,6 @@ describe("design system shares", () => {
     const report = { schemaVersion: 1 as const, scan, counts, scores: computeScores(counts), findings: [], facts, errors: [] };
     const result = runQuery([report], { type: "trend" });
     expect(result.type === "trend" && result.points[0].systems?.map((s) => s.system)).toEqual(["ui", "radix"]);
+    expect(result.type === "trend" && result.points[0].dependencies).toEqual([{ name: "react", version: "19.0.0" }]);
   });
 });

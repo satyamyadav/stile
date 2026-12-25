@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Rule } from "@stile/types";
+import { fromPackage } from "./ast";
 import { isObject, isText } from "./options";
 
 export interface DependencyOptions {
@@ -76,11 +77,13 @@ export const dependency: Rule<DependencyOptions> = {
     const track: unknown = isObject(options) ? options["track"] : undefined;
     return Array.isArray(track) && track.every(isText) ? [] : [`"track" must be a list of package names`];
   },
-  run({ input, fact }, { track }) {
+  run({ input, fact, designSystem }, { track }) {
+    // Design system versions are tracked without being listed; an entry may be a scope or a subpath
+    const systems = (name: string) => designSystem.packages.some((p) => fromPackage(name, p) || fromPackage(p, name));
     const reported = new Set<string>();
     for (const entry of (input.data as Manifest).dependencies) {
       // A package listed in two fields is still one dependency
-      if (!track.includes(entry.name) || reported.has(entry.name)) continue;
+      if (!(track.includes(entry.name) || systems(entry.name)) || reported.has(entry.name)) continue;
       reported.add(entry.name);
       const declared = withoutCredentials(entry.declared);
       fact({

@@ -81,6 +81,10 @@
 
 Design system shares in the MCP score tools and a Grafana panel; MCP and dashboard totals use the config's `scoring`; Grafana totals average the stored scores.
 
+## Step 10: tracking across projects and versions (2026-12-25)
+
+Design system package versions are tracked without listing them; versions are in every score point (MCP); Grafana has a version timeline, the local dashboard a projects-per-version chart.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes

@@ -26,6 +26,13 @@ describe("dependency", () => {
     expect(findings).toEqual([]);
   });
 
+  it("tracks design system packages too, named by package, scope or subpath", async () => {
+    for (const entry of ["lodash", "lodash/fp"]) {
+      const { facts } = await runRule(dependency, "", { input, options: { track: [] }, designSystem: { packages: [entry] } });
+      expect(facts.map((f) => f.name)).toEqual(["lodash"]);
+    }
+  });
+
   it("records nothing when nothing is tracked", async () => {
     expect((await runRule(dependency, "", { input, options: { track: [] } })).facts).toEqual([]);
   });

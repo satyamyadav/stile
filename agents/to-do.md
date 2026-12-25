@@ -4,7 +4,6 @@
 
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
-| 10 | Tracking across projects and versions | TRD step 10 | Pending |
 | 11 | More destinations (ServiceNow first) | TRD step 11 | Pending |
 
 ---

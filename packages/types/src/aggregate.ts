@@ -54,7 +54,12 @@ export function systemShares(facts: Array<Pick<Fact, "data" | "count">>): { syst
 
 function summary({ scan, counts, scores, facts }: Report): ProjectSummary {
   const { systems } = systemShares(facts.filter((f) => f.kind === "component"));
-  return { scan, counts, scores, ...(systems.length && { systems }) };
+  const versions = new Map<string, { name: string; version: string }>();
+  for (const { kind, name, value } of facts) {
+    if (kind === "dependency") versions.set(`${name}\n${value}`, { name, version: String(value) });
+  }
+  const dependencies = [...versions.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+  return { scan, counts, scores, ...(systems.length && { systems }), ...(dependencies.length && { dependencies }) };
 }
 
 export function runQuery(

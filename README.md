@@ -119,7 +119,7 @@ JSON with the groups `color`, `spacing`, `fontSize` and `radius`. Groups may nes
 | --- | --- | --- |
 | `component-usage` | `{}` | Records every JSX element as a `component` fact, categorised `ds`, `custom`, `other` or `ignored`. Feeds `adoption`. |
 | `tokens` | `{}` | In style contexts, records token use and reports each hardcoded value, naming a matching token if one exists. Feeds `tokens`. |
-| `dependency` | `{ track: [...] }` | Records the installed (or declared) version of each tracked package. Reports nothing. |
+| `dependency` | `{ track: [...] }` | Records the installed (or declared) version of each tracked package, and of each design system package. Reports nothing. |
 | `pattern` | `[{ id, import \| prop \| text, severity?, message? }]` | `import` bans a package and its subpaths. `prop` bans `"Component.prop"`, or `"prop"` on any element. `text` bans text as written. |
 | `structure` | `{ rules: [{ id, files, mustBeIn?, name?, severity?, message? }] }` | `files` is a glob. `mustBeIn` is a folder the matching files must sit in, at any depth. `name` is a regular expression for the file name without its extension. |
 

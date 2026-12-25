@@ -171,6 +171,7 @@ describe("stile CLI", () => {
     const key = (f: any) => `${f.file}:${f.line}:${f.rule}`;
     expect(report.findings.map(key).sort()).toEqual(findings.map(key).sort());
     expect(report.facts.filter((f: any) => f.kind === "dependency")).toEqual([
+      expect.objectContaining({ name: "@acme/ui", value: "2.4.0" }),
       expect.objectContaining({ name: "react", value: dependency.react }),
     ]);
   });

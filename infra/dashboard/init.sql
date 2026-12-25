@@ -46,3 +46,8 @@ FROM uses
 JOIN systems ON uses.project = systems.project
 WHERE uses.category <> 'ignored'
 GROUP BY ALL;
+
+CREATE OR REPLACE VIEW stile_dependencies AS
+SELECT DISTINCT project, day, json_extract_string(fact, '$.name') AS name, json_extract_string(fact, '$.value') AS version
+FROM (SELECT project, day, unnest(CAST(json_extract(report, '$.facts') AS JSON[])) AS fact FROM stile_days)
+WHERE json_extract_string(fact, '$.kind') = 'dependency';

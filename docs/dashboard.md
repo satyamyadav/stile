@@ -49,7 +49,7 @@ first start, so that start needs a network connection.
 ## Charts
 
 All are over time, from the latest scan of each project on each day, with a project filter: overall score,
-adoption, token coverage, compliance, warnings, errors, findings by rule and adoption by design system. The scores
+adoption, token coverage, compliance, warnings, errors, findings by rule, adoption by design system and, for one package at a time, how many projects are on each version. The scores
 are the ones stored in each report. "Findings by rule" adds up the latest scan of every chosen project so far, so
 a project that was not scanned on a day still counts.
 
