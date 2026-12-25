@@ -34,9 +34,13 @@ CREATE TABLE IF NOT EXISTS stile.stile_scans (
   tokens Nullable(Float64),
   compliance Nullable(Float64),
   overall Nullable(Float64),
-  runErrors UInt64
+  runErrors UInt64,
+  custom String
 ) ENGINE = ReplacingMergeTree
 ORDER BY scanId;
+
+-- For tables made before custom scores
+ALTER TABLE stile.stile_scans ADD COLUMN IF NOT EXISTS custom String;
 
 CREATE TABLE IF NOT EXISTS stile.stile_findings (
   scanId String,

@@ -4,12 +4,13 @@ import { z } from "zod";
 import { Query, Store } from "@stile/types";
 
 export { projectScoring } from "./scoring";
+export { serveStdio } from "./serve";
 
 const project = z.string().optional().describe("Only this project; all projects if left out");
 const limit = z.number().int().min(1).max(1000).optional().describe("Most rows to return (default 100)");
 
 export function createMcpServer(store: Pick<Store, "query">): McpServer {
-  const server = new McpServer({ name: "stile", version: "0.1.1" });
+  const server = new McpServer({ name: "stile", version: "0.2.0" });
 
   // The SDK's generic signature over zod shapes is too deep for the compiler
   const register = server.registerTool.bind(server) as (

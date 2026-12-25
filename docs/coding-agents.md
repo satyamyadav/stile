@@ -25,7 +25,7 @@ and fix the findings it reports.
 `component_usage` and `dependency_versions`. Run one full scan first, then, in Claude Code:
 
 ```sh
-claude mcp add stile -e STILE_DB="$PWD/.stile/stile.db" -- npx --no-install stile-mcp
+claude mcp add stile -e STILE_DB="$PWD/.stile/stile.db" -- npx --no-install stile mcp
 ```
 
 Other stores:

@@ -80,6 +80,7 @@ function format(report: Report, maxFindings: number): string {
     `  Adoption:   ${percent(scores.adoption)}`,
     `  Tokens:     ${percent(scores.tokens)}`,
     `  Compliance: ${percent(scores.compliance)}`,
+    ...Object.entries(scores.custom ?? {}).map(([name, score]) => `  ${clean(`${name}:`).padEnd(11)} ${percent(score)}`),
     `  Overall:    ${percent(scores.overall)}`,
     "",
     `Files: ${counts.files} (${counts.checkedFiles} checked)`,

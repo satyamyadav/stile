@@ -20,6 +20,10 @@ SELECT 'Compliance'::LABEL;
 SELECT day::XAXIS, project::CATEGORY, compliance::LINECHART_PERCENT
 FROM stile_scans WHERE project IN getvariable('Project') ORDER BY day, project;
 
+SELECT 'Custom scores'::LABEL;
+SELECT day::XAXIS, (project || ': ' || name)::CATEGORY, score::LINECHART_PERCENT
+FROM stile_custom WHERE project IN getvariable('Project') ORDER BY day, 2;
+
 SELECT 'Warnings'::LABEL;
 SELECT day::XAXIS, project::CATEGORY, warnings::LINECHART
 FROM stile_scans WHERE project IN getvariable('Project') ORDER BY day, project;

@@ -4,7 +4,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { glob } from "glob";
 import {
-  computeScores, countReport, DEFAULT_PENALTIES, DEFAULT_WEIGHTS, emptyCounts,
+  computeScores,
+  customScores, countReport, DEFAULT_PENALTIES, DEFAULT_WEIGHTS, emptyCounts,
   Fact, Finding, Loader, LoadResult, Plugin, Report, Reporter, Rule, RunContext, RunError,
   ScoringConfig, SourceFile,
 } from "@stile/types";
@@ -12,7 +13,7 @@ import { ResolvedConfig } from "./config";
 import { assertContract, Builtins, resolveExtension } from "./extensions";
 import { repositoryInfo } from "./git";
 
-export const TOOL_VERSION = "0.1.1";
+export const TOOL_VERSION = "0.2.0";
 
 const SEVERITIES = ["info", "warn", "error"];
 
@@ -28,7 +29,8 @@ export interface Pipeline {
   loaders: Array<{ test: RegExp; loader: Loader }>;
   rules: ActiveRule[];
   plugins: Plugin[];
-  reporters: Array<{ reporter: Reporter; optional: boolean }>;
+  /** "branches" limits a reporter to scans of those git branches */
+  reporters: Array<{ reporter: Reporter; optional: boolean; branches?: string[] }>;
 }
 
 /** Orders rules so that each runs after the rules it names */
@@ -81,12 +83,25 @@ export function createPipeline(config: ResolvedConfig, builtins: Builtins): Pipe
     return plugin;
   });
 
+  // A misspelled rule would otherwise score a perfect 100%
+  const active = new Set(rules.map(({ rule }) => rule.name));
+  for (const [name, score] of Object.entries(config.scoring.custom ?? {})) {
+    const unknown = score.rules.filter((rule) => !active.has(rule));
+    if (unknown.length) {
+      throw new Error(`scoring.custom.${name} names ${unknown.join(", ")}, which is not an enabled rule`);
+    }
+  }
+
   const reporters = config.reporters.map(([name, options]) => {
     const factory = resolveExtension("reporter", name, builtins.reporters, root);
     if (typeof factory !== "function") throw new Error(`reporter "${name}" must export a function`);
     const reporter = factory(options, run);
     assertContract("reporter", name, reporter, "send");
-    return { reporter, optional: options?.optional === true };
+    const branches: unknown = options?.branches;
+    if (branches !== undefined && !(Array.isArray(branches) && branches.every((b) => typeof b === "string"))) {
+      throw new Error(`reporter "${name}": "branches" must be a list of branch names`);
+    }
+    return { reporter, optional: options?.optional === true, branches: branches as string[] | undefined };
   });
 
   return { config, run, loaders, rules: orderRules(rules), plugins, reporters };
@@ -117,13 +132,15 @@ async function extension<T>(label: string, work: () => T | Promise<T>): Promise<
 }
 
 function scoringVersion(config: ResolvedConfig): string {
-  const { weights, penalties, formulas } = config.scoring;
+  const { weights, penalties, formulas, custom } = config.scoring;
   const definition = JSON.stringify({
     // Raise when the built-in score definitions change
     revision: 2,
     weights: { ...DEFAULT_WEIGHTS, ...weights },
     penalties: { ...DEFAULT_PENALTIES, ...penalties },
     formulas: Object.entries(formulas ?? {}).map(([name, fn]) => [name, String(fn)]).sort(),
+    // Left out when unused, so that existing versions do not change
+    ...(custom && { custom: Object.entries(custom).map(([name, s]) => [name, s.rules, s.weight ?? 0, String(s.formula)]).sort() }),
   });
   return createHash("sha256").update(definition).digest("hex").slice(0, 12);
 }
@@ -247,7 +264,7 @@ export async function scan(pipeline: Pipeline, now = new Date(), options: ScanOp
     findings,
     facts,
     counts,
-    scores: computeScores(counts, applicableScoring(config)),
+    scores: computeScores(counts, applicableScoring(config), customScores(base, findings, config.scoring)),
     errors,
   };
 
@@ -261,13 +278,21 @@ export interface Delivery {
   reporter: string;
   optional: boolean;
   message: string;
+  /** Left out on purpose, not a failure */
+  skipped?: boolean;
 }
 
 /** Sends to local reporters first. One failure doesn't stop the others. */
 export async function deliver(pipeline: Pipeline, report: Report): Promise<Delivery[]> {
   const ordered = [...pipeline.reporters].sort((a, b) => Number(!!a.reporter.remote) - Number(!!b.reporter.remote));
   const failures: Delivery[] = [];
-  for (const { reporter, optional } of ordered) {
+  for (const { reporter, optional, branches } of ordered) {
+    const { branch } = report.scan;
+    if (branches && !(branch !== undefined && branches.includes(branch))) {
+      const message = `branch ${branch ?? "unknown"} is not one of ${branches.join(", ")}`;
+      failures.push({ reporter: reporter.name, optional, message, skipped: true });
+      continue;
+    }
     try {
       await reporter.send(report);
     } catch (error) {

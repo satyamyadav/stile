@@ -1,6 +1,6 @@
 import { Report } from "./contracts";
 import { runQuery, systemShares, trendReport } from "./aggregate";
-import { computeScores, countReport, emptyCounts } from "./scoring";
+import { computeScores, countReport, customScores, emptyCounts } from "./scoring";
 import { validateReport } from "./validate";
 
 const finding = (file: string, severity: "info" | "warn" | "error") => ({ rule: "r", file, severity, message: "m" });
@@ -122,4 +122,22 @@ it("gives the same trend from trimmed reports, and counts facts cut by a limit",
   expect(runQuery([trendReport(report)], { type: "trend" })).toEqual(runQuery([report], { type: "trend" }));
   expect(trendReport(report).facts).toHaveLength(3);
   expect(runQuery([report], { type: "facts", kind: "dependency", limit: 1 })).toMatchObject({ total: 2 });
+});
+
+it("adds the config's own scores, and weighs them into overall only when asked", () => {
+  const base = { files: 4, checkedFiles: 4 };
+  const findings = [finding("a", "error"), { ...finding("b", "error"), rule: "a11y" }];
+  const scoring = { custom: { accessibility: { rules: ["a11y"] } } };
+  const custom = customScores(base, findings, scoring);
+  expect(custom).toEqual({ accessibility: 0.75 });
+  const counts = { ...emptyCounts(), ...countReport(base, findings, []), dsUses: 1 };
+  expect(computeScores(counts, scoring, custom).overall).toBe(computeScores(counts).overall);
+  const weighted = { custom: { accessibility: { rules: ["a11y"], weight: 0.7 } } };
+  // adoption 1 at 0.5, compliance 0.5 at 0.2, accessibility 0.75 at 0.7
+  expect(computeScores(counts, weighted, custom).overall).toBeCloseTo((0.5 + 0.1 + 0.525) / 1.4);
+
+  const scan = { scanId: "s", project: "web", timestamp: "2026-12-01T10:00:00.000Z", toolVersion: "1", scoringVersion: "a" };
+  const report = { schemaVersion: 1 as const, scan, counts, scores: computeScores(counts, scoring, custom), findings, facts: [], errors: [] };
+  expect(validateReport(report).problems).toEqual([]);
+  expect(runQuery([report], { type: "latest" })).toMatchObject({ total: { scores: { custom } } });
 });

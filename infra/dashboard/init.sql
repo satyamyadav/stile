@@ -51,3 +51,7 @@ CREATE OR REPLACE VIEW stile_dependencies AS
 SELECT DISTINCT project, day, json_extract_string(fact, '$.name') AS name, json_extract_string(fact, '$.value') AS version
 FROM (SELECT project, day, unnest(CAST(json_extract(report, '$.facts') AS JSON[])) AS fact FROM stile_days)
 WHERE json_extract_string(fact, '$.kind') = 'dependency';
+
+CREATE OR REPLACE VIEW stile_custom AS
+SELECT project, day, name, TRY_CAST(json_extract_string(report, '$.scores.custom."' || name || '"') AS DOUBLE) AS score
+FROM (SELECT project, day, report, unnest(json_keys(report, '$.scores.custom')) AS name FROM stile_days);

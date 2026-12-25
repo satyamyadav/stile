@@ -103,7 +103,22 @@ function validate(config: Partial<StileConfig>): string[] {
   };
   const scores = ["adoption", "tokens", "compliance"];
   onlyKeys("designSystem", config.designSystem, ["packages", "ignore"]);
-  onlyKeys("scoring", config.scoring, ["weights", "penalties", "formulas"]);
+  onlyKeys("scoring", config.scoring, ["weights", "penalties", "formulas", "custom"]);
+  for (const [name, score] of Object.entries(config.scoring?.custom ?? {})) {
+    if (!/^[A-Za-z][\w-]*$/.test(name) || [...scores, "overall"].includes(name)) {
+      problems.push(`scoring.custom.${name}: use a name of letters, digits, "-" or "_" that is not a built-in score`);
+    }
+    if (!isStringList(score?.rules) || !score.rules.length) {
+      problems.push(`scoring.custom.${name}.rules must list rule names`);
+    }
+    if (score?.weight !== undefined && !(typeof score.weight === "number" && score.weight >= 0)) {
+      problems.push(`scoring.custom.${name}.weight must be 0 or more`);
+    }
+    if (score?.formula !== undefined && typeof score.formula !== "function") {
+      problems.push(`scoring.custom.${name}.formula must be a function`);
+    }
+    onlyKeys(`scoring.custom.${name}`, score, ["rules", "weight", "formula"]);
+  }
   onlyKeys("scoring.weights", config.scoring?.weights, scores);
   onlyKeys("scoring.penalties", config.scoring?.penalties, ["error", "warn"]);
   onlyKeys("scoring.formulas", config.scoring?.formulas, scores);

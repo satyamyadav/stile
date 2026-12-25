@@ -7,7 +7,7 @@ project stores (--db) ─copied─> dashboard store <── http reporter (:3002
                           (:5454)         (:3002/mcp)
 ```
 
-For one person on macOS or Linux. A team that shares results wants the [server](server.md); on Windows, use it or WSL.
+For one person on macOS or Linux (glibc 2.38 or later: Ubuntu 24.04, Debian 13). A team that shares results wants the [server](server.md); on Windows, use it or WSL.
 
 ```sh
 npx --no-install stile dashboard     # in a project with the "store" reporter

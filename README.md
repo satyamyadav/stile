@@ -4,8 +4,12 @@ Stile measures how far a codebase uses its design system: how many components co
 
 Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmjs.com/package/@stile/cli). The design is in `agents/TRD.md`.
 
+Who it is for and how it compares: [docs/positioning.md](docs/positioning.md).
+
 ## Guides
 
+- [Ways to use it](docs/use-cases.md): CLI only, coding agents, CI, one project or many, dashboards
+- [Extending](docs/extending.md): from config to your own rules, reporters and database
 - [Getting started](docs/getting-started.md)
 - [Token score](docs/tokens.md): write a token file
 - [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
@@ -25,6 +29,22 @@ A scan produces three scores, each from 0 to 1, or `null` when there is no data 
 | `compliance` | 1 - penalty / checked files, never below 0 | 0.2 |
 
 `overall` is the weighted average of the scores that are not `null`. It is `null` when both `adoption` and `tokens` are, so compliance alone gives no headline score. Each file's penalty sums its findings (`error` 1, `warn` 0.25), capped at 1; `info` findings do not count. Weights, penalties and formulas can be replaced in `scoring`.
+
+### Your own scores
+
+`scoring.custom` adds scores, such as one for accessibility. There are none unless you set them.
+
+```js
+scoring: {
+  custom: {
+    accessibility: { rules: ["a11y"] },
+    // counts towards "overall" next to the built-in weights (0.5, 0.3, 0.2)
+    migration: { rules: ["pattern"], weight: 0.2 },
+  },
+},
+```
+
+A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked. The `servicenow` reporter does not send them.
 
 The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
 
@@ -49,6 +69,7 @@ npx stile report -o stile-report.html       # HTML report from the local store
 | `stile validate [-c <file>]` | Check the configuration. |
 | `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |
 | `stile scan --fail-on <severity>` | Also exit 1 if there is a finding of `error`, `warn` or `info` severity or above. |
+| `stile mcp` | Run the MCP server over stdio (same as `stile-mcp`). |
 | `stile scan --changed [ref]` | Scan only files with uncommitted or untracked changes, or changed since the branch left `ref`. Needs git. It only prints: nothing is saved or sent. |
 | `stile report [-c <file>] [-o <file>] [--days <n>]` | Write an HTML report from the local store (default `stile-report.html`). |
 
@@ -86,7 +107,7 @@ module.exports = {
 | `rules` | Rule name to options; `false` disables. Names are built-in rules or module paths. |
 | `plugins` | Names or `[name, options]`; hooks `beforeScan` and `afterScan`. |
 | `reporters` | Names or `[name, options]`. Default `["terminal", "json"]`. |
-| `scoring` | `{ weights, penalties, formulas }`, see above. |
+| `scoring` | `{ weights, penalties, formulas, custom }`, see above. |
 
 Your settings override presets; `rules`, `designSystem` and `scoring` merge by key.
 
@@ -135,6 +156,11 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 | `store` | `file` (default `.stile/stile.db`) | Saves the report to a local SQLite database, used by `stile report` and `stile-mcp`. |
 | `http` | `url`, `token?`, `timeout` (30000 ms), `retries` (3), `backoff` (500 ms) | Posts the report to `<url>/reports` with `Authorization: Bearer <token>`. Runs last. |
 | `servicenow` | `url`, `table`, `username`, `password`, and `timeout`, `retries`, `backoff` as for `http` | Adds one record per scan to a ServiceNow table: see [docs/servicenow.md](docs/servicenow.md). Runs last. |
+| `s3` | `bucket`, `prefix` (`stile`), `region`, `endpoint`, `forcePathStyle` | One JSON object per scan, `<prefix>/<project>/<day>/<scanId>.json`. Install `@aws-sdk/client-s3`; credentials as usual for AWS. |
+| `kafka` | `brokers`, `topic`, `ssl`, `sasl` | One gzipped message per scan, keyed by project. Install `kafkajs`. |
+
+Any reporter also takes `optional: true` (a failure does not fail the scan) and `branches: ["main"]` (send only
+from these git branches).
 
 ## Writing a custom rule
 
@@ -168,7 +194,7 @@ module.exports = {
 };
 ```
 
-Reporters and stores follow the same pattern. See `packages/types/src/contracts.ts`.
+Loaders, presets, plugins, reporters and stores: see [docs/extending.md](docs/extending.md).
 
 ## Server (optional)
 
@@ -198,7 +224,7 @@ Example client entry (the path is an example):
   "mcpServers": {
     "stile": {
       "command": "npx",
-      "args": ["stile-mcp"],
+      "args": ["--no-install", "stile", "mcp"],
       "env": { "STILE_DB": "/absolute/path/to/project/.stile/stile.db" }
     }
   }

@@ -7,12 +7,26 @@ type TrendPoint = Result<"trend">["points"][number];
 const MAX_FINDINGS = 50;
 const MAX_COMPONENTS = 100;
 const SEVERITY_ORDER: Record<string, number> = { error: 0, warn: 1, info: 2 };
-const SERIES: Array<{ key: keyof Scores; label: string }> = [
-  { key: "overall", label: "Overall" },
-  { key: "adoption", label: "Adoption" },
-  { key: "tokens", label: "Token coverage" },
-  { key: "compliance", label: "Compliance" },
+interface Series {
+  label: string;
+  of(scores: Scores): number | null;
+}
+
+const BUILT_IN: Series[] = [
+  { label: "Overall", of: (s) => s.overall },
+  { label: "Adoption", of: (s) => s.adoption },
+  { label: "Token coverage", of: (s) => s.tokens },
+  { label: "Compliance", of: (s) => s.compliance },
 ];
+
+/** The built-in scores, then any the scanned projects define */
+function seriesOf(points: Array<{ scores: Scores }>): Series[] {
+  const names = [...new Set(points.flatMap((p) => Object.keys(p.scores.custom ?? {})))].sort();
+  return [...BUILT_IN, ...names.map((name) => ({ label: name, of: (s: Scores) => s.custom?.[name] ?? null }))];
+}
+
+/** Line colours repeat after the last one */
+const color = (series: number) => `s${(series % 8) + 1}`;
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
@@ -34,7 +48,7 @@ const HEIGHT = 240;
 const PLOT = { left: 44, right: 12, top: 10, bottom: 26 };
 
 /** One line per score; a day without data breaks the line */
-function chart(project: string, points: TrendPoint[]): string {
+function chart(project: string, points: TrendPoint[], all: Series[]): string {
   const times = points.map((p) => Date.parse(p.day));
   const first = Math.min(...times);
   const span = Math.max(...times) - first;
@@ -51,12 +65,12 @@ function chart(project: string, points: TrendPoint[]): string {
     )
     .join("");
 
-  const lines = SERIES.map(({ key, label }, series) => {
+  const lines = all.map(({ of, label }, series) => {
     let path = "";
     let pen = "M";
     let dots = "";
     points.forEach((point, i) => {
-      const score = point.scores[key];
+      const score = of(point.scores);
       if (!hasScore(score)) {
         pen = "M";
         return;
@@ -64,10 +78,10 @@ function chart(project: string, points: TrendPoint[]): string {
       path += `${pen}${x(i)} ${y(score)} `;
       pen = "L";
       dots +=
-        `<circle class="dot s${series + 1}" cx="${x(i)}" cy="${y(score)}" r="4">` +
+        `<circle class="dot ${color(series)}" cx="${x(i)}" cy="${y(score)}" r="4">` +
         `<title>${esc(`${label}, ${point.day}: ${percent(score)}`)}</title></circle>`;
     });
-    return (path ? `<path class="line s${series + 1}" d="${path.trim()}"/>` : "") + dots;
+    return (path ? `<path class="line ${color(series)}" d="${path.trim()}"/>` : "") + dots;
   }).join("");
 
   const day = (i: number, position: number, anchor: string) =>
@@ -88,14 +102,15 @@ function trendSection(points: TrendPoint[]): string {
     if (list) list.push(point);
     else projects.set(point.scan.project, [point]);
   }
-  const legend = SERIES.map((s, i) => `<span><i class="key s${i + 1}"></i>${esc(s.label)}</span>`).join("");
+  const series = seriesOf(points);
+  const legend = series.map((s, i) => `<span><i class="key ${color(i)}"></i>${esc(s.label)}</span>`).join("");
   const charts = [...projects]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([project, list]) => {
-      const rows = list.map((p) => [p.day, ...SERIES.map((s) => percent(p.scores[s.key]))]);
+      const rows = list.map((p) => [p.day, ...series.map((s) => percent(s.of(p.scores)))]);
       return (
-        `<h3>${esc(project)}</h3>${chart(project, list)}` +
-        `<details><summary>Data table</summary>${table(["Day", ...SERIES.map((s) => s.label)], rows, "")}</details>`
+        `<h3>${esc(project)}</h3>${chart(project, list, series)}` +
+        `<details><summary>Data table</summary>${table(["Day", ...series.map((s) => s.label)], rows, "")}</details>`
       );
     });
   return `<p class="legend">${legend}</p>${charts.join("")}`;
@@ -140,7 +155,8 @@ export async function renderHtmlReport(
   const components = (await store.query({ type: "facts", kind: "component", project, limit: all })) as Result<"facts">;
   const dependencies = (await store.query({ type: "facts", kind: "dependency", project, limit: all })) as Result<"facts">;
 
-  const scoreCells = (scores: Scores) => SERIES.map((s) => percent(scores[s.key]));
+  const series = seriesOf(latest.projects);
+  const scoreCells = (scores: Scores) => series.map((s) => percent(s.of(scores)));
   const scoreRows = latest.projects.map((p) => [p.scan.project, ...scoreCells(p.scores), `${p.scan.timestamp.slice(0, 16).replace("T", " ")} UTC`]);
   if (latest.projects.length > 0) scoreRows.push(["Total", ...scoreCells(latest.total.scores), ""]);
 
@@ -165,7 +181,8 @@ export async function renderHtmlReport(
 <title>Stile report</title>
 <style>
 :root { color-scheme: light dark; --surface: #ffffff; --text: #191919; --muted: #666666; --grid: #e5e5e5;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; }
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #9b5de5; --s6: #e5484d; --s7: #6b8e23; --s8: #d6409f; }
 @media (prefers-color-scheme: dark) {
   :root { --surface: #191919; --text: #efefef; --muted: #9c9c9c; --grid: #333333;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; }
@@ -187,12 +204,16 @@ svg text { fill: var(--muted); font-size: 11px; }
 .line.s2 { stroke: var(--s2); } .dot.s2, .key.s2 { fill: var(--s2); background: var(--s2); }
 .line.s3 { stroke: var(--s3); } .dot.s3, .key.s3 { fill: var(--s3); background: var(--s3); }
 .line.s4 { stroke: var(--s4); } .dot.s4, .key.s4 { fill: var(--s4); background: var(--s4); }
+.line.s5 { stroke: var(--s5); } .dot.s5, .key.s5 { fill: var(--s5); background: var(--s5); }
+.line.s6 { stroke: var(--s6); } .dot.s6, .key.s6 { fill: var(--s6); background: var(--s6); }
+.line.s7 { stroke: var(--s7); } .dot.s7, .key.s7 { fill: var(--s7); background: var(--s7); }
+.line.s8 { stroke: var(--s8); } .dot.s8, .key.s8 { fill: var(--s8); background: var(--s8); }
 </style>
 </head>
 <body>
 <h1>Stile report</h1>
 <h2>Latest scores</h2>
-${table(["Project", ...SERIES.map((s) => s.label), "Scanned"], scoreRows, "No scans yet.")}
+${table(["Project", ...series.map((s) => s.label), "Scanned"], scoreRows, "No scans yet.")}
 <h2>Trend</h2>
 ${trendSection(trend.points)}
 <h2>Top findings</h2>

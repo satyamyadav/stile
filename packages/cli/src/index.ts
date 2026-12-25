@@ -6,7 +6,7 @@ import { runInit } from "./init";
 import { serverDown, serverStatus, serverToken, serverUp } from "./server";
 
 const program = new Command();
-program.name("stile").description("Measure design system adoption and adherence").version("0.1.1");
+program.name("stile").description("Measure design system adoption and adherence").version("0.2.0");
 
 /** Prints the message only: error objects can carry request details */
 const guard = (work: () => Promise<number | void>) => async () => {
@@ -60,6 +60,11 @@ inDir(server.command("status").description("Show the server's containers")).acti
 inDir(server.command("token").description("Print the token that projects send with their scans")).action((options) =>
   guard(async () => serverToken(options))()
 );
+
+program
+  .command("mcp")
+  .description("Run the MCP server over stdio, for AI tools (same as stile-mcp)")
+  .action(() => guard(async () => (await import("@stile/mcp")).serveStdio())());
 
 const dashboard = program
   .command("dashboard")

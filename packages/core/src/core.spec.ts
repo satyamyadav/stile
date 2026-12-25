@@ -102,6 +102,18 @@ describe("core", () => {
     expect(() => pipeline({ project: "", rootDir: "./src" })).toThrow(/rootDir[\s\S]*project|project[\s\S]*rootDir/);
   });
 
+  it("runs a reporter only for the branches it names", async () => {
+    write("src/a.txt", "fine");
+    const set = pipeline({ reporters: [["bad", { branches: ["main"] }]] });
+    const report = await scan(set);
+    report.scan.branch = "feature";
+    expect(await deliver(set, report)).toEqual([expect.objectContaining({ skipped: true })]);
+    report.scan.branch = undefined;
+    expect(await deliver(set, report)).toEqual([expect.objectContaining({ skipped: true })]);
+    report.scan.branch = "main";
+    expect(await deliver(set, report)).toEqual([expect.objectContaining({ message: "down" })]);
+  });
+
   it("runs every reporter and marks optional failures", async () => {
     write("src/a.txt", "fine");
     const set = pipeline({ reporters: [["bad", { optional: true }], "ok"] });

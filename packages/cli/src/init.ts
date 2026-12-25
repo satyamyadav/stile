@@ -174,6 +174,8 @@ ${loaders.join("\n")}
     ["json", { file: "stile-report.json" }],
     ["store", { file: ".stile/stile.db" }],
     ${http}
+    // Also "servicenow", "s3" and "kafka". "branches" limits any reporter to scans of those branches:
+    // ["s3", { bucket: "stile-scans", branches: ["main"] }],
   ],
 
   scoring: {
@@ -183,6 +185,8 @@ ${loaders.join("\n")}
     penalties: ${JSON.stringify(DEFAULT_PENALTIES)},
     // Replace a score with your own function of the counts
     // formulas: { adoption: (c) => c.dsUses / (c.dsUses + c.customUses) },
+    // Your own scores from the findings of chosen rules; "weight" adds one to the overall score
+    // custom: { accessibility: { rules: ["a11y"], weight: 0 } },
   },
 };
 `

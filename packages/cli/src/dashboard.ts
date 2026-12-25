@@ -282,6 +282,7 @@ export async function runDashboard(options: DashboardOptions = {}): Promise<numb
     const code = await exited;
     if (stopping) return 0;
     console.error(chalk.red(`Shaper stopped (exit code ${code}); see its messages above`));
+    if (process.platform === "linux") console.error("Shaper needs glibc 2.38 or later (Ubuntu 24.04, Debian 13).");
     return 1;
   } finally {
     stopping = true;
