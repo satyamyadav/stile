@@ -45,6 +45,10 @@ export function changedFiles(root: string, ref = "HEAD"): string[] {
   };
   // A ref that looks like an option must not reach git as one
   if (ref.startsWith("-")) throw new Error(`Not a git ref: ${ref}`);
+  // Before the first commit there is nothing to compare with: every file is new
+  if (ref === "HEAD" && git(root, ["rev-parse", "--is-inside-work-tree"]) && !git(root, ["rev-parse", "HEAD"])) {
+    return list(["ls-files", "--cached", "--others", "--exclude-standard", "-z"]);
+  }
   return [
     ...list(["diff", "--name-only", "--relative", "--diff-filter=d", "-z", "--merge-base", ref, "--"]),
     ...list(["ls-files", "--others", "--exclude-standard", "-z"]),

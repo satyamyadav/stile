@@ -92,6 +92,15 @@ describe("stile CLI", () => {
       expect((await stile([...args, "error"])).status).toBe(0);
     });
 
+    it("treats every file as changed before the first commit", async () => {
+      fs.rmSync(path.join(project, ".git"), { recursive: true, force: true });
+      git("init", "-q");
+
+      const { output } = await stile(["scan", "-c", config(), "--changed"]);
+
+      expect(output).toContain("src/Old.tsx");
+    });
+
     it("passes when nothing changed", async () => {
       const { status, output } = await stile(["scan", "-c", config(), "--changed", "--fail-on", "info"]);
 
