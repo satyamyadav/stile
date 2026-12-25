@@ -15,7 +15,8 @@
       "options": {
         "jestConfig": "packages/examples/jest.config.js",
         "passWithNoTests": true
-      }
+      },
+      "inputs": ["default", "^production", "{workspaceRoot}/docs/examples/**/*"]
     }
   }
 }
