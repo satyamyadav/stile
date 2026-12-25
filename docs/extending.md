@@ -199,6 +199,7 @@ in the config file; read it from the environment.
 
 A store saves reports and answers queries. This one uses a file; `runQuery` from `@stile/types` does the
 adding up, so a database store can start the same way and move work into SQL later.
+Install it next to the CLI: `npm i -D @stile/types`.
 
 ```js
 // A store for stile-ingest and stile-mcp (STILE_STORE): one report per line of a file
