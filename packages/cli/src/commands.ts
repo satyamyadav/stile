@@ -2,7 +2,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import chalk from "chalk";
-import { createPipeline, deliver, loadConfig, scan, workspacePackages } from "@stile/core";
+import { changedFiles, createPipeline, deliver, loadConfig, scan, workspacePackages } from "@stile/core";
 import { createLocalStore, renderHtmlReport } from "@stile/store-local";
 import { builtins, defaults } from "./builtins";
 
@@ -10,10 +10,37 @@ function setUp(configPath: string) {
   return createPipeline(loadConfig(configPath, builtins, defaults), builtins);
 }
 
+const SEVERITIES = ["info", "warn", "error"];
+
+export interface ScanFlags {
+  /** A git ref to compare with, or true for uncommitted changes */
+  changed?: string | boolean;
+  /** Lowest severity that makes the command fail */
+  failOn?: string;
+}
+
 /** Returns the exit code */
-export async function runScan(configPath: string): Promise<number> {
+export async function runScan(configPath: string, flags: ScanFlags = {}): Promise<number> {
+  const { changed, failOn } = flags;
+  if (failOn !== undefined && !SEVERITIES.includes(failOn)) {
+    throw new Error(`--fail-on must be one of ${SEVERITIES.join(", ")}`);
+  }
   const pipeline = setUp(configPath);
-  const report = await scan(pipeline);
+  let only: string[] | undefined;
+  if (changed !== undefined && changed !== false) {
+    only = changedFiles(pipeline.config.root, changed === true ? undefined : changed);
+    // A partial scan must not replace the full report, the history or what a server holds
+    const printing = pipeline.reporters.filter(({ reporter }) => reporter.name === "terminal");
+    pipeline.reporters = printing.length
+      ? printing
+      : [{ reporter: builtins.reporters["terminal"](undefined, pipeline.run), optional: false }];
+  }
+  const report = await scan(pipeline, new Date(), { only });
+  if (only && !report.counts.files && !report.errors.length) {
+    console.log("No changed files to scan");
+    return 0;
+  }
+  if (only) console.log("Changed files only: scores cover these files, and nothing was saved or sent.");
   const failures = await deliver(pipeline, report);
 
   for (const { reporter, optional, message } of failures) {
@@ -23,7 +50,10 @@ export async function runScan(configPath: string): Promise<number> {
   if (report.errors.length) {
     console.error(chalk.red(`${report.errors.length} file(s) could not be read or parsed`));
   }
-  return report.errors.length || failures.some((f) => !f.optional) ? 1 : 0;
+  const lowest = failOn === undefined ? SEVERITIES.length : SEVERITIES.indexOf(failOn);
+  const failing = report.findings.filter((f) => SEVERITIES.indexOf(f.severity) >= lowest).length;
+  if (failing) console.error(chalk.red(`Failed: ${failing} finding(s) at "${failOn}" or above`));
+  return failing || report.errors.length || failures.some((f) => !f.optional) ? 1 : 0;
 }
 
 export function runValidate(configPath: string): void {

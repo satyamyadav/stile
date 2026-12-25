@@ -19,9 +19,10 @@ const guard = (work: () => Promise<number | void>) => async () => {
 const withConfig = (command: Command) =>
   command.option("-c, --config <file>", "Configuration file", "stile.config.js");
 
-withConfig(program.command("scan").description("Scan the project")).action((options) =>
-  guard(() => runScan(options.config))()
-);
+withConfig(program.command("scan").description("Scan the project"))
+  .option("--changed [ref]", "Only files changed since the ref (default: uncommitted changes)")
+  .option("--fail-on <severity>", "Exit 1 on findings of this severity or above: error, warn or info")
+  .action((options) => guard(() => runScan(options.config, options))());
 
 withConfig(program.command("validate").description("Check the configuration")).action((options) =>
   guard(async () => runValidate(options.config))()

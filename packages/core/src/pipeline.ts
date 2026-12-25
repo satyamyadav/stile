@@ -141,7 +141,12 @@ function applicableScoring(config: ResolvedConfig): ScoringConfig {
   };
 }
 
-export async function scan(pipeline: Pipeline, now = new Date()): Promise<Report> {
+export interface ScanOptions {
+  /** Scan only these of the matched files, as paths relative to the root */
+  only?: string[];
+}
+
+export async function scan(pipeline: Pipeline, now = new Date(), options: ScanOptions = {}): Promise<Report> {
   const { config, run } = pipeline;
   const findings: Finding[] = [];
   const facts: Fact[] = [];
@@ -162,8 +167,10 @@ export async function scan(pipeline: Pipeline, now = new Date()): Promise<Report
   }
   const extra = [...extraByRule.values()].flatMap((files) => [...files]);
   let matched = 0;
+  const only = options.only && new Set(options.only);
 
   for (const relative of new Set([...included, ...extra])) {
+    if (only && !only.has(relative)) continue;
     const isIncluded = included.includes(relative);
     const entry = pipeline.loaders.find((l) => l.test.test(relative));
     if (!entry) continue;
@@ -222,7 +229,7 @@ export async function scan(pipeline: Pipeline, now = new Date()): Promise<Report
     if (checked) base.checkedFiles++;
   }
 
-  if (!matched && !errors.length) {
+  if (!only && !matched && !errors.length) {
     throw new Error(`No files matched ${config.include.join(", ")} under ${config.root}`);
   }
 

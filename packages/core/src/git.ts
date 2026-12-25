@@ -24,3 +24,29 @@ export function repositoryInfo(root: string) {
     branch: branch === "HEAD" ? undefined : branch,
   };
 }
+
+/**
+ * Files under "root" that differ from where the branch left "ref", including untracked ones,
+ * as paths relative to "root". Deleted files are left out.
+ */
+export function changedFiles(root: string, ref = "HEAD"): string[] {
+  const list = (args: string[]) => {
+    try {
+      const out = execFileSync("git", ["-C", root, ...args], {
+        encoding: "utf-8",
+        stdio: ["ignore", "pipe", "pipe"],
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      return out.split("\0").filter(Boolean);
+    } catch (error) {
+      const { stderr, message } = error as Error & { stderr?: string };
+      throw new Error(`Cannot list changed files against "${ref}": ${stderr?.split("\n")[0] || message}`);
+    }
+  };
+  // A ref that looks like an option must not reach git as one
+  if (ref.startsWith("-")) throw new Error(`Not a git ref: ${ref}`);
+  return [
+    ...list(["diff", "--name-only", "--relative", "--diff-filter=d", "-z", "--merge-base", ref, "--"]),
+    ...list(["ls-files", "--others", "--exclude-standard", "-z"]),
+  ];
+}

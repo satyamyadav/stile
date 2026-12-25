@@ -1,5 +1,5 @@
 /** Runs the CLI on a copy of the sample app, from a folder outside it (TRD 14). */
-import { spawn } from "child_process";
+import { execFileSync, spawn } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
 import { AddressInfo } from "net";
@@ -48,6 +48,62 @@ describe("stile CLI", () => {
     designSystem: { packages: ["@acme/ui"] },
     rules: { "component-usage": {} },
   };
+
+  describe("--changed and --fail-on", () => {
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", project, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args]);
+    const add = (file: string, text: string) => fs.writeFileSync(path.join(project, file), text);
+    const red = `export const A = () => <div style={{ color: "#ff0000" }} />;\n`;
+
+    beforeEach(() => {
+      writeConfig({
+        project: "sample-app",
+        include: ["src/**/*.tsx"],
+        designSystem: { packages: ["@acme/ui"] },
+        rules: { tokens: {} },
+        reporters: ["json"],
+      });
+      fs.mkdirSync(path.join(project, "src"), { recursive: true });
+      add("src/Old.tsx", red);
+      git("init", "-q");
+      git("add", "-A");
+      git("commit", "-qm", "base");
+    });
+
+    it("scans only changed and new files, and saves nothing", async () => {
+      add("src/New Screen.tsx", red);
+
+      const { status, output } = await stile(["scan", "-c", config(), "--changed"]);
+
+      expect(status).toBe(0);
+      expect(output).toContain("src/New Screen.tsx");
+      expect(output).not.toContain("src/Old.tsx");
+      expect(fs.existsSync(path.join(project, "stile-report.json"))).toBe(false);
+    });
+
+    it("compares with a ref, and fails at the given severity", async () => {
+      git("checkout", "-qb", "feature");
+      add("src/New.tsx", red);
+      git("add", "-A");
+      git("commit", "-qm", "change");
+      const args = ["scan", "-c", config(), "--changed", "HEAD~1", "--fail-on"];
+
+      expect((await stile([...args, "warn"])).status).toBe(1);
+      expect((await stile([...args, "error"])).status).toBe(0);
+    });
+
+    it("passes when nothing changed", async () => {
+      const { status, output } = await stile(["scan", "-c", config(), "--changed", "--fail-on", "info"]);
+
+      expect(status).toBe(0);
+      expect(output).toContain("No changed files");
+    });
+
+    it("rejects an unknown ref or severity", async () => {
+      expect((await stile(["scan", "-c", config(), "--changed", "nope"])).status).toBe(1);
+      expect((await stile(["scan", "-c", config(), "--fail-on", "fatal"])).output).toContain("--fail-on must be");
+    });
+  });
 
   it("matches the hand-counted results", async () => {
     const { status, output } = await stile(["scan", "-c", config()]);
