@@ -12,6 +12,7 @@ export const componentUsage: Rule = {
   run({ file, input, designSystem, fact }) {
     // What the design system uses to build itself says nothing about adoption
     if (isInside(file.absolutePath, designSystem)) return;
+    const configured = designSystem.packages.length + (designSystem.paths?.length ?? 0);
     const sourceFile = input.data as ts.SourceFile;
     const imports = readImports(sourceFile);
     const categorize = categorizer(designSystem, file.absolutePath, sourceFile, imports);
@@ -19,11 +20,18 @@ export const componentUsage: Rule = {
       if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
       const tag = resolveTag(node, sourceFile, imports);
       if (!tag) return;
+      const { category, system } = categorize(tag);
       fact({
         kind: "component",
         name: tag.name,
         line: positionOf(sourceFile, node).line,
-        data: { category: categorize(tag), source: tag.import?.source ?? "local" },
+        data: {
+          category,
+          source: tag.import?.source ?? "local",
+          ...(system !== undefined && { system }),
+          // Reporters only see facts, so this is how they know to break adoption down
+          ...(system !== undefined && configured > 1 && { systems: String(configured) }),
+        },
       });
     });
   },

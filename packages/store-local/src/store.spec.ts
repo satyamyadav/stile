@@ -82,6 +82,28 @@ describe("store-local", () => {
     expect(html).toContain("&lt;img src=x onerror=&quot;a(&#39;&amp;&#39;)&quot;&gt;");
   });
 
+  it("breaks adoption down by design system when there are several", async () => {
+    const use = (category: string, count: number, data: Record<string, string> = {}) =>
+      ({ rule: "component-usage", file: "f", kind: "component", name: "B", count, data: { category, ...data } });
+    const one = report("1", "2026-12-01T10:00:00.000Z", 5);
+    one.facts = [use("ds", 1, { system: "@acme/ui" }), use("custom", 1)];
+    await store.save(one);
+    expect(await renderHtmlReport(store)).not.toContain("<h2>Design systems</h2>");
+
+    const two = report("2", "2026-12-02T10:00:00.000Z", 5);
+    two.facts = [
+      use("ds", 1, { system: "@acme/ui", systems: "2" }),
+      use("ds", 2, { system: "./components/ui", systems: "2" }),
+      use("custom", 1),
+      use("ignored", 9),
+    ];
+    await store.save(two);
+    const html = await renderHtmlReport(store);
+    expect(html).toContain("<td>web</td><td>./components/ui</td><td>50.0%</td><td>2</td>");
+    expect(html).toContain("<td>web</td><td>@acme/ui</td><td>25.0%</td><td>1</td>");
+    expect(html).not.toContain("systems: 2");
+  });
+
   it("renders an empty store", async () => {
     const html = await renderHtmlReport(store, { days: 30 });
     expect(html).toContain("No scans yet.");

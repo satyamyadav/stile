@@ -194,6 +194,7 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
     designSystem: {
       packages,
       paths,
+      root,
       aliases: [...readAliases(folders), ...readPackageAliases(root, folders)],
       ignore: config.designSystem?.ignore ?? [],
       tokens: config.tokens ? readTokens(path.resolve(root, config.tokens)) : [],

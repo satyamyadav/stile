@@ -51,6 +51,8 @@ export interface DesignSystem {
   packages: string[];
   /** Absolute files or folders, for a design system inside the repository */
   paths?: string[];
+  /** The folder of the configuration file; names "paths" entries in facts */
+  root?: string;
   /** Import prefixes from tsconfig "paths", mapped to absolute folders */
   aliases?: Array<{ prefix: string; target: string }>;
   /** Packages that are not UI, left out of adoption */

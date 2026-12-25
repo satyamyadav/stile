@@ -2,10 +2,12 @@
 import * as fs from "fs";
 import * as path from "path";
 import chalk from "chalk";
-import { DEFAULT_EXCLUDES, workspacePackages } from "@stile/core";
+import { DEFAULT_EXCLUDES, readTokens, workspacePackages } from "@stile/core";
 import { defaultLoaders } from "@stile/loaders";
 import preset from "@stile/preset-react";
 import { DEFAULT_PENALTIES, DEFAULT_WEIGHTS } from "@stile/types";
+import { detectDesignSystem } from "./detect-design-system";
+import { importTokens } from "./import-tokens";
 
 const SOURCES = "{ts,tsx,js,jsx,css,scss,sass,less}";
 /** Folders that rarely hold the app's own source */
@@ -56,7 +58,29 @@ function httpReporter(server: string | boolean | undefined): string {
   return `["http", { url: ${JSON.stringify(url)}, token: process.env.STILE_TOKEN, optional: true }],`;
 }
 
-export function runInit(dir: string, designSystem: string[], server?: string | boolean): void {
+/** Uses the project's token file, or writes one from what the project declares */
+function tokenFile(root: string): { file?: string; message?: string } {
+  const file = path.join(root, "tokens.json");
+  if (fs.existsSync(file)) {
+    try {
+      readTokens(file);
+    } catch (error) {
+      return { message: `Left tokens.json out of the config: ${(error as Error).message}` };
+    }
+    return { file: "./tokens.json", message: "Using the tokens.json already there." };
+  }
+  try {
+    const found = importTokens(root);
+    if (!found) return {};
+    fs.writeFileSync(file, JSON.stringify(found.tokens, null, 2) + "\n", { flag: "wx" });
+    return { file: "./tokens.json", message: `Created tokens.json from ${found.sources.join(", ")}. Check it over.` };
+  } catch (error) {
+    // The config is still worth writing
+    return { message: `Could not create tokens.json: ${(error as Error).message}` };
+  }
+}
+
+export function runInit(dir: string, designSystem: string[], server?: string | boolean, tokens = true): void {
   const http = httpReporter(server);
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${path.resolve(dir)}`);
   const target = path.join(dir, "stile.config.js");
@@ -78,7 +102,9 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
   const exclude = [...DEFAULT_EXCLUDES, ...(react ? preset.exclude ?? [] : [])];
   const ignore = react ? preset.designSystem?.ignore ?? [] : [];
   const track = (preset.rules?.["dependency"] as { track: string[] }).track;
-  const packages = designSystem.length ? designSystem : ["@your-org/design-system"];
+  const detected = designSystem.length ? undefined : detectDesignSystem(root);
+  const packages = designSystem.length ? designSystem : detected?.entries ?? ["@your-org/design-system"];
+  const token = tokens ? tokenFile(root) : {};
   const loaders = defaultLoaders.map(({ test, use }) => `    { test: ${test}, use: ${JSON.stringify(use)} },`);
   // An ES module project cannot load a CommonJS config
   const header = manifest.type === "module" ? "export default" : "module.exports =";
@@ -104,7 +130,7 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
   },
 
   // Design token file; without one there is no token score
-  // tokens: "./tokens.json",
+  ${token.file ? `tokens: ${JSON.stringify(token.file)},` : `// tokens: "./tokens.json",`}
 
   // Which loader reads which file; the first match wins
   loaders: [
@@ -144,5 +170,7 @@ ${loaders.join("\n")}
 `
   );
   console.log(chalk.green(`Created ${target}`));
-  if (!designSystem.length) console.log(chalk.yellow(`Set "designSystem.packages" to your design system.`));
+  if (detected) console.log(`${detected.reason} Check "designSystem.packages".`);
+  else if (!designSystem.length) console.log(chalk.yellow(`Set "designSystem.packages" to your design system.`));
+  if (token.message) console.log(token.message);
 }

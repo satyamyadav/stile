@@ -8,6 +8,12 @@ token values / (token values + hardcoded values)
 
 It shows `n/a` until the config names a token file.
 
+## Let `init` create it
+
+`stile init` builds `tokens.json` from the CSS variables in `:root`, Tailwind 4 `@theme` blocks and `tailwind.config.*`. It reads these files and never runs your code. It leaves out what it cannot read without running it, such as values imported from another module, so check the result. An existing `tokens.json` is used as it is, and `--no-tokens` skips this step.
+
+If you already have a `stile.config.js`, or your tokens live elsewhere, write the file yourself.
+
 ## 1. Write the token file
 
 Put `tokens.json` next to `stile.config.js`. It has up to four groups, `color`, `spacing`, `fontSize` and `radius`, nested as you like. Each token has a `$value` (the [W3C design token](https://www.designtokens.org/) form). Any other top-level group is an error.

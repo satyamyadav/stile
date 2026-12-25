@@ -232,6 +232,59 @@ describe("component-usage with a design system in the repository", () => {
     expect(facts.map((f) => f.data?.["category"])).toEqual(["custom", "custom", "custom", "ds", "custom", "other"]);
   });
 
+  it("records which design system entry each use comes from", async () => {
+    write("two/kit/button.tsx", `export const Kit = () => null;`);
+    write("two/barrel/index.ts", `
+      export * from "@acme/ui";
+    `);
+    write("two/shared/index.ts", `
+      import styled from "styled-components";
+      import { Kit } from "../kit/button";
+      import { Chart } from "@acme/charts";
+      export * from "../kit/button";
+      export * from "../barrel";
+      export { Chart as Graph };
+      export const Wide = styled(Chart)\`margin: 0;\`;
+      export const Alias = Kit;
+    `);
+    const designSystem = {
+      packages: ["@acme/ui", "@acme/charts", "@acme/ui/forms"],
+      paths: [path.join(root, "two/kit")],
+      root,
+    };
+    const { facts } = await runRule(
+      componentUsage,
+      `
+        import { Button } from "@acme/ui";
+        import Input from "@acme/ui/forms/Input";
+        import { Kit, Graph, Wide, Alias, Unknown } from "./shared";
+        import * as All from "./shared";
+        import { Local } from "./local";
+        const x = <><Button /><Input /><Kit /><Graph /><Wide /><Alias /><All.Kit /><Unknown /><Local /></>;
+      `,
+      { designSystem, root, path: "two/App.tsx" }
+    );
+    expect(facts.map((f) => [f.name, f.data?.["system"]])).toEqual([
+      ["Button", "@acme/ui"],
+      ["Input", "@acme/ui/forms"],
+      ["Kit", "./two/kit"],
+      ["Graph", "@acme/charts"],
+      ["Wide", "@acme/charts"],
+      ["Alias", "./two/kit"],
+      ["Kit", "./two/kit"],
+      ["Unknown", "@acme/ui"],
+      ["Local", undefined],
+    ]);
+    expect(facts[0].data?.["systems"]).toBe("4");
+  });
+
+  it("does not mark facts for a single design system", async () => {
+    const { facts } = await runRule(componentUsage, `import { B } from "@acme/ui"; const x = <B />;`, {
+      designSystem: { packages: ["@acme/ui"] },
+    });
+    expect(facts[0].data).toEqual({ category: "ds", source: "@acme/ui", system: "@acme/ui" });
+  });
+
   it("records nothing for the design system's own files", async () => {
     expect(await categories(`const A = () => null; const x = <A />;`, "src/ui/button.tsx")).toEqual([]);
   });

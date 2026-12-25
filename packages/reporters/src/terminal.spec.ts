@@ -66,6 +66,29 @@ describe("terminal reporter", () => {
     expect(output).not.toContain("\u001b[2J");
   });
 
+  it("shows each design system's share of component uses when there are several", async () => {
+    const use = (category: string, count: number, data: Record<string, string> = {}) => ({
+      rule: "component-usage",
+      file: "a.tsx",
+      kind: "component",
+      name: "B",
+      count,
+      data: { category, ...data },
+    });
+    const one = use("ds", 1, { system: "@acme/ui" });
+
+    await terminal({}, run).send(testReport({ facts: [one, use("custom", 1)] }));
+    expect(output).not.toContain("Design systems");
+
+    const facts = [one, use("ds", 2, { system: "./components/ui" }), use("custom", 1), use("ignored", 9)];
+    await terminal({}, run).send(testReport({ facts }));
+    expect(output).toContain("  ./components/ui: 50.0% (2 uses)\n  @acme/ui: 25.0% (1 use)\n");
+
+    output = "";
+    await terminal({}, run).send(testReport({ facts: [use("ds", 1, { system: "a", systems: "2" })] }));
+    expect(output).toContain("  a: 100.0% (1 use)");
+  });
+
   it("rejects a bad maxFindings", () => {
     expect(() => terminal({ maxFindings: -1 }, run)).toThrow("maxFindings");
   });

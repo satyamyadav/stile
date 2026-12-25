@@ -103,9 +103,37 @@ function trendSection(points: TrendPoint[]): string {
 
 const details = (data: FactTotal["data"]): string =>
   Object.entries(data ?? {})
-    .filter(([key]) => key !== "category")
+    .filter(([key]) => key !== "category" && key !== "systems")
     .map(([key, value]) => `${key}: ${value}`)
     .join(", ");
+
+/** Each design system's part of a project's component uses, for projects with several */
+function designSystemSection(facts: FactTotal[]): string {
+  const projects = new Map<string, { total: number; several: boolean; uses: Map<string, number> }>();
+  for (const { project, data, count } of facts) {
+    if (data?.["category"] === "ignored") continue;
+    let entry = projects.get(project);
+    if (!entry) projects.set(project, (entry = { total: 0, several: false, uses: new Map() }));
+    entry.total += count;
+    const system = data?.["category"] === "ds" ? data["system"] : undefined;
+    if (system === undefined) continue;
+    entry.uses.set(system, (entry.uses.get(system) ?? 0) + count);
+    entry.several ||= data?.["systems"] !== undefined;
+  }
+  const rows = [...projects]
+    .filter(([, { several, uses }]) => several || uses.size > 1)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([project, { total, uses }]) =>
+      [...uses]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([system, count]) => [project, system, percent(count / total), count])
+    );
+  if (rows.length === 0) return "";
+  return `<h2>Design systems</h2>
+<p class="muted">Share of all component uses; the shares add up to adoption.</p>
+${table(["Project", "Design system", "Share", "Uses"], rows, "")}
+`;
+}
 
 export async function renderHtmlReport(
   store: Store,
@@ -181,7 +209,7 @@ ${table(
   "No findings."
 )}
 ${shown(topFindings.length, findings.total)}
-<h2>Component usage</h2>
+${designSystemSection(components.facts)}<h2>Component usage</h2>
 ${table(
   ["Project", "Component", "Category", "Details", "Uses"],
   components.facts

@@ -15,6 +15,7 @@
     "@stile/store-local": "file:../store-local",
     "commander": "^11.1.0",
     "chalk": "^4.1.2",
+    "typescript": "~5.9.2",
     "tsconfig-paths": "^4.2.0"
   },
   "bin": {

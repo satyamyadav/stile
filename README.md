@@ -30,7 +30,7 @@ The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) 
 
 ```sh
 npm install -D @stile/cli
-npx stile init -d @your-org/design-system   # creates stile.config.js
+npx stile init                              # creates stile.config.js and tokens.json
 npx stile scan                              # runs the rules and the reporters
 npx stile report -o stile-report.html       # HTML report from the local store
 ```
@@ -41,7 +41,7 @@ npx stile report -o stile-report.html       # HTML report from the local store
 
 | Command | Purpose |
 | --- | --- |
-| `stile init [-p <dir>] [-d <package...>] [--server [url]]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has. Fails if the file exists. |
+| `stile init [-p <dir>] [-d <package...>] [--server [url]] [--no-tokens]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has and the design system from a UI folder or known UI library, and creates `tokens.json` from CSS variables and Tailwind. Fails if the config exists. |
 | `stile server up\|status\|token\|down` | Run ClickHouse, the ingester and Grafana with Docker: see [docs/server.md](docs/server.md). |
 | `stile validate [-c <file>]` | Check the configuration. |
 | `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |

@@ -1,11 +1,22 @@
 /** Where a component comes from, following local barrels and styled() wrappers */
 import * as fs from "fs";
+import * as path from "path";
 import * as ts from "typescript";
 import { DesignSystem } from "@stile/types";
 import { fromPackage, Import, readImports, Tag, walk } from "./ast";
 import { isInside, isLocalImport, resolveImport } from "./resolve";
 
 export type Category = "ds" | "custom" | "other" | "ignored";
+
+export interface Origin {
+  category: Category;
+  /** For "ds", the designSystem.packages entry: the package name, or the path from the root */
+  system?: string;
+}
+
+const CUSTOM: Origin = { category: "custom" };
+const OTHER: Origin = { category: "other" };
+const IGNORED: Origin = { category: "ignored" };
 
 /** React exports that are used as tags but draw nothing */
 const REACT_STRUCTURAL = ["Fragment", "StrictMode", "Suspense", "Profiler"];
@@ -107,7 +118,7 @@ export function categorizer(
   file: string,
   sourceFile: ts.SourceFile,
   imports: Map<string, Import>
-): (tag: Tag) => Category {
+): (tag: Tag) => Origin {
   const cache = caches.get(designSystem) ?? new Map<string, Module | null>();
   caches.set(designSystem, cache);
 
@@ -127,43 +138,60 @@ export function categorizer(
 
   const isListed = (source: string, names: string[]) => names.some((name) => fromPackage(source, name));
 
+  /** The most specific listed package a specifier comes from */
+  const listedPackage = (source: string) =>
+    designSystem.packages.filter((name) => fromPackage(source, name)).sort((a, b) => b.length - a.length)[0];
+
+  const fromSystem = (system: string): Origin => ({ category: "ds", system });
+
+  /** A file in a design system path, named after the most specific path that holds it */
+  function fromPath(target: string): Origin {
+    const [root] = (designSystem.paths ?? [])
+      .filter((entry) => target === entry || target.startsWith(entry + path.sep))
+      .sort((a, b) => b.length - a.length);
+    if (designSystem.root === undefined) return fromSystem(root);
+    const relative = path.relative(designSystem.root, root).split(path.sep).join("/");
+    return fromSystem(!relative ? "." : relative.startsWith("../") ? relative : `./${relative}`);
+  }
+
   /** A name imported from "source"; "members" are what follows it in the tag */
-  function imported(from: string, found: Import, members: string[], depth: number): Category {
+  function imported(from: string, found: Import, members: string[], depth: number): Origin {
     const { source } = found;
-    if (isListed(source, designSystem.ignore)) return "ignored";
-    if (isListed(source, designSystem.packages)) return "ds";
+    if (isListed(source, designSystem.ignore)) return IGNORED;
+    const listed = listedPackage(source);
+    if (listed !== undefined) return fromSystem(listed);
     const namespace = found.imported === "*";
     const name = namespace ? members[0] : found.imported;
     // React.Fragment through the default import names the member, not "default"
-    if (source === "react" && REACT_STRUCTURAL.includes(found.imported === "default" ? members[0] : name)) return "ignored";
+    if (source === "react" && REACT_STRUCTURAL.includes(found.imported === "default" ? members[0] : name)) return IGNORED;
     const target = resolveImport(from, source, designSystem);
     if (target === undefined) {
-      return /^(\.|\/|@\/|~\/)/.test(source) || isLocalImport(source, designSystem) ? "custom" : "other";
+      return /^(\.|\/|@\/|~\/)/.test(source) || isLocalImport(source, designSystem) ? CUSTOM : OTHER;
     }
-    if (isInside(target, designSystem)) return "ds";
+    if (isInside(target, designSystem)) return fromPath(target);
     const module = depth < MAX_DEPTH && name !== undefined ? load(target) : null;
-    return (module && exported(module, name, namespace ? members.slice(1) : members, depth + 1)) || "custom";
+    return (module && exported(module, name, namespace ? members.slice(1) : members, depth + 1)) || CUSTOM;
   }
 
   /** A name declared or imported in a module */
-  function local(module: Module, name: string, members: string[], depth: number): Category {
+  function local(module: Module, name: string, members: string[], depth: number): Origin {
     const found = module.imports.get(name);
     if (found) return imported(module.file, found, members, depth);
     const variable = variablesOf(module).get(name);
-    if (!variable || depth >= MAX_DEPTH) return "custom";
+    if (!variable || depth >= MAX_DEPTH) return CUSTOM;
     const { value, property } = variable;
     if (property === undefined) {
-      if (isCreateContext(value)) return "ignored";
+      if (isCreateContext(value)) return IGNORED;
       const target = styledTarget(value);
-      if (target) return expression(module, target, [], depth + 1) ?? "custom";
+      if (target) return expression(module, target, [], depth + 1) ?? CUSTOM;
     }
     // Another name for a component, such as Form.Item or { Title } of Typography
     const taken = property === undefined ? members : [property, ...members];
-    return expression(module, value, taken, depth + 1) ?? "custom";
+    return expression(module, value, taken, depth + 1) ?? CUSTOM;
   }
 
   /** A name or property chain; undefined for other expressions */
-  function expression(module: Module, node: ts.Expression, members: string[], depth: number): Category | undefined {
+  function expression(module: Module, node: ts.Expression, members: string[], depth: number): Origin | undefined {
     const names = namesOf(node);
     if (!names) return undefined;
     const [base, ...rest] = names;
@@ -171,7 +199,7 @@ export function categorizer(
   }
 
   /** What a module exports under a name; undefined if it does not */
-  function exported(module: Module, name: string, members: string[], depth: number): Category | undefined {
+  function exported(module: Module, name: string, members: string[], depth: number): Origin | undefined {
     const stars: string[] = [];
     for (const statement of module.sourceFile.statements) {
       if (ts.isExportDeclaration(statement)) {
@@ -197,14 +225,14 @@ export function categorizer(
         const alias = expression(module, value, members, depth);
         if (alias) return alias;
         const target = styledTarget(value);
-        return (target && expression(module, target, [], depth)) ?? "custom";
+        return (target && expression(module, target, [], depth)) ?? CUSTOM;
       } else if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
         if (ts.isVariableStatement(statement)) {
           const declared = statement.declarationList.declarations.some((d) => declares(d.name, name));
           if (declared) return local(module, name, members, depth);
         } else if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
           if (hasModifier(statement, ts.SyntaxKind.DefaultKeyword) ? name === "default" : statement.name?.text === name) {
-            return "custom";
+            return CUSTOM;
           }
         }
       }
@@ -215,17 +243,19 @@ export function categorizer(
       const target = resolveImport(module.file, source, designSystem);
       if (target === undefined) continue;
       const next = load(target);
-      const category = next && exported(next, name, members, depth + 1);
-      if (category) return isInside(target, designSystem) ? "ds" : category;
+      const origin = next && exported(next, name, members, depth + 1);
+      if (origin) return isInside(target, designSystem) ? fromPath(target) : origin;
     }
     // "export * from" a design system package cannot be looked into
-    return stars.some((source) => isListed(source, designSystem.packages)) ? "ds" : undefined;
+    // With several such packages in one barrel, the first is assumed
+    const listed = stars.map(listedPackage).find((entry) => entry !== undefined);
+    return listed === undefined ? undefined : fromSystem(listed);
   }
 
   const current: Module = { file, sourceFile, imports };
   return (tag) => {
     // Context providers, consumers and contexts used as tags draw nothing
-    if (/\.(Provider|Consumer)$/.test(tag.name) || /Context$/.test(tag.name)) return "ignored";
+    if (/\.(Provider|Consumer)$/.test(tag.name) || /Context$/.test(tag.name)) return IGNORED;
     const [base, ...members] = tag.written.split(".");
     return tag.import ? imported(file, tag.import, members, 0) : local(current, base, members, 0);
   };

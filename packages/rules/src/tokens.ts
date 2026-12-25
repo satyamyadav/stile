@@ -424,7 +424,7 @@ function analyzeSource(context: RuleContext): void {
   const onDesignSystem = (attribute: ts.JsxAttribute) => {
     const element = attribute.parent.parent;
     const tag = resolveTag(element, sourceFile, imports);
-    return tag?.import !== undefined && categorize(tag) === "ds";
+    return tag?.import !== undefined && categorize(tag).category === "ds";
   };
 
   /** A bare color word on a component's "color" prop names a variant */

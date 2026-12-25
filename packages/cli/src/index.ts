@@ -41,7 +41,8 @@ program
   .option("-p, --path <dir>", "Project folder", ".")
   .option("-d, --design-system <package...>", "Design system package names", [])
   .option("-s, --server [url]", "Also send scans to an ingester (default http://127.0.0.1:3001)")
-  .action((options) => guard(async () => runInit(options.path, options.designSystem, options.server))());
+  .option("--no-tokens", "Don't create or use tokens.json")
+  .action((options) => guard(async () => runInit(options.path, options.designSystem, options.server, options.tokens))());
 
 const server = program.command("server").description("Run ClickHouse, the ingester and Grafana with Docker");
 const inDir = (command: Command) =>

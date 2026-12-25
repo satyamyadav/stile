@@ -133,6 +133,30 @@ describe("stile CLI", () => {
     expect(scan.status).toBe(0);
   });
 
+  it("init finds the design system and tokens, so the first scan has both scores", async () => {
+    const app = path.join(elsewhere, "tailwind-app");
+    const add = (file: string, text: string) => {
+      fs.mkdirSync(path.dirname(path.join(app, file)), { recursive: true });
+      fs.writeFileSync(path.join(app, file), text);
+    };
+    add("package.json", `{ "name": "tw", "dependencies": { "react": "19" } }`);
+    add("styles/globals.css", ":root { --primary: 222 47% 11%; }\n");
+    add("tailwind.config.js", `module.exports = { theme: { extend: { colors: { primary: "hsl(var(--primary))" } } } };\n`);
+    add("components/ui/button.tsx", "export const Button = () => <button />;\n");
+    add("components/ui/card.tsx", "export const Card = () => <div />;\n");
+    add("app/page.tsx", `import { Button } from "../components/ui/button";\nexport default () => <Button className="bg-primary" />;\n`);
+
+    const init = await stile(["init", "-p", app]);
+    expect(init.output).toContain("components/ui");
+    expect(init.output).toContain("Created tokens.json");
+
+    const scan = await stile(["scan", "-c", path.join(app, "stile.config.js")]);
+    expect(scan.status).toBe(0);
+    const report = JSON.parse(fs.readFileSync(path.join(app, "stile-report.json"), "utf-8"));
+    expect(report.scores.adoption).toBe(1);
+    expect(report.scores.tokens).toBe(1);
+  });
+
   it("matches the hand-counted results", async () => {
     const { status, output } = await stile(["scan", "-c", config()]);
 
