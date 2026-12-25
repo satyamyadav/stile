@@ -13,7 +13,8 @@ describe("servicenow reporter", () => {
   let answer: (record: object) => [number, string];
 
   const created = (record: object): [number, string] => [201, JSON.stringify({ result: { sys_id: "1", ...record } })];
-  const send = () => servicenow(options, run).send(testReport());
+  const scores = { overall: 0.4, adoption: 0.1, tokens: 0.2, compliance: 0.3 };
+  const send = () => servicenow(options, run).send(testReport({ scores }));
 
   beforeEach(async () => {
     received = [];
@@ -44,12 +45,15 @@ describe("servicenow reporter", () => {
     expect(received[0].auth).toBe(`Basic ${Buffer.from("bot:s3cret").toString("base64")}`);
     const { scan, counts } = testReport();
     expect(received[0].record).toMatchObject({ u_scan_id: scan.scanId, u_project: scan.project, u_warnings: counts.warnings });
+    expect(received[0].record).toMatchObject({
+      u_overall: scores.overall, u_adoption: scores.adoption, u_tokens: scores.tokens, u_compliance: scores.compliance,
+    });
     expect(received[0].record["u_scanned_at"]).toMatch(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
   });
 
   it("fails when the table drops a column, or the reply is not a record", async () => {
     answer = () => [201, JSON.stringify({ result: { sys_id: "1", u_project: "demo" } })];
-    await expect(send()).rejects.toThrow("has no column u_scan_id");
+    await expect(send()).rejects.toThrow(/has no column u_scan_id.*saved without/);
     answer = () => [200, "<html>Instance is hibernating</html>"];
     await expect(send()).rejects.toThrow("is the instance awake");
   });

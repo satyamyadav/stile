@@ -86,7 +86,7 @@ export const servicenow: ReporterFactory = (options?: ServiceNowOptions) => {
           if (!reply?.result?.["sys_id"]) return "the reply is not a new record; is the instance awake?";
           // ServiceNow drops values for columns a table does not have
           const missing = Object.keys(sent).filter((column) => !(column in (reply.result as object)));
-          return missing.length ? `table ${table} has no column ${missing.join(", ")}; add it and scan again` : undefined;
+          return missing.length ? `table ${table} has no column ${missing.join(", ")}; the record was saved without it, so add the column and scan again` : undefined;
         },
       });
     },
