@@ -29,7 +29,8 @@ export interface Pipeline {
   loaders: Array<{ test: RegExp; loader: Loader }>;
   rules: ActiveRule[];
   plugins: Plugin[];
-  reporters: Array<{ reporter: Reporter; optional: boolean }>;
+  /** "branches" limits a reporter to scans of those git branches */
+  reporters: Array<{ reporter: Reporter; optional: boolean; branches?: string[] }>;
 }
 
 /** Orders rules so that each runs after the rules it names */
@@ -96,7 +97,11 @@ export function createPipeline(config: ResolvedConfig, builtins: Builtins): Pipe
     if (typeof factory !== "function") throw new Error(`reporter "${name}" must export a function`);
     const reporter = factory(options, run);
     assertContract("reporter", name, reporter, "send");
-    return { reporter, optional: options?.optional === true };
+    const branches: unknown = options?.branches;
+    if (branches !== undefined && !(Array.isArray(branches) && branches.every((b) => typeof b === "string"))) {
+      throw new Error(`reporter "${name}": "branches" must be a list of branch names`);
+    }
+    return { reporter, optional: options?.optional === true, branches: branches as string[] | undefined };
   });
 
   return { config, run, loaders, rules: orderRules(rules), plugins, reporters };
@@ -273,13 +278,21 @@ export interface Delivery {
   reporter: string;
   optional: boolean;
   message: string;
+  /** Left out on purpose, not a failure */
+  skipped?: boolean;
 }
 
 /** Sends to local reporters first. One failure doesn't stop the others. */
 export async function deliver(pipeline: Pipeline, report: Report): Promise<Delivery[]> {
   const ordered = [...pipeline.reporters].sort((a, b) => Number(!!a.reporter.remote) - Number(!!b.reporter.remote));
   const failures: Delivery[] = [];
-  for (const { reporter, optional } of ordered) {
+  for (const { reporter, optional, branches } of ordered) {
+    const { branch } = report.scan;
+    if (branches && !(branch !== undefined && branches.includes(branch))) {
+      const message = `branch ${branch ?? "unknown"} is not one of ${branches.join(", ")}`;
+      failures.push({ reporter: reporter.name, optional, message, skipped: true });
+      continue;
+    }
     try {
       await reporter.send(report);
     } catch (error) {

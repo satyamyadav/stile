@@ -41,7 +41,11 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
     return 0;
   }
   if (only) console.log("Changed files only: scores cover these files, and nothing was saved or sent.");
-  const failures = await deliver(pipeline, report);
+  const delivered = await deliver(pipeline, report);
+  for (const { reporter, message } of delivered.filter((d) => d.skipped)) {
+    console.log(`Reporter "${reporter}" not run: ${message}`);
+  }
+  const failures = delivered.filter((d) => !d.skipped);
 
   for (const { reporter, optional, message } of failures) {
     const note = optional ? " (optional)" : "";

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Query, Store } from "@stile/types";
 
 export { projectScoring } from "./scoring";
+export { serveStdio } from "./serve";
 
 const project = z.string().optional().describe("Only this project; all projects if left out");
 const limit = z.number().int().min(1).max(1000).optional().describe("Most rows to return (default 100)");

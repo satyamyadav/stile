@@ -61,6 +61,11 @@ inDir(server.command("token").description("Print the token that projects send wi
   guard(async () => serverToken(options))()
 );
 
+program
+  .command("mcp")
+  .description("Run the MCP server over stdio, for AI tools (same as stile-mcp)")
+  .action(() => guard(async () => (await import("@stile/mcp")).serveStdio())());
+
 const dashboard = program
   .command("dashboard")
   .description("Run local dashboards and an MCP server, without Docker (macOS and Linux)")
