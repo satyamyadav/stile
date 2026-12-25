@@ -79,8 +79,19 @@ export function isLocalImport(specifier: string, designSystem: DesignSystem): bo
   });
 }
 
+const resolved = new WeakMap<DesignSystem, Map<string, string | undefined>>();
+
 /** The local file an import names; "ds" if it points into a design system path */
 export function resolveImport(from: string, specifier: string, designSystem: DesignSystem): string | undefined {
+  let known = resolved.get(designSystem);
+  if (!known) resolved.set(designSystem, (known = new Map()));
+  // The same for every file of a folder, and asked once per component tag
+  const key = `${path.dirname(from)}\n${specifier}`;
+  if (!known.has(key)) known.set(key, find(from, specifier, designSystem));
+  return known.get(key);
+}
+
+function find(from: string, specifier: string, designSystem: DesignSystem): string | undefined {
   for (const base of bases(from, specifier, designSystem)) {
     const file = toFile(base);
     if (file) return file;

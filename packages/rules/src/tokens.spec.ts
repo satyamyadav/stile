@@ -17,6 +17,13 @@ const used = async (code: string) =>
   (await run(code)).facts.filter((f) => f.data?.["status"] === "token").map((f) => f.value);
 
 describe("tokens: flagged", () => {
+  it("follows names to the value they hold, once per declaration", async () => {
+    const code = `const BRAND = "#123456"; const box = { color: "#00ff00" };
+      const a = <div style={box} />; const b = <div style={{ color: BRAND }} />; const c = <div style={{ color: BRAND }} />;
+      const D = ({ color = "#654321" }) => <div style={{ color }} />;`;
+    expect((await hardcoded(code)).sort()).toEqual(["#00ff00", "#123456", "#654321"]);
+  });
+
   it("reads a very long concatenation in a style and in a class name", async () => {
     const long = Array(20000).fill('"x "').join(" + ");
     const { findings } = await run(`const a = <div style={{ color: ${long} + "#000" }} className={${long}} />;`);

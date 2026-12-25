@@ -537,8 +537,20 @@ function analyzeSource(context: RuleContext): void {
     } else if (ts.isCallExpression(node)) {
       if (themeCall(node)) return;
       for (const argument of node.arguments) value(argument, category, true);
-    } else {
+    } else if (resolve(node)) {
       reference(node);
+    } else {
+      follow(node, (source) => value(source, category, inCall));
+    }
+  };
+
+  /** Reads what a name holds, each declaration once however often it is used */
+  const followed = new Set<ts.Node>();
+  const follow = (node: ts.Expression, read: (source: ts.Expression) => void) => {
+    for (const source of sources(node)) {
+      if (source === node || followed.has(source)) continue;
+      followed.add(source);
+      read(source);
     }
   };
 
@@ -551,7 +563,10 @@ function analyzeSource(context: RuleContext): void {
       for (const property of node.properties) {
         if (ts.isSpreadAssignment(property)) styles(property.expression, inherited);
         else if (ts.isMethodDeclaration(property)) returned(property).forEach((r) => styles(r, inherited));
-        else if (ts.isPropertyAssignment(property)) {
+        else if (ts.isShorthandPropertyAssignment(property)) {
+          const category = categoryOf(property.name.text) ?? (scaleNumbers ? systemCategory(property.name.text) : undefined) ?? inherited;
+          if (category) value(property.name, category);
+        } else if (ts.isPropertyAssignment(property)) {
           const key = ts.isIdentifier(property.name) || ts.isStringLiteral(property.name) ? property.name.text : "";
           const category = categoryOf(key) ?? (scaleNumbers ? systemCategory(key) : undefined) ?? inherited;
           const written = unwrap(property.initializer);
@@ -583,6 +598,9 @@ function analyzeSource(context: RuleContext): void {
     } else if (themePath(node)?.includes("typography")) {
       // ...theme.typography.h6
       reference(node);
+    } else if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+      // style={box}
+      follow(node, (source) => styles(source, inherited));
     }
   };
 

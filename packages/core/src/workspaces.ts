@@ -44,7 +44,7 @@ function pnpmEntries(root: string): string[] {
 }
 
 /** The workspace globs of a folder: "workspaces" of package.json and pnpm-workspace.yaml */
-function entries(root: string): string[] {
+export function workspaceEntries(root: string): string[] {
   const workspaces = readManifest(root)?.["workspaces"];
   const list = Array.isArray(workspaces) ? workspaces : workspaces?.packages;
   return [...(Array.isArray(list) ? list : []), ...pnpmEntries(root)].filter((entry) => typeof entry === "string");
@@ -53,7 +53,7 @@ function entries(root: string): string[] {
 /** The folder itself, or the one above it in the same repository, that declares workspaces */
 export function workspaceRoot(folder: string): string {
   for (let dir = folder; ; dir = path.dirname(dir)) {
-    if (entries(dir).length) return dir;
+    if (workspaceEntries(dir).length) return dir;
     if (fs.existsSync(path.join(dir, ".git")) || path.dirname(dir) === dir) return folder;
   }
 }
@@ -62,7 +62,7 @@ export function workspaceRoot(folder: string): string {
 export function workspacePackages(root: string): WorkspacePackage[] {
   const include: string[] = [];
   const ignore = ["**/node_modules/**"];
-  for (const entry of entries(root)) {
+  for (const entry of workspaceEntries(root)) {
     const negated = entry.startsWith("!");
     const folder = entry.slice(negated ? 1 : 0).replace(/^\.\//, "").replace(/\/+$/, "");
     if (!folder || folder.startsWith("/") || folder.split("/").includes("..")) continue;

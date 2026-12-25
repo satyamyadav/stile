@@ -51,6 +51,34 @@ export function* readReports(file: string, skip: ReadonlySet<string> = new Set()
   }
 }
 
+/**
+ * Keeps a "summaries" table with only what charts read, so that they do not parse
+ * every full report again. Adds the reports that are not in it yet.
+ */
+export function summarize(file: string): void {
+  const db = openDatabase(file);
+  try {
+    db.exec(`
+      PRAGMA busy_timeout = 5000;
+      CREATE TABLE IF NOT EXISTS summaries (
+        scan_id TEXT PRIMARY KEY, project TEXT NOT NULL, timestamp TEXT NOT NULL, report TEXT NOT NULL
+      );
+    `);
+    const one = db.prepare("SELECT report FROM reports WHERE scan_id = ?");
+    const add = db.prepare("INSERT OR IGNORE INTO summaries (scan_id, project, timestamp, report) VALUES (?, ?, ?, ?)");
+    const missing = db.prepare("SELECT scan_id FROM reports WHERE scan_id NOT IN (SELECT scan_id FROM summaries)").all();
+    for (const row of missing) {
+      const id = String(row["scan_id"]);
+      const report = JSON.parse(String(one.all(id)[0]?.["report"])) as Report;
+      const rules: Record<string, number> = {};
+      for (const { rule } of report.findings) rules[rule] = (rules[rule] ?? 0) + 1;
+      add.run(id, report.scan.project, report.scan.timestamp, JSON.stringify({ ...trendReport(report), rules }));
+    }
+  } finally {
+    db.close();
+  }
+}
+
 /** "scoring" sets the formulas and weights used for totals across projects */
 export function createLocalStore(file: string, options: { scoring?: ScoringConfig } = {}): Store {
   mkdirSync(dirname(file), { recursive: true });

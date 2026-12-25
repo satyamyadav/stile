@@ -30,7 +30,7 @@ FROM stile_scans WHERE project IN getvariable('Project') ORDER BY day, project;
 
 SELECT 'Findings by rule (latest scan of each project so far)'::LABEL;
 WITH current AS (SELECT * FROM stile_current WHERE project IN getvariable('Project')),
-found AS (SELECT project, day, rule, count(*) AS findings FROM stile_findings GROUP BY ALL),
+found AS (SELECT project, day, rule, findings FROM stile_findings),
 rules AS (SELECT DISTINCT rule FROM found WHERE project IN getvariable('Project'))
 SELECT current.day::XAXIS, rules.rule::CATEGORY, sum(COALESCE(found.findings, 0))::LINECHART AS findings
 FROM current

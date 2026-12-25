@@ -6,6 +6,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
+    "@stile/core": "file:../core",
     "@stile/types": "file:../types",
     "typescript": "~5.9.2"
   }

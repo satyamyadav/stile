@@ -60,6 +60,26 @@ describe("stile init", () => {
     );
   });
 
+  it("skips a folder it cannot open, and takes the module type from the folder above", () => {
+    write("package.json", `{ "type": "module" }`);
+    write("web/app/page.tsx", "");
+    write("web/locked/a.ts", "");
+    fs.chmodSync(path.join(root, "web/locked"), 0o000);
+    jest.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      runInit(path.join(root, "web"), ["@acme/ui"]);
+    } finally {
+      fs.chmodSync(path.join(root, "web/locked"), 0o755);
+    }
+    expect(fs.readFileSync(path.join(root, "web/stile.config.js"), "utf-8")).toMatch(/^export default/);
+  });
+
+  it("does not write through a link that points nowhere", () => {
+    fs.symlinkSync(path.join(root, "elsewhere.js"), path.join(root, "stile.config.js"));
+    expect(() => runInit(root, [])).toThrow("already exists");
+    expect(fs.existsSync(path.join(root, "elsewhere.js"))).toBe(false);
+  });
+
   it("writes the default rules without React", () => {
     write("package.json", `{ "name": "plain" }`);
     const text = config();

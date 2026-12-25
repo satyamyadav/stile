@@ -2,7 +2,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import chalk from "chalk";
-import { DEFAULT_EXCLUDES, readTokens, workspacePackages } from "@stile/core";
+import { DEFAULT_EXCLUDES, readManifest, readTokens, workspacePackages } from "@stile/core";
 import { defaultLoaders } from "@stile/loaders";
 import preset from "@stile/preset-react";
 import { DEFAULT_PENALTIES, DEFAULT_WEIGHTS } from "@stile/types";
@@ -22,11 +22,26 @@ const usesReact = (manifest: Record<string, any>) =>
 const posix = (from: string, to: string) => path.relative(from, to).split(path.sep).join("/");
 
 function hasSource(folder: string): boolean {
-  return fs.readdirSync(folder, { withFileTypes: true }).some((entry) =>
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(folder, { withFileTypes: true });
+  } catch {
+    // Such as a folder that belongs to another user
+    return false;
+  }
+  return entries.some((entry) =>
     entry.isDirectory()
       ? !entry.name.startsWith(".") && !NOT_SOURCE.includes(entry.name) && hasSource(path.join(folder, entry.name))
       : /\.(tsx?|jsx?|s?css|sass|less)$/.test(entry.name) && !/\.config\.|\.d\.ts$/.test(entry.name)
   );
+}
+
+/** "type" of the nearest package.json, which decides how Node reads the config */
+function moduleType(folder: string): unknown {
+  for (let dir = folder; ; dir = path.dirname(dir)) {
+    const manifest = readManifest(dir);
+    if (manifest || path.dirname(dir) === dir) return manifest?.["type"];
+  }
 }
 
 /** "src" if there is one; otherwise the folders that hold source files */
@@ -84,7 +99,8 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
   const http = httpReporter(server);
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${path.resolve(dir)}`);
   const target = path.join(dir, "stile.config.js");
-  if (fs.existsSync(target)) throw new Error(`${target} already exists`);
+  // Also a link that points nowhere: writing would follow it out of the project
+  if (fs.lstatSync(target, { throwIfNoEntry: false })) throw new Error(`${target} already exists`);
 
   const root = path.resolve(dir);
   const found = workspacePackages(root);
@@ -109,7 +125,7 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
   const token = tokens ? tokenFile(root) : {};
   const loaders = defaultLoaders.map(({ test, use }) => `    { test: ${test}, use: ${JSON.stringify(use)} },`);
   // An ES module project cannot load a CommonJS config
-  const header = manifest.type === "module" ? "export default" : "module.exports =";
+  const header = moduleType(root) === "module" ? "export default" : "module.exports =";
 
   fs.writeFileSync(
     target,

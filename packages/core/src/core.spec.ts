@@ -116,6 +116,19 @@ describe("core", () => {
     ]);
   });
 
+  it("resolves token references and dimensions, and rejects what it cannot read", () => {
+    const tokens = (value: object) => {
+      write("t.json", JSON.stringify(value));
+      return readTokens(path.join(root, "t.json"));
+    };
+    expect(
+      tokens({ spacing: { md: { $value: { value: 16, unit: "px" } }, gap: { $value: "{spacing.md}" } } }).map((t) => t.value)
+    ).toEqual(["16px", "16px"]);
+    expect(() => tokens({ color: { a: { $value: "{color.b}" }, b: { $value: "{color.a}" } } })).toThrow("points back");
+    expect(() => tokens({ color: { a: { $value: "{color.no}" } } })).toThrow("does not exist");
+    expect(() => tokens({ color: { a: { $value: {} } } })).toThrow("must be a text");
+  });
+
   it("splits design system paths from packages and reads tsconfig aliases", () => {
     fs.mkdirSync(path.join(root, "src/ui"));
     write("base.json", `{ "compilerOptions": { "paths": { "@/*": ["./src/*"], "exact": ["./src/a.txt"] } } }`);

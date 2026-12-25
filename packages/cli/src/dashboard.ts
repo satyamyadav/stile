@@ -10,7 +10,7 @@ import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createIngestServer } from "@stile/ingest";
 import { createMcpServer, projectScoring } from "@stile/mcp";
-import { createLocalStore, readReports } from "@stile/store-local";
+import { createLocalStore, readReports, summarize } from "@stile/store-local";
 import { Store } from "@stile/types";
 import { readEnv } from "./server";
 import { shaperBinary } from "./shaper";
@@ -212,7 +212,15 @@ export async function runDashboard(options: DashboardOptions = {}): Promise<numb
   const db = path.join(dir, "stile.db");
   const hub = createLocalStore(db, { scoring: projectScoring() });
   const seen = new Set<string>();
-  const server = createDashboardServer(hub, values["STILE_TOKEN"]);
+  // A scan that is posted shows in the charts at once
+  const received: Store = {
+    ...hub,
+    async save(report) {
+      await hub.save(report);
+      summarize(db);
+    },
+  };
+  const server = createDashboardServer(received, values["STILE_TOKEN"]);
   let shaper: ChildProcess | undefined;
   let timer: NodeJS.Timeout | undefined;
   let stopping = false;
@@ -229,6 +237,7 @@ export async function runDashboard(options: DashboardOptions = {}): Promise<numb
 
   try {
     const copied = await syncSources(sources, hub, seen);
+    summarize(db);
     await server.listen({ port: mcpPort, host: "127.0.0.1" });
     writeShaperFiles(assets, dir, db);
 

@@ -53,6 +53,8 @@ adoption, token coverage, compliance, warnings, errors, findings by rule, adopti
 are the ones stored in each report. "Findings by rule" adds up the latest scan of every chosen project so far, so
 a project that was not scanned on a day still counts.
 
+Charts show each project's newest scan, whatever its branch, so send or copy scans of your main branch only.
+
 ## MCP
 
 A read-only server over the same store, with the [tools of `stile-mcp`](coding-agents.md). Totals across projects use

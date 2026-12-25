@@ -53,6 +53,20 @@ describe("component-usage", () => {
     ]);
   });
 
+  it("looks through barrels that export each other without walking every route", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "stile-barrels-"));
+    const names = Array.from({ length: 40 }, (_, i) => `c${i}`);
+    fs.writeFileSync(path.join(root, "index.ts"), names.map((n) => `export * from "./${n}";`).join("\n"));
+    for (const name of names) fs.writeFileSync(path.join(root, `${name}.ts`), `export * from "./index";`);
+    const code = `import { Nope } from "./index"; const x = <Nope />;`;
+    try {
+      const { facts } = await runRule(componentUsage, code, { designSystem, root, path: "a.tsx" });
+      expect(facts.map((f) => f.data?.["category"])).toEqual(["custom"]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("skips DOM elements and code without JSX", async () => {
     expect(
       await uses(`

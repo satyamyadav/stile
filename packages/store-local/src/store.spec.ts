@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { computeScores, emptyCounts, Report, Store } from "@stile/types";
-import { createLocalStore, localReporter, renderHtmlReport } from "./index";
+import { createLocalStore, localReporter, renderHtmlReport, summarize } from "./index";
 
 function report(scanId: string, timestamp: string, dsUses: number, project = "web"): Report {
   const counts = { ...emptyCounts(), dsUses, customUses: 10 - dsUses };
@@ -122,5 +122,18 @@ describe("store-local", () => {
     const saved = createLocalStore(join(dir, ".stile", "stile.db"));
     expect(await saved.query({ type: "latest" })).toMatchObject({ projects: [{ scan: { scanId: "1" } }] });
     await saved.close?.();
+  });
+  it("summarizes each report once, keeping counts by rule", async () => {
+    const one = report("1", "2026-12-01T10:00:00.000Z", 5);
+    one.findings = [1, 2].map(() => ({ rule: "tokens", severity: "warn" as const, file: "a", message: "m" }));
+    await store.save(one);
+    summarize(file);
+    summarize(file);
+    const { DatabaseSync } = (process as any).getBuiltinModule("node:sqlite");
+    const db = new DatabaseSync(file);
+    const rows = db.prepare("SELECT report FROM summaries").all();
+    db.close();
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0].report)).toMatchObject({ rules: { tokens: 2 }, findings: [] });
   });
 });

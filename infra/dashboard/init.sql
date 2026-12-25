@@ -5,7 +5,7 @@ LOAD sqlite;
 -- The latest scan of each project on each day
 CREATE OR REPLACE VIEW stile_days AS
 SELECT project, CAST(left(timestamp, 10) AS DATE) AS day, report
-FROM sqlite_scan('{{DB}}', 'reports')
+FROM sqlite_scan('{{DB}}', 'summaries')
 QUALIFY row_number() OVER (PARTITION BY project, left(timestamp, 10) ORDER BY timestamp DESC) = 1;
 
 -- The scores and counts stored in each report
@@ -26,8 +26,8 @@ FROM (SELECT * FROM (SELECT DISTINCT day FROM stile_scans), (SELECT DISTINCT pro
 ASOF JOIN stile_scans s ON d.project = s.project AND d.day >= s.day;
 
 CREATE OR REPLACE VIEW stile_findings AS
-SELECT project, day, json_extract_string(finding, '$.rule') AS rule
-FROM (SELECT project, day, unnest(CAST(json_extract(report, '$.findings') AS JSON[])) AS finding FROM stile_days);
+SELECT project, day, rule, CAST(json_extract(report, '$.rules."' || rule || '"') AS BIGINT) AS findings
+FROM (SELECT project, day, report, unnest(json_keys(report, '$.rules')) AS rule FROM stile_days);
 
 -- Each design system's share of the component uses that count towards adoption
 CREATE OR REPLACE VIEW stile_systems AS

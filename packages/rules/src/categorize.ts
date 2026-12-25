@@ -113,6 +113,8 @@ function styledTarget(node: ts.Expression): ts.Expression | undefined {
 const hasModifier = (node: ts.Node, kind: ts.SyntaxKind) =>
   ts.canHaveModifiers(node) && !!ts.getModifiers(node)?.some((modifier) => modifier.kind === kind);
 
+const lookups = new WeakMap<DesignSystem, Map<string, Origin>>();
+
 export function categorizer(
   designSystem: DesignSystem,
   file: string,
@@ -169,8 +171,19 @@ export function categorizer(
       return /^(\.|\/|@\/|~\/)/.test(source) || isLocalImport(source, designSystem) ? CUSTOM : OTHER;
     }
     if (isInside(target, designSystem)) return fromPath(target);
-    const module = depth < MAX_DEPTH && name !== undefined ? load(target) : null;
-    return (module && exported(module, name, namespace ? members.slice(1) : members, depth + 1)) || CUSTOM;
+    const rest = namespace ? members.slice(1) : members;
+    const look = () => {
+      const module = depth < MAX_DEPTH && name !== undefined ? load(target) : null;
+      return (module && exported(module, name, rest, depth + 1)) || CUSTOM;
+    };
+    // Only a lookup that started at depth 0 had the whole depth to search with, so only it is kept
+    if (depth > 0) return look();
+    let known = lookups.get(designSystem);
+    if (!known) lookups.set(designSystem, (known = new Map()));
+    const key = JSON.stringify([target, name, rest]);
+    let origin = known.get(key);
+    if (!origin) known.set(key, (origin = look()));
+    return origin;
   }
 
   /** A name declared or imported in a module */
@@ -199,7 +212,12 @@ export function categorizer(
   }
 
   /** What a module exports under a name; undefined if it does not */
-  function exported(module: Module, name: string, members: string[], depth: number): Origin | undefined {
+  function exported(
+    module: Module, name: string, members: string[], depth: number,
+    // Barrels that export each other would otherwise be walked once for every route through them
+    visited = new Set<string>()
+  ): Origin | undefined {
+    visited.add(module.file);
     const stars: string[] = [];
     for (const statement of module.sourceFile.statements) {
       if (ts.isExportDeclaration(statement)) {
@@ -243,7 +261,7 @@ export function categorizer(
       const target = resolveImport(module.file, source, designSystem);
       if (target === undefined) continue;
       const next = load(target);
-      const origin = next && exported(next, name, members, depth + 1);
+      const origin = next && !visited.has(next.file) && exported(next, name, members, depth + 1, visited);
       if (origin) return isInside(target, designSystem) ? fromPath(target) : origin;
     }
     // "export * from" a design system package cannot be looked into
