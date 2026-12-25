@@ -2,14 +2,14 @@
 
 Stile measures how far a codebase uses its design system: how many components come from it, how many style values come from design tokens, and how well the code follows your rules. Version 2.0 is a pipeline of replaceable parts: loaders read files, rules check them, reporters send results, and a store keeps history.
 
-Requires Node.js 22.13 or later. Stile is not yet published to npm; install it from this repository. The design is in `agents/TRD.md`.
+Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmjs.com/package/@stile/cli). The design is in `agents/TRD.md`.
 
 ## Guides
 
 - [Getting started](docs/getting-started.md)
 - [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
 - [Server](docs/server.md)
-- [Local testing](docs/local-testing.md): before the packages are published
+- [Local testing](docs/local-testing.md): try a build of this repository
 
 ## What it measures
 
@@ -28,9 +28,7 @@ The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) 
 ## Quick start
 
 ```sh
-# In the stile repository, then in the project to measure
-npm install && npm run release:pack   # writes dist/release/stile-cli-0.1.0.tgz
-npm install -D /path/to/stile/dist/release/stile-cli-0.1.0.tgz
+npm install -D @stile/cli
 npx stile init -d @your-org/design-system   # creates stile.config.js
 npx stile scan                              # runs the rules and the reporters
 npx stile report -o stile-report.html       # HTML report from the local store

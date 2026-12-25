@@ -7,6 +7,6 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@stile/types": "file:../types",
-    "glob": "^10.3.10"
+    "glob": "^15.0.12"
   }
 }

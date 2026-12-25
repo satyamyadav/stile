@@ -4,7 +4,6 @@
 
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
-| R.1 | Publish `@stile/cli` and `@stile/types` to npm | Needs the maintainer's npm account and the `@stile` scope | Pending |
 
 ---
 

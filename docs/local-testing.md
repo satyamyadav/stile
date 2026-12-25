@@ -1,17 +1,32 @@
-# Trying Stile before it is published
+# Testing a local build
+
+To use the released version, see [getting-started.md](getting-started.md).
 
 ## Install the built file
 
-See [getting-started.md](getting-started.md).
+In the Stile repository:
+
+```sh
+npm install
+npm run release:pack      # writes dist/release/stile-cli-<version>.tgz and stile-types-<version>.tgz
+```
+
+In a test project, install both, so that nothing comes from npm:
+
+```sh
+npm i -D /path/to/stile/dist/release/stile-types-<version>.tgz /path/to/stile/dist/release/stile-cli-<version>.tgz
+```
 
 ## Rehearse a publish with Verdaccio
+
+Verdaccio also serves what is on the public npm, so it refuses a version that is already released. Raise `version` in `packages/cli/package.json` and `packages/types/package.json` first.
 
 ```sh
 npm run release:pack
 docker run -d --name stile-verdaccio -p 127.0.0.1:4873:4873 verdaccio/verdaccio:6
 npm adduser --registry http://localhost:4873 --auth-type=legacy     # a throwaway user
-npm publish dist/release/stile-types-0.1.0.tgz --registry http://localhost:4873
-npm publish dist/release/stile-cli-0.1.0.tgz --registry http://localhost:4873
+npm publish dist/release/stile-types-<version>.tgz --registry http://localhost:4873
+npm publish dist/release/stile-cli-<version>.tgz --registry http://localhost:4873
 ```
 
 In a test project:

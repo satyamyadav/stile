@@ -69,6 +69,8 @@
 - **R.3** (2026-12-25): CI passes on GitHub for `main` at cedc341
 
 - `stile server up|down|status|token` and `stile init --server`; guides in `docs/` (2026-12-25)
+- R.1: published `@stile/cli` and `@stile/types` 0.1.0 to npm (2026-12-25)
+- Upgraded fastify to 5, zod to 4 and glob to 15; the built CLI installs with no audit warnings (2026-12-25)
 
 ---
 

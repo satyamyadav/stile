@@ -1,22 +1,17 @@
 # Getting started
 
-Stile is not yet on npm. Build the package once, in the Stile repository (Node 22.13 or later):
+In your project (Node 22.13 or later):
 
 ```sh
-npm install
-npm run release:pack      # writes dist/release/stile-cli-0.1.0.tgz
-```
-
-Then, in your project:
-
-```sh
-npm i -D /path/to/stile/dist/release/stile-cli-0.1.0.tgz
+npm i -D @stile/cli
 npx --no-install stile init -d <design system package or folder>
 npx --no-install stile scan
 npx --no-install stile report      # writes stile-report.html
 ```
 
-Keep `--no-install` until Stile is published: without it, `npx stile` can download an unrelated package of that name.
+`--no-install` makes `npx` run only what the project has installed. Without it, `npx stile` in a project that lacks `@stile/cli` can download an unrelated package of that name.
+
+To run a build of this repository instead, see [local-testing.md](local-testing.md).
 
 ## The config
 
