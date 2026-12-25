@@ -12,7 +12,7 @@ import { ResolvedConfig } from "./config";
 import { assertContract, Builtins, resolveExtension } from "./extensions";
 import { repositoryInfo } from "./git";
 
-export const TOOL_VERSION = "0.1.0";
+export const TOOL_VERSION = "0.1.1";
 
 const SEVERITIES = ["info", "warn", "error"];
 
