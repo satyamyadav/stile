@@ -4,7 +4,7 @@
 
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
-| 11 | More destinations (ServiceNow first) | TRD step 11 | Pending |
+| 11 | Test the ServiceNow reporter against a real instance | Built and tested against a stand-in only (TRD step 11) | Waiting for an instance |
 
 ---
 

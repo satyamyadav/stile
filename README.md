@@ -10,6 +10,7 @@ Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmj
 - [Token score](docs/tokens.md): write a token file
 - [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
 - [Server](docs/server.md)
+- [ServiceNow](docs/servicenow.md): one record per scan in a table
 - [Dashboard](docs/dashboard.md): local charts and MCP without Docker
 - [Local testing](docs/local-testing.md): try a build of this repository
 
@@ -133,6 +134,7 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 | `json` | `file` (default `stile-report.json`, relative to the project root) | Writes the full report as JSON. |
 | `store` | `file` (default `.stile/stile.db`) | Saves the report to a local SQLite database, used by `stile report` and `stile-mcp`. |
 | `http` | `url`, `token?`, `timeout` (30000 ms), `retries` (3), `backoff` (500 ms) | Posts the report to `<url>/reports` with `Authorization: Bearer <token>`. Runs last. |
+| `servicenow` | `url`, `table`, `username`, `password`, and `timeout`, `retries`, `backoff` as for `http` | Adds one record per scan to a ServiceNow table: see [docs/servicenow.md](docs/servicenow.md). Runs last. |
 
 ## Writing a custom rule
 

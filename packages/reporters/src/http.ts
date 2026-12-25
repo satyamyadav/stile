@@ -59,8 +59,10 @@ function parseOptions(options: HttpOptions | undefined) {
 async function serverError(response: Response, token?: string): Promise<string> {
   try {
     const { error } = (await response.json()) as { error?: unknown };
-    if (typeof error !== "string") return "";
-    const safe = token ? error.split(token).join("[redacted]") : error;
+    // ServiceNow sends { error: { message } }
+    const text = typeof error === "string" ? error : (error as { message?: unknown } | undefined)?.message;
+    if (typeof text !== "string") return "";
+    const safe = token ? text.split(token).join("[redacted]") : text;
     return safe.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").slice(0, MAX_SERVER_ERROR);
   } catch {
     return "";
@@ -75,14 +77,25 @@ function networkFailure(error: unknown, timeout: number): Failure {
   return { reason: cause?.code ? `network error (${cause.code})` : "network error", retry: true };
 }
 
-export const http: ReporterFactory = (options?: HttpOptions) => {
-  const { target, token, timeout, retries, backoff } = parseOptions(options);
+export interface Delivery {
+  target: URL;
+  headers: Record<string, string>;
+  body: string | Buffer;
+  timeout: number;
+  retries: number;
+  backoff: number;
+  /** Removed from any error text the server sends back */
+  secret?: string;
+  /** Why an accepted response is still a failure, if it is */
+  check?: (response: Response) => Promise<string | undefined>;
+}
+
+/** Posts the body, retrying what may pass on another try */
+export async function deliver({ target, headers, body, timeout, retries, backoff, secret, check }: Delivery): Promise<void> {
   // The query string is left out of messages, as it may hold a secret
   const shown = `${target.origin}${target.pathname}`;
-  const headers: Record<string, string> = { "Content-Type": "application/json", "Content-Encoding": "gzip" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const attempt = async (body: Buffer): Promise<Failure | undefined> => {
+  const attempt = async (): Promise<Failure | undefined> => {
     try {
       const response = await fetch(target, {
         method: "POST",
@@ -92,10 +105,11 @@ export const http: ReporterFactory = (options?: HttpOptions) => {
         signal: AbortSignal.timeout(timeout),
       });
       if (response.ok) {
+        const reason = await check?.(response);
         await response.body?.cancel().catch(() => undefined);
-        return undefined;
+        return reason ? { reason, retry: false } : undefined;
       }
-      const detail = await serverError(response, token);
+      const detail = await serverError(response, secret);
       return {
         reason: `status ${response.status}${detail ? ` (${detail})` : ""}`,
         retry: response.status >= 500 || response.status === 429,
@@ -105,20 +119,28 @@ export const http: ReporterFactory = (options?: HttpOptions) => {
     }
   };
 
+  for (let tries = 1; ; tries++) {
+    const failure = await attempt();
+    if (!failure) return;
+    if (!failure.retry || tries > retries) {
+      throw new Error(`POST ${shown} failed after ${tries} attempt${tries === 1 ? "" : "s"}: ${failure.reason}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, Math.min(backoff * 2 ** (tries - 1), MAX_DELAY)));
+  }
+}
+
+export const http: ReporterFactory = (options?: HttpOptions) => {
+  const { target, token, timeout, retries, backoff } = parseOptions(options);
+  const headers: Record<string, string> = { "Content-Type": "application/json", "Content-Encoding": "gzip" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
   return {
     name: "http",
     apiVersion: API_VERSION,
     remote: true,
     async send(report) {
       const body = await compress(JSON.stringify(report));
-      for (let tries = 1; ; tries++) {
-        const failure = await attempt(body);
-        if (!failure) return;
-        if (!failure.retry || tries > retries) {
-          throw new Error(`POST ${shown} failed after ${tries} attempt${tries === 1 ? "" : "s"}: ${failure.reason}`);
-        }
-        await new Promise((resolve) => setTimeout(resolve, Math.min(backoff * 2 ** (tries - 1), MAX_DELAY)));
-      }
+      await deliver({ target, headers, body, timeout, retries, backoff, secret: token });
     },
   };
 };
