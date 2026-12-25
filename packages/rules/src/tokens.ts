@@ -360,7 +360,9 @@ function emitter(context: RuleContext, position: (offset: number) => Position) {
     const match = tokenFor(value, category, tokens)?.name;
     context.fact({ kind: "token", name: category, value, line: at.line, data: { status: "hardcoded" } });
     context.report({
-      message: `Hardcoded ${category} "${value}"; ${match ? `use token ${match}` : "no token has this value"}`,
+      message: `Hardcoded ${category} "${value}"${
+        match ? `; use token ${match}` : tokens.length ? "; no token has this value" : ""
+      }`,
       ...at,
       data: { category, value, ...(match ? { token: match } : {}) },
     });

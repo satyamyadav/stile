@@ -62,7 +62,7 @@ describe("stylesheets", () => {
 describe("Tailwind classes", () => {
   it.each<[string, string, string[]]>([
     ["arbitrary values", `<a className="text-[#5B93F9] p-[13px] rounded-[3px] text-[11px] hover:!bg-[rgb(0,0,0)]/50" />`, ["#5B93F9", "13px", "3px", "11px", "rgb(0,0,0)"]],
-    ["palette colors", `<a class="dark:bg-red-500 text-white border-t-zinc-200/50" />`, ["bg-red-500", "text-white", "border-t-zinc-200"]],
+    ["palette colors, but not black or white", `<a class="dark:bg-red-500 text-white bg-black/50 border-t-zinc-200/50" />`, ["bg-red-500", "border-t-zinc-200"]],
     ["class helpers", `<a className={cn("p-[1px]", on && "p-[2px]", { "p-[3px]": on }, [on ? "p-[4px]" : "p-[5px]"], \`p-[6px] \${x}\`)} />`, ["1px", "2px", "3px", "4px", "5px", "6px"]],
     ["cva", `cva("p-[1px]", { variants: { size: { sm: "p-[2px]" } }, compoundVariants: [{ size: "bg-red-500", class: "p-[3px]" }], defaultVariants: { size: "bg-red-500" } })`, ["1px", "2px", "3px"]],
   ])("flags %s", async (_, code, expected) => {

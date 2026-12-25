@@ -17,7 +17,8 @@ const LONE_LENGTH = /^-?\d*\.?\d+(?:px|rem|em|pt)$/;
 const RADIUS = /^rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?$/;
 const COLOR = /^(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|shadow|decoration|accent|caret|divide|placeholder)$/;
 const UTILITY = /^(space-[xy]|gap-[xy]|gap|ring-offset|border-[xytrblse]|rounded-(?:tl|tr|bl|br|ss|se|es|ee|[trblse])|[a-z]+)(?:-(.+))?$/;
-const PALETTE = /^(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)|white|black)$/;
+/** Numbered shades only: black and white are keywords, like transparent, unless a token names them */
+const PALETTE = /^(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950))$/;
 const LENGTH = /^-?\d*\.?\d+(?:px|rem|em|pt|%|vw|vh)$/;
 
 /** The utility without its variants: "dark:hover:!bg-red-500" is "bg-red-500" */
