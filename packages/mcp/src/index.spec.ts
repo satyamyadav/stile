@@ -1,3 +1,6 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Query, QueryResult } from "@stile/types";
@@ -61,6 +64,39 @@ it("returns a store failure as a tool error", async () => {
   expect(result).toMatchObject({ isError: true, content: [{ text: "Query failed: unreachable" }] });
 });
 
-it("does not create a missing database", () => {
-  expect(() => openStore({ STILE_DB: "/nonexistent/stile.db" })).toThrow(/No database/);
+it("does not create a missing database", async () => {
+  await expect(openStore({ STILE_DB: "/nonexistent/stile.db" })).rejects.toThrow(/No database/);
+});
+
+describe("STILE_STORE", () => {
+  let folder: string;
+  const moduleWith = (code: string) => {
+    const file = path.join(folder, "store.js");
+    fs.writeFileSync(file, code);
+    return file;
+  };
+
+  beforeEach(() => {
+    jest.resetModules();
+    folder = fs.mkdtempSync(path.join(os.tmpdir(), "stile-store-"));
+  });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  it("loads a store from a module, before any other setting", async () => {
+    const file = moduleWith(
+      `module.exports = async (env) => ({ name: env.NAME, apiVersion: 1, query: async () => ({}) });`
+    );
+    await expect(openStore({ STILE_STORE: file, STILE_DB: "/nonexistent", NAME: "mine" })).resolves.toMatchObject({
+      name: "mine",
+    });
+  });
+
+  it("rejects a module that is not a store", async () => {
+    const file = moduleWith(`module.exports = () => ({ name: "x", apiVersion: 1 });`);
+    await expect(openStore({ STILE_STORE: file })).rejects.toThrow(/not a store/);
+  });
+
+  it("needs a URL for ClickHouse", async () => {
+    await expect(openStore({ STILE_STORE: "clickhouse" })).rejects.toThrow(/CLICKHOUSE_URL/);
+  });
 });

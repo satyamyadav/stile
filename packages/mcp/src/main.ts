@@ -6,7 +6,7 @@ import { openStore } from "./store";
 console.log = console.info = console.debug = console.error;
 
 async function main() {
-  await createMcpServer(openStore(process.env)).connect(new StdioServerTransport());
+  await createMcpServer(await openStore(process.env)).connect(new StdioServerTransport());
 }
 
 main().catch((error: Error) => {

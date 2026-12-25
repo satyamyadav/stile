@@ -179,7 +179,7 @@ The compose setup was checked locally with ClickHouse 26.12 and Grafana 13.4.1. 
 
 `stile-mcp` is a stdio MCP server that lets an AI assistant read scan results.
 
-- Store: the SQLite file at `STILE_DB` (default `.stile/stile.db`, must exist), unless `STILE_DB` is unset and `CLICKHOUSE_URL` is set, in which case ClickHouse is used.
+- Store: `STILE_STORE` if set: `clickhouse`, or a module exporting a store factory, as for `stile-ingest` (its store must implement `query`; give an absolute path). Otherwise ClickHouse if `CLICKHOUSE_URL` is set and `STILE_DB` is not, else the SQLite file at `STILE_DB` (default `.stile/stile.db`, must exist).
 - Tools: `latest_scores`, `score_trend`, `findings`, `component_usage`, `dependency_versions`.
 
 Example client entry (the path is an example):
