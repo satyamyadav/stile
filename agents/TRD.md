@@ -334,14 +334,12 @@ Every dashboard shows progress, so all data it reads is a time series: each scan
 
 ### Step 8: light dashboard
 
-Preferred: ship Stile's dashboards for an existing light tool with MCP built in. Rill is the candidate, pending a trial. The design below is the fallback if the trial fails.
+`stile dashboard` runs on the user's machine with no Docker:
 
-`stile dashboard` starts one local process, with no Docker:
-
-- Web pages for scores per project, trends, findings and design system use, read through the `Store` contract (SQLite by default, `STILE_STORE` for others).
-- The MCP server over HTTP on the same process, with the same read-only queries as `stile-mcp`. Stile calls no AI service and needs no API key; the user connects their own AI tool.
-- Optionally accepts scans from the `http` reporter into SQLite, with a token, so several projects can share it.
-- Listens on 127.0.0.1 unless told otherwise.
+- **Dashboards:** Shaper (MPL-2.0), a pinned release downloaded on first use and checked against its SHA-256. Stile ships the dashboard files. Shaper gets an admin password, with editing and sharing off. macOS and Linux only.
+- **Data:** one SQLite store kept by the dashboard. `--db` adds project stores, which are copied into it and kept up to date. The `http` reporter can also send scans to it, with a token. Every view is a time series and uses the scores stored in each report.
+- **MCP:** Stile's own server over HTTP, read-only, on the same store. Stile calls no AI service; the user connects their own AI tool.
+- Both listen on 127.0.0.1 only. Rill was tried and rejected: it listens on all interfaces with no password.
 
 S3 and Kafka reporters follow when someone needs them.
 
