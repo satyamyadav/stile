@@ -21,7 +21,8 @@ export function repositoryInfo(root: string) {
   return {
     repository: remote && stripCredentials(remote),
     commit: git(root, ["rev-parse", "HEAD"]),
-    branch: branch === "HEAD" ? undefined : branch,
+    // GitLab and Jenkins check out a commit, and name its branch in the environment
+    branch: branch === "HEAD" ? process.env["CI_COMMIT_BRANCH"] || process.env["BRANCH_NAME"] || undefined : branch,
   };
 }
 

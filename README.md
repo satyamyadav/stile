@@ -4,8 +4,12 @@ Stile measures how far a codebase uses its design system: how many components co
 
 Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmjs.com/package/@stile/cli). The design is in `agents/TRD.md`.
 
+Who it is for and how it compares: [docs/positioning.md](docs/positioning.md).
+
 ## Guides
 
+- [Ways to use it](docs/use-cases.md): CLI only, coding agents, CI, one project or many, dashboards
+- [Extending](docs/extending.md): from config to your own rules, reporters and database
 - [Getting started](docs/getting-started.md)
 - [Token score](docs/tokens.md): write a token file
 - [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
@@ -65,6 +69,7 @@ npx stile report -o stile-report.html       # HTML report from the local store
 | `stile validate [-c <file>]` | Check the configuration. |
 | `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |
 | `stile scan --fail-on <severity>` | Also exit 1 if there is a finding of `error`, `warn` or `info` severity or above. |
+| `stile mcp` | Run the MCP server over stdio (same as `stile-mcp`). |
 | `stile scan --changed [ref]` | Scan only files with uncommitted or untracked changes, or changed since the branch left `ref`. Needs git. It only prints: nothing is saved or sent. |
 | `stile report [-c <file>] [-o <file>] [--days <n>]` | Write an HTML report from the local store (default `stile-report.html`). |
 
@@ -151,6 +156,11 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 | `store` | `file` (default `.stile/stile.db`) | Saves the report to a local SQLite database, used by `stile report` and `stile-mcp`. |
 | `http` | `url`, `token?`, `timeout` (30000 ms), `retries` (3), `backoff` (500 ms) | Posts the report to `<url>/reports` with `Authorization: Bearer <token>`. Runs last. |
 | `servicenow` | `url`, `table`, `username`, `password`, and `timeout`, `retries`, `backoff` as for `http` | Adds one record per scan to a ServiceNow table: see [docs/servicenow.md](docs/servicenow.md). Runs last. |
+| `s3` | `bucket`, `prefix` (`stile`), `region`, `endpoint`, `forcePathStyle` | One JSON object per scan, `<prefix>/<project>/<day>/<scanId>.json`. Install `@aws-sdk/client-s3`; credentials as usual for AWS. |
+| `kafka` | `brokers`, `topic`, `ssl`, `sasl` | One gzipped message per scan, keyed by project. Install `kafkajs`. |
+
+Any reporter also takes `optional: true` (a failure does not fail the scan) and `branches: ["main"]` (send only
+from these git branches).
 
 ## Writing a custom rule
 
@@ -184,7 +194,7 @@ module.exports = {
 };
 ```
 
-Reporters and stores follow the same pattern. See `packages/types/src/contracts.ts`.
+Loaders, presets, plugins, reporters and stores: see [docs/extending.md](docs/extending.md).
 
 ## Server (optional)
 
@@ -214,7 +224,7 @@ Example client entry (the path is an example):
   "mcpServers": {
     "stile": {
       "command": "npx",
-      "args": ["stile-mcp"],
+      "args": ["--no-install", "stile", "mcp"],
       "env": { "STILE_DB": "/absolute/path/to/project/.stile/stile.db" }
     }
   }
