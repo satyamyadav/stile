@@ -310,6 +310,13 @@ Node 22.13 or later. `npm run release:pack` bundles `@stile/cli` (with `stile`, 
 | 3 | Small setup: local store and HTML report | A daily scan shows a trend, and rescanning doesn't change totals |
 | 4 | MCP server | An AI tool can answer adoption and violation questions from the local store |
 | 5 | Large setup: ingester, ClickHouse, Grafana | Several projects report to one place with correct totals |
+| 6 | Easier setup on a real project (below) | On a fresh Tailwind project, `stile init` then `stile scan` gives an adoption and a token score without editing files |
+
+### Step 6: easier setup
+
+- **Token file.** `stile init` builds `tokens.json` from what the project already declares: CSS custom properties, Tailwind 4 `@theme` blocks and the Tailwind config. Project code is parsed, never run. An existing token file is used, never overwritten. `--no-tokens` skips this.
+- **Design system.** Without `-d`, `init` picks a UI folder in the repository (such as `components/ui`), else a known UI library in the dependencies, and says what it picked and why.
+- **Per design system.** With several `designSystem.packages`, each design system use records which entry it came from (`data.system` on the component fact). The terminal and HTML reports show each entry's share of all component uses; the shares add up to adoption. The report schema does not change.
 
 S3 and Kafka reporters follow when someone needs them.
 
