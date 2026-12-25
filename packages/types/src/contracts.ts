@@ -166,12 +166,25 @@ export interface Scores {
   tokens: number | null;
   compliance: number | null;
   overall: number | null;
+  /** Scores the config defines, by name */
+  custom?: Record<string, number | null>;
 }
 
 export interface ScoringConfig {
   weights?: Partial<Record<"adoption" | "tokens" | "compliance", number>>;
   penalties?: Partial<Record<"error" | "warn", number>>;
   formulas?: Partial<Record<"adoption" | "tokens" | "compliance", (counts: Counts) => number | null>>;
+  /** Extra scores, such as accessibility; none unless set */
+  custom?: Record<string, CustomScore>;
+}
+
+export interface CustomScore {
+  /** The rules whose findings count towards this score */
+  rules: string[];
+  /** Share in the overall score, next to the built-in weights; 0 (left out) by default */
+  weight?: number;
+  /** Replaces the default, which is compliance over these rules; counts hold only their findings */
+  formula?: (counts: Counts) => number | null;
 }
 
 export interface ScanInfo {

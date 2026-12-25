@@ -35,7 +35,10 @@ export function schema(database: string): string[] {
       "compliance Nullable(Float64)",
       "overall Nullable(Float64)",
       "runErrors UInt64",
+      "custom String",
     ]),
+    // For tables made before custom scores
+    `ALTER TABLE ${database}.stile_scans ADD COLUMN IF NOT EXISTS custom String`,
     table(database, "stile_findings", "(scanId, idx)", [
       ...scanKeys,
       "idx UInt32",

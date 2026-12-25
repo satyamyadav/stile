@@ -4,7 +4,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { glob } from "glob";
 import {
-  computeScores, countReport, DEFAULT_PENALTIES, DEFAULT_WEIGHTS, emptyCounts,
+  computeScores,
+  customScores, countReport, DEFAULT_PENALTIES, DEFAULT_WEIGHTS, emptyCounts,
   Fact, Finding, Loader, LoadResult, Plugin, Report, Reporter, Rule, RunContext, RunError,
   ScoringConfig, SourceFile,
 } from "@stile/types";
@@ -81,6 +82,15 @@ export function createPipeline(config: ResolvedConfig, builtins: Builtins): Pipe
     return plugin;
   });
 
+  // A misspelled rule would otherwise score a perfect 100%
+  const active = new Set(rules.map(({ rule }) => rule.name));
+  for (const [name, score] of Object.entries(config.scoring.custom ?? {})) {
+    const unknown = score.rules.filter((rule) => !active.has(rule));
+    if (unknown.length) {
+      throw new Error(`scoring.custom.${name} names ${unknown.join(", ")}, which is not an enabled rule`);
+    }
+  }
+
   const reporters = config.reporters.map(([name, options]) => {
     const factory = resolveExtension("reporter", name, builtins.reporters, root);
     if (typeof factory !== "function") throw new Error(`reporter "${name}" must export a function`);
@@ -117,13 +127,15 @@ async function extension<T>(label: string, work: () => T | Promise<T>): Promise<
 }
 
 function scoringVersion(config: ResolvedConfig): string {
-  const { weights, penalties, formulas } = config.scoring;
+  const { weights, penalties, formulas, custom } = config.scoring;
   const definition = JSON.stringify({
     // Raise when the built-in score definitions change
     revision: 2,
     weights: { ...DEFAULT_WEIGHTS, ...weights },
     penalties: { ...DEFAULT_PENALTIES, ...penalties },
     formulas: Object.entries(formulas ?? {}).map(([name, fn]) => [name, String(fn)]).sort(),
+    // Left out when unused, so that existing versions do not change
+    ...(custom && { custom: Object.entries(custom).map(([name, s]) => [name, s.rules, s.weight ?? 0, String(s.formula)]).sort() }),
   });
   return createHash("sha256").update(definition).digest("hex").slice(0, 12);
 }
@@ -247,7 +259,7 @@ export async function scan(pipeline: Pipeline, now = new Date(), options: ScanOp
     findings,
     facts,
     counts,
-    scores: computeScores(counts, applicableScoring(config)),
+    scores: computeScores(counts, applicableScoring(config), customScores(base, findings, config.scoring)),
     errors,
   };
 

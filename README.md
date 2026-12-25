@@ -26,6 +26,22 @@ A scan produces three scores, each from 0 to 1, or `null` when there is no data 
 
 `overall` is the weighted average of the scores that are not `null`. It is `null` when both `adoption` and `tokens` are, so compliance alone gives no headline score. Each file's penalty sums its findings (`error` 1, `warn` 0.25), capped at 1; `info` findings do not count. Weights, penalties and formulas can be replaced in `scoring`.
 
+### Your own scores
+
+`scoring.custom` adds scores, such as one for accessibility. There are none unless you set them.
+
+```js
+scoring: {
+  custom: {
+    accessibility: { rules: ["a11y"] },
+    // counts towards "overall" next to the built-in weights (0.5, 0.3, 0.2)
+    migration: { rules: ["pattern"], weight: 0.2 },
+  },
+},
+```
+
+A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked. The `servicenow` reporter does not send them.
+
 The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
 
 ## Quick start
@@ -86,7 +102,7 @@ module.exports = {
 | `rules` | Rule name to options; `false` disables. Names are built-in rules or module paths. |
 | `plugins` | Names or `[name, options]`; hooks `beforeScan` and `afterScan`. |
 | `reporters` | Names or `[name, options]`. Default `["terminal", "json"]`. |
-| `scoring` | `{ weights, penalties, formulas }`, see above. |
+| `scoring` | `{ weights, penalties, formulas, custom }`, see above. |
 
 Your settings override presets; `rules`, `designSystem` and `scoring` merge by key.
 

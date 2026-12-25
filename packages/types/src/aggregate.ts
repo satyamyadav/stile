@@ -41,7 +41,22 @@ function totals(projects: ProjectSummary[], scoring: ScoringConfig = {}) {
     formulas[key] = () => value;
   }
   const counts = sum(projects);
-  return { counts, scores: computeScores(counts, { ...scoring, formulas }) };
+  // A custom score's total weighs each project by the files it checked
+  const names = [...new Set(projects.flatMap((p) => Object.keys(p.scores.custom ?? {})))];
+  const custom = Object.fromEntries(
+    names.map((name) => {
+      let value = 0;
+      let files = 0;
+      for (const { scores, counts } of projects) {
+        const score = scores.custom?.[name];
+        if (typeof score !== "number") continue;
+        value += score * counts.checkedFiles;
+        files += counts.checkedFiles;
+      }
+      return [name, files ? value / files : null];
+    })
+  );
+  return { counts, scores: computeScores(counts, { ...scoring, formulas }, custom) };
 }
 
 /**

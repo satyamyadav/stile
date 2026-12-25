@@ -183,6 +183,8 @@ ${loaders.join("\n")}
     penalties: ${JSON.stringify(DEFAULT_PENALTIES)},
     // Replace a score with your own function of the counts
     // formulas: { adoption: (c) => c.dsUses / (c.dsUses + c.customUses) },
+    // Your own scores from the findings of chosen rules; "weight" adds one to the overall score
+    // custom: { accessibility: { rules: ["a11y"], weight: 0 } },
   },
 };
 `

@@ -58,7 +58,10 @@ export function countReport(
 
 const ratio = (part: number, whole: number): number | null => (whole > 0 ? part / whole : null);
 
-export function computeScores(counts: Counts, config: ScoringConfig = {}): Scores {
+/** "custom" holds the values of the config's own scores, which need findings to work out */
+export function computeScores(
+  counts: Counts, config: ScoringConfig = {}, custom: Record<string, number | null> = {}
+): Scores {
   const formulas = {
     adoption: (c: Counts) => ratio(c.dsUses, c.dsUses + c.customUses + c.otherUses),
     tokens: (c: Counts) => ratio(c.tokenValues, c.tokenValues + c.hardcodedValues),
@@ -72,6 +75,7 @@ export function computeScores(counts: Counts, config: ScoringConfig = {}): Score
     tokens: formulas.tokens(counts),
     compliance: formulas.compliance(counts),
     overall: null,
+    ...(Object.keys(custom).length && { custom }),
   };
 
   // Compliance alone says nothing about the design system, so it gives no headline score
@@ -85,6 +89,24 @@ export function computeScores(counts: Counts, config: ScoringConfig = {}): Score
     total += score * weights[key];
     weightSum += weights[key];
   }
+  for (const [name, score] of Object.entries(custom)) {
+    const weight = config.custom?.[name]?.weight ?? 0;
+    if (score === null) continue;
+    total += score * weight;
+    weightSum += weight;
+  }
   scores.overall = ratio(total, weightSum);
   return scores;
+}
+
+/** Each of the config's own scores, from the findings of the rules it names */
+export function customScores(
+  base: Pick<Counts, "files" | "checkedFiles">, findings: Finding[], config: ScoringConfig
+): Record<string, number | null> {
+  return Object.fromEntries(
+    Object.entries(config.custom ?? {}).map(([name, { rules, formula }]) => {
+      const counts = countReport(base, findings.filter((f) => rules.includes(f.rule)), [], config);
+      return [name, formula ? formula(counts) : computeScores(counts).compliance];
+    })
+  );
 }

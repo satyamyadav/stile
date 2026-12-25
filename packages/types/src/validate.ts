@@ -53,6 +53,11 @@ export function validateReport(input: unknown): { report?: Report; problems: str
     for (const key of ["adoption", "tokens", "compliance", "overall"]) {
       check(scores[key] === null || Number.isFinite(scores[key]), `scores.${key} must be a number or null`);
     }
+    const custom = scores["custom"] ?? {};
+    check(
+      isObject(custom) && Object.values(custom).every((score) => score === null || Number.isFinite(score)),
+      "scores.custom must hold numbers or nulls"
+    );
   } else check(false, "scores must be an object");
 
   return problems.length ? { problems } : { report: input as unknown as Report, problems };

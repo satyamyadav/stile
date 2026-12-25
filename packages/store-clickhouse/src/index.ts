@@ -90,6 +90,7 @@ function rows(report: Report) {
         compliance: scores.compliance,
         overall: scores.overall,
         runErrors: report.errors.length,
+        custom: JSON.stringify(scores.custom ?? {}),
       },
     ],
     stile_reports: [{ ...keys, report: JSON.stringify(report) }],
@@ -210,6 +211,7 @@ export function createClickHouseStore(options: ClickHouseOptions): ClickHouseSto
         scores: {
           adoption: score("adoption"), tokens: score("tokens"),
           compliance: score("compliance"), overall: score("overall"),
+          ...(row["custom"] && row["custom"] !== "{}" && { custom: JSON.parse(row["custom"]) }),
         },
         findings: [],
         facts: byScan.get(row["scanId"]) ?? [],
