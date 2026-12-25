@@ -318,6 +318,27 @@ Node 22.13 or later. `npm run release:pack` bundles `@stile/cli` (with `stile`, 
 - **Design system.** Without `-d`, `init` picks a UI folder in the repository (such as `components/ui`), else a known UI library in the dependencies, and says what it picked and why.
 - **Per design system.** With several `designSystem.packages`, each design system use records which entry it came from (`data.system` on the component fact). The terminal and HTML reports show each entry's share of all component uses; the shares add up to adoption. The report schema does not change.
 
+### Planned for the next release
+
+Version 0.2.0 is published once these are done. The order is a proposal.
+
+| Step | Work | Done when |
+|---|---|---|
+| 7 | Tokens from JavaScript themes (MUI, Ant Design, Chakra), parsed and never run | `init` on an MUI project gives a token score |
+| 8 | Light dashboard with MCP built in (below) | One command shows several projects without Docker, and an AI tool connected to it answers questions about them |
+| 9 | Better dashboards: adoption per design system and custom scoring in Grafana and MCP | Their numbers match `stile report` |
+| 10 | Tracking across projects and versions, such as React and design system versions | A version change shows over time |
+| 11 | More destinations, ServiceNow first | A scan arrives there through a reporter |
+
+### Step 8: light dashboard
+
+`stile dashboard` starts one local process, with no Docker:
+
+- Web pages for scores per project, trends, findings and design system use, read through the `Store` contract (SQLite by default, `STILE_STORE` for others).
+- The MCP server over HTTP on the same process, with the same read-only queries as `stile-mcp`. Stile calls no AI service and needs no API key; the user connects their own AI tool.
+- Optionally accepts scans from the `http` reporter into SQLite, with a token, so several projects can share it.
+- Listens on 127.0.0.1 unless told otherwise.
+
 S3 and Kafka reporters follow when someone needs them.
 
 ## 13. Changes from version 1.2
