@@ -47,3 +47,6 @@ Thumbs.db
 .teststile-report.json
 stile-report.html
 .stile/
+
+# Passwords for the compose setup
+infra/.env

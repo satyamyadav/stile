@@ -117,7 +117,7 @@ ${loaders.join("\n")}
     ["terminal", { maxFindings: 50 }],
     ["json", { file: "stile-report.json" }],
     ["store", { file: ".stile/stile.db" }],
-    // ["http", { url: "http://127.0.0.1:4000", token: process.env.STILE_TOKEN, timeout: 30000, retries: 3, backoff: 500 }],
+    // ["http", { url: "http://127.0.0.1:3001", token: process.env.STILE_TOKEN, timeout: 30000, retries: 3, backoff: 500 }],
   ],
 
   scoring: {
