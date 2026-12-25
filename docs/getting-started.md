@@ -19,7 +19,7 @@ To run a build of this repository instead, see [local-testing.md](local-testing.
 
 - `designSystem.packages`: package names (`"@acme/ui"`) or folders in the project (`"./src/components/ui"`).
 - `include`: `src/` if the project has one, otherwise the folders that hold source files.
-- `tokens`: a token file. Without one there is no token score.
+- `tokens`: a token file. Without one there is no token score: see [tokens.md](tokens.md).
 
 The README lists all settings, rules and reporters.
 

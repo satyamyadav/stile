@@ -7,6 +7,7 @@ Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmj
 ## Guides
 
 - [Getting started](docs/getting-started.md)
+- [Token score](docs/tokens.md): write a token file
 - [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
 - [Server](docs/server.md)
 - [Local testing](docs/local-testing.md): try a build of this repository
