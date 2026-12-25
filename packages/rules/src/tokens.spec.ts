@@ -29,6 +29,14 @@ describe("tokens: flagged", () => {
     ]);
   });
 
+  it("matches a color name with a token written in hex", async () => {
+    const { findings } = await run(`const x = <a style={{ color: "White", background: "black" }} />;`);
+    expect(findings.map((f) => f.message)).toEqual([
+      'Hardcoded color "White"; use token color.white',
+      'Hardcoded color "black"; no token has this value',
+    ]);
+  });
+
   it.each<[string, string, string[]]>([
     ["shorthands", `const x = <a style={{ margin: "8px 1rem", border: "1px solid red" }} />;`, ["8px", "1rem", "red"]],
     ["conditionals", `const x = <a style={{ color: on ? "red" : hover && "rgba(0, 0, 0, 0.5)", marginTop: on ? -4 : 0 }} />;`, ["red", "rgba(0, 0, 0, 0.5)", "-4"]],
