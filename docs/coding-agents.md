@@ -1,0 +1,35 @@
+# Using Stile with coding tools
+
+## Check the changes just made
+
+```sh
+npx --no-install stile scan --changed --fail-on warn         # uncommitted and new files
+npx --no-install stile scan --changed main --fail-on warn    # everything since branching from main
+```
+
+`--changed` only prints: it saves and sends nothing, and its scores cover just those files.
+It reports every finding in a changed file, including older ones. Use `--fail-on error` if that is too strict.
+
+Add to the project's `CLAUDE.md` or `AGENTS.md`:
+
+```md
+After changing UI code, run `npx --no-install stile scan --changed --fail-on warn`
+and fix the findings it reports.
+```
+
+## Ask about past results (MCP)
+
+`stile-mcp` is a read-only MCP server with the tools `latest_scores`, `score_trend`, `findings`,
+`component_usage` and `dependency_versions`. Run one full scan first, then, in Claude Code:
+
+```sh
+claude mcp add stile -e STILE_DB="$PWD/.stile/stile.db" -- npx --no-install stile-mcp
+```
+
+Other stores:
+
+| Set | Reads |
+|---|---|
+| `STILE_DB` | That SQLite file (default `.stile/stile.db`) |
+| `CLICKHOUSE_URL`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | A server's ClickHouse |
+| `STILE_STORE` | `clickhouse`, or your own store module (absolute path) |

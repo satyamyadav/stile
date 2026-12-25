@@ -1,0 +1,110 @@
+/** "stile server": runs ClickHouse, the ingester and Grafana with Docker Compose */
+import { spawnSync } from "child_process";
+import { randomBytes } from "crypto";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import chalk from "chalk";
+
+const ASSETS = ["docker-compose.yml", "clickhouse", "grafana", "ingest"];
+const SECRETS = ["CLICKHOUSE_PASSWORD", "GRAFANA_DB_PASSWORD", "GRAFANA_ADMIN_PASSWORD", "STILE_TOKEN"];
+const PORTS = { STILE_INGEST_PORT: "3001", STILE_GRAFANA_PORT: "3000", STILE_CLICKHOUSE_PORT: "8123" };
+const DESKTOP_DOCKER = "/Applications/Docker.app/Contents/Resources/bin";
+
+export interface ServerOptions {
+  /** Where the settings, passwords and compose files are kept */
+  dir?: string;
+}
+
+export const serverDir = (options: ServerOptions = {}) =>
+  path.resolve(options.dir || process.env["STILE_HOME"] || path.join(os.homedir(), ".stile", "server"));
+
+export function readEnv(file: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const line of fs.readFileSync(file, "utf-8").split("\n")) {
+    const match = /^([A-Z_]+)=(.*)$/.exec(line.trim());
+    if (match) values[match[1]] = match[2];
+  }
+  return values;
+}
+
+/** Creates the passwords and token once; later runs keep them, as the databases were set up with them */
+export function ensureEnv(dir: string): Record<string, string> {
+  const file = path.join(dir, ".env");
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const lines = [
+      ...SECRETS.map((name) => `${name}=${randomBytes(24).toString("hex")}`),
+      ...Object.entries(PORTS).map(([name, port]) => `${name}=${process.env[name] || port}`),
+    ];
+    fs.writeFileSync(file, lines.join("\n") + "\n", { mode: 0o600, flag: "wx" });
+  }
+  return readEnv(file);
+}
+
+/** The compose files, from the installed package or from a release built in this repository */
+function assetsDir(): string {
+  const found = [path.join(__dirname, "../infra"), path.join(__dirname, "../../../dist/release/cli/infra")].find(
+    (dir) => fs.existsSync(path.join(dir, "ingest/stile-ingest.js"))
+  );
+  if (!found) throw new Error(`The server files are not built. In the Stile repository, run "npm run server:up".`);
+  return found;
+}
+
+function compose(dir: string, args: string[], values: Record<string, string>): void {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    // The saved settings win over variables left in the shell
+    ...values,
+  };
+  // Docker Desktop on macOS does not always put its commands on the PATH
+  if (fs.existsSync(DESKTOP_DOCKER)) env["PATH"] = `${env["PATH"]}${path.delimiter}${DESKTOP_DOCKER}`;
+
+  if (spawnSync("docker", ["info"], { env, stdio: "ignore" }).status !== 0) {
+    throw new Error("Docker is not available. Install Docker, start it, and try again.");
+  }
+  const project = process.env["STILE_COMPOSE_PROJECT"] || "stile-server";
+  const run = spawnSync(
+    "docker",
+    ["compose", "-p", project, "--project-directory", dir, "-f", path.join(dir, "docker-compose.yml"), "--profile", "ingest", ...args],
+    { env, stdio: "inherit" }
+  );
+  if (run.status !== 0) throw new Error(`docker compose ${args[0]} failed`);
+}
+
+function existing(options: ServerOptions): { dir: string; values: Record<string, string> } {
+  const dir = serverDir(options);
+  if (!fs.existsSync(path.join(dir, ".env"))) throw new Error(`No server set up in ${dir}. Run "stile server up" first.`);
+  return { dir, values: readEnv(path.join(dir, ".env")) };
+}
+
+export function serverUp(options: ServerOptions = {}): void {
+  const assets = assetsDir();
+  const dir = serverDir(options);
+  const values = ensureEnv(dir);
+  for (const asset of ASSETS) fs.cpSync(path.join(assets, asset), path.join(dir, asset), { recursive: true });
+
+  console.log("Starting ClickHouse, the ingester and Grafana. The first start downloads images.");
+  compose(dir, ["up", "-d", "--wait"], values);
+
+  console.log(chalk.green("\nStile server is running"));
+  console.log(`  Dashboards  http://127.0.0.1:${values["STILE_GRAFANA_PORT"]}  (user "admin")`);
+  console.log(`  Ingester    http://127.0.0.1:${values["STILE_INGEST_PORT"]}`);
+  console.log(`  Passwords   ${path.join(dir, ".env")}  (GRAFANA_ADMIN_PASSWORD)`);
+  console.log(`\nSend a project's scans here: "stile init --server", then`);
+  console.log(`  export STILE_TOKEN=$(stile server token)`);
+}
+
+export function serverDown(options: ServerOptions & { deleteData?: boolean } = {}): void {
+  const { dir, values } = existing(options);
+  compose(dir, ["down", ...(options.deleteData ? ["--volumes"] : [])], values);
+}
+
+export function serverStatus(options: ServerOptions = {}): void {
+  const { dir, values } = existing(options);
+  compose(dir, ["ps"], values);
+}
+
+export function serverToken(options: ServerOptions = {}): void {
+  console.log(existing(options).values["STILE_TOKEN"]);
+}

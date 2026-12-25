@@ -68,6 +68,8 @@
 
 - **R.3** (2026-12-25): CI passes on GitHub for `main` at cedc341
 
+- `stile server up|down|status|token` and `stile init --server`; guides in `docs/` (2026-12-25)
+
 ---
 
 ## Notes

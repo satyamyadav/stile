@@ -59,13 +59,29 @@ fs.writeFileSync(
       license: "MIT",
       engines: { node: ">=22.13" },
       bin: Object.fromEntries(Object.keys(bins).map((name) => [name, `bin/${name}.js`])),
-      files: ["bin"],
+      files: ["bin", "infra"],
       dependencies,
     },
     null,
     2
   ) + "\n"
 );
+// What "stile server" runs. Named one by one, so that infra/.env is never packed
+for (const asset of ["docker-compose.yml", "clickhouse", "grafana"]) {
+  fs.cpSync(path.join(root, "infra", asset), path.join(out, "infra", asset), { recursive: true });
+}
+// The ingester container has no node_modules, so this build holds its dependencies too
+esbuild.buildSync({
+  entryPoints: [path.join(root, "packages/ingest/src/main.ts")],
+  outfile: path.join(out, "infra/ingest/stile-ingest.js"),
+  bundle: true,
+  platform: "node",
+  format: "cjs",
+  target: "node22",
+  alias: Object.fromEntries(packages.map((p) => [`@stile/${p}`, path.join(root, `packages/${p}/src/index.ts`)])),
+  logLevel: "error",
+});
+
 for (const file of ["README.md", "LICENSE"]) fs.copyFileSync(path.join(root, file), path.join(out, file));
 execFileSync("npm", ["pack", "--pack-destination", ".."], { cwd: out, stdio: "inherit" });
 

@@ -51,6 +51,15 @@ describe("stile init", () => {
     expect(config()).toContain(`include: ["{app,components,styles}/**/*.{ts,tsx,js,jsx,css,scss,sass,less}"]`);
   });
 
+  it("adds an active http reporter for a server", () => {
+    write("package.json", `{ "name": "n" }`);
+    jest.spyOn(console, "log").mockImplementation(() => undefined);
+    runInit(root, [], true);
+    expect(fs.readFileSync(path.join(root, "stile.config.js"), "utf-8")).toContain(
+      `\n    ["http", { url: "http://127.0.0.1:3001", token: process.env.STILE_TOKEN, optional: true }],`
+    );
+  });
+
   it("writes the default rules without React", () => {
     write("package.json", `{ "name": "plain" }`);
     const text = config();

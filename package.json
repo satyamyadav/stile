@@ -6,6 +6,7 @@
     "build": "nx run-many --target=build --all",
     "test": "nx run-many --target=test --all",
     "release:pack": "node scripts/release.js",
+    "server:up": "node scripts/release.js && node dist/release/cli/bin/stile.js server up",
     "lint": "nx run-many --target=lint --all",
     "typecheck": "nx run-many --target=typecheck --all",
     "stile": "node packages/cli/bin/stile.js"

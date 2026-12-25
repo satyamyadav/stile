@@ -4,6 +4,13 @@ Stile measures how far a codebase uses its design system: how many components co
 
 Requires Node.js 22.13 or later. Stile is not yet published to npm; install it from this repository. The design is in `agents/TRD.md`.
 
+## Guides
+
+- [Getting started](docs/getting-started.md)
+- [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
+- [Server](docs/server.md)
+- [Local testing](docs/local-testing.md): before the packages are published
+
 ## What it measures
 
 A scan produces three scores, each from 0 to 1, or `null` when there is no data to score:
@@ -35,7 +42,8 @@ npx stile report -o stile-report.html       # HTML report from the local store
 
 | Command | Purpose |
 | --- | --- |
-| `stile init [-p <dir>] [-d <package...>]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has. Fails if the file exists. |
+| `stile init [-p <dir>] [-d <package...>] [--server [url]]` | Create `stile.config.js` listing every setting with its default. It picks `include` from the folders the project has. Fails if the file exists. |
+| `stile server up\|status\|token\|down` | Run ClickHouse, the ingester and Grafana with Docker: see [docs/server.md](docs/server.md). |
 | `stile validate [-c <file>]` | Check the configuration. |
 | `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |
 | `stile scan --fail-on <severity>` | Also exit 1 if there is a finding of `error`, `warn` or `info` severity or above. |
@@ -161,19 +169,16 @@ Reporters and stores follow the same pattern. See `packages/types/src/contracts.
 
 ## Server (optional)
 
-The server side receives reports from many projects and stores them for dashboards and queries. It is built from the same packages.
+Collects reports from many projects into ClickHouse, with Grafana dashboards. With Docker running:
 
-- **`stile-ingest`** receives reports: `POST /reports` (bearer token) and `GET /health`. Environment:
-  - `STILE_TOKENS` (required): comma-separated tokens allowed to send reports.
-  - `STILE_STORE`: `clickhouse` (default) or a module path exporting a store factory.
-  - `CLICKHOUSE_URL` (required for `clickhouse`), `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`.
-  - `STILE_HOST` (default `127.0.0.1`), `STILE_PORT` (default `3001`).
-- **ClickHouse** schema: `infra/clickhouse/init.sql`. **Grafana** dashboards and datasource: `infra/grafana/`.
-- **Compose:** `infra/docker-compose.yml` serves ClickHouse on `127.0.0.1:8123` and Grafana on `127.0.0.1:3000`. Set `CLICKHOUSE_PASSWORD`, `GRAFANA_DB_PASSWORD` (Grafana's read-only database user) and `GRAFANA_ADMIN_PASSWORD` in the environment or in `infra/.env` (never commit it). `CLICKHOUSE_USER` defaults to `stile`.
+```sh
+npx --no-install stile server up        # or, in this repository: npm run server:up
+npx --no-install stile init --server    # in a project
+export STILE_TOKEN=$(npx --no-install stile server token)
+```
 
-A project sends reports with an `http` reporter: `url` is the ingester, `token` one of `STILE_TOKENS`.
-
-The compose setup was checked locally with ClickHouse 26.12 and Grafana 13.4.1. It is not hardened for production: there is no TLS.
+[docs/server.md](docs/server.md) covers the commands, sharing the server, running the parts yourself,
+another database and your own ingest server.
 
 ## MCP server
 

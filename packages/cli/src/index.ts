@@ -3,6 +3,7 @@ import chalk from "chalk";
 import { Command } from "commander";
 import { runReport, runScan, runValidate } from "./commands";
 import { runInit } from "./init";
+import { serverDown, serverStatus, serverToken, serverUp } from "./server";
 
 const program = new Command();
 program.name("stile").description("Measure design system adoption and adherence").version("0.1.0");
@@ -39,6 +40,24 @@ program
   .description("Create stile.config.js")
   .option("-p, --path <dir>", "Project folder", ".")
   .option("-d, --design-system <package...>", "Design system package names", [])
-  .action((options) => guard(async () => runInit(options.path, options.designSystem))());
+  .option("-s, --server [url]", "Also send scans to an ingester (default http://127.0.0.1:3001)")
+  .action((options) => guard(async () => runInit(options.path, options.designSystem, options.server))());
+
+const server = program.command("server").description("Run ClickHouse, the ingester and Grafana with Docker");
+const inDir = (command: Command) =>
+  command.option("--dir <folder>", "Where settings and passwords are kept (default ~/.stile/server)");
+
+inDir(server.command("up").description("Set up and start the server")).action((options) =>
+  guard(async () => serverUp(options))()
+);
+inDir(server.command("down").description("Stop the server, keeping its data"))
+  .option("--delete-data", "Also delete the stored scans and dashboard settings")
+  .action((options) => guard(async () => serverDown(options))());
+inDir(server.command("status").description("Show the server's containers")).action((options) =>
+  guard(async () => serverStatus(options))()
+);
+inDir(server.command("token").description("Print the token that projects send with their scans")).action((options) =>
+  guard(async () => serverToken(options))()
+);
 
 program.parseAsync();

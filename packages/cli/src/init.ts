@@ -45,7 +45,19 @@ function sourceGlobs(root: string): string[] {
 
 const list = (values: unknown[]) => JSON.stringify(values).replace(/","/g, '", "');
 
-export function runInit(dir: string, designSystem: string[]): void {
+/** "--server" without a value means the server that "stile server up" runs */
+function httpReporter(server: string | boolean | undefined): string {
+  if (!server) {
+    return `// ["http", { url: "http://127.0.0.1:3001", token: process.env.STILE_TOKEN, timeout: 30000, retries: 3, backoff: 500 }],`;
+  }
+  const url = server === true ? "http://127.0.0.1:3001" : server;
+  if (!/^https?:\/\//.test(url)) throw new Error("--server must be an http or https URL");
+  // Optional, so that a scan still passes while the server is off
+  return `["http", { url: ${JSON.stringify(url)}, token: process.env.STILE_TOKEN, optional: true }],`;
+}
+
+export function runInit(dir: string, designSystem: string[], server?: string | boolean): void {
+  const http = httpReporter(server);
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`Not a folder: ${path.resolve(dir)}`);
   const target = path.join(dir, "stile.config.js");
   if (fs.existsSync(target)) throw new Error(`${target} already exists`);
@@ -117,7 +129,7 @@ ${loaders.join("\n")}
     ["terminal", { maxFindings: 50 }],
     ["json", { file: "stile-report.json" }],
     ["store", { file: ".stile/stile.db" }],
-    // ["http", { url: "http://127.0.0.1:3001", token: process.env.STILE_TOKEN, timeout: 30000, retries: 3, backoff: 500 }],
+    ${http}
   ],
 
   scoring: {
