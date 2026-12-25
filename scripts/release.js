@@ -66,8 +66,8 @@ fs.writeFileSync(
     2
   ) + "\n"
 );
-// What "stile server" runs. Named one by one, so that infra/.env is never packed
-for (const asset of ["docker-compose.yml", "clickhouse", "grafana"]) {
+// What "stile server" and "stile dashboard" run. Named one by one, so that infra/.env is never packed
+for (const asset of ["docker-compose.yml", "clickhouse", "grafana", "dashboard"]) {
   fs.cpSync(path.join(root, "infra", asset), path.join(out, "infra", asset), { recursive: true });
 }
 // The ingester container has no node_modules, so this build holds its dependencies too

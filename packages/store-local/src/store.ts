@@ -1,7 +1,16 @@
 /** SQLite store built on node:sqlite (TRD section 10). */
 import { mkdirSync } from "fs";
 import { dirname, resolve } from "path";
-import { API_VERSION, Query, Report, ReporterFactory, runQuery, ScoringConfig, Store } from "@stile/types";
+import {
+  API_VERSION,
+  Query,
+  Report,
+  ReporterFactory,
+  runQuery,
+  ScoringConfig,
+  Store,
+  validateReport,
+} from "@stile/types";
 
 interface Statement {
   run(...values: string[]): unknown;
@@ -15,12 +24,29 @@ interface Database {
 }
 
 // Loaded through process so module resolvers that do not know "node:sqlite" are bypassed
-function openDatabase(file: string): Database {
+function openDatabase(file: string, options: { readOnly?: boolean } = {}): Database {
   const { getBuiltinModule } = process as unknown as {
-    getBuiltinModule(id: string): { DatabaseSync: new (file: string) => Database };
+    getBuiltinModule(id: string): { DatabaseSync: new (file: string, options: object) => Database };
   };
   const { DatabaseSync } = getBuiltinModule("node:sqlite");
-  return new DatabaseSync(file);
+  return new DatabaseSync(file, options);
+}
+
+/** The reports of a store whose scan ids are not in "skip", without writing to it; invalid rows are left out */
+export function readReports(file: string, skip: ReadonlySet<string> = new Set()): Report[] {
+  const db = openDatabase(file, { readOnly: true });
+  try {
+    db.exec("PRAGMA busy_timeout = 5000");
+    const one = db.prepare("SELECT report FROM reports WHERE scan_id = ?");
+    return db
+      .prepare("SELECT scan_id FROM reports")
+      .all()
+      .map((row) => String(row["scan_id"]))
+      .filter((id) => !skip.has(id))
+      .flatMap((id) => validateReport(JSON.parse(String(one.all(id)[0]?.["report"]))).report ?? []);
+  } finally {
+    db.close();
+  }
 }
 
 /** "scoring" sets the formulas and weights used for totals across projects */

@@ -13,8 +13,12 @@
     "@stile/reporters": "file:../reporters",
     "@stile/preset-react": "file:../preset-react",
     "@stile/store-local": "file:../store-local",
+    "@stile/ingest": "file:../ingest",
+    "@stile/mcp": "file:../mcp",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "commander": "^11.1.0",
     "chalk": "^4.1.2",
+    "fastify": "^5.12.10",
     "typescript": "~5.9.2",
     "tsconfig-paths": "^4.2.0"
   },

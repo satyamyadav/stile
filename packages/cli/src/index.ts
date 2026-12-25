@@ -61,4 +61,20 @@ inDir(server.command("token").description("Print the token that projects send wi
   guard(async () => serverToken(options))()
 );
 
+const dashboard = program
+  .command("dashboard")
+  .description("Run local dashboards and an MCP server, without Docker (macOS and Linux)")
+  .option("--db <file...>", "Project stores to show (default ./.stile/stile.db, if it exists)")
+  .option("--port <port>", "Dashboard port", "5454")
+  .option("--mcp-port <port>", "Port of the MCP server and ingester", "3002")
+  .option("--dir <folder>", "Where the store, passwords and Shaper are kept (default ~/.stile/dashboard)")
+  // Loaded here so that other commands do not load the servers
+  .action((options) => guard(async () => (await import("./dashboard")).runDashboard(options))());
+dashboard
+  .command("token")
+  .description("Print the token that projects send with their scans")
+  .action((_options, command) =>
+    guard(async () => (await import("./dashboard")).dashboardToken(command.optsWithGlobals()))()
+  );
+
 program.parseAsync();
