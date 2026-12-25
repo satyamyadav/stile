@@ -320,7 +320,9 @@ Node 22.13 or later. `npm run release:pack` bundles `@stile/cli` (with `stile`, 
 
 ### Planned for the next release
 
-Version 0.2.0 is published once these are done. The order is a proposal.
+Version 0.2.0 is published once all of these are done. The order is a proposal.
+
+Every dashboard shows progress, so all data it reads is a time series: each scan is kept with its time, and views plot scores and counts over time.
 
 | Step | Work | Done when |
 |---|---|---|
@@ -331,6 +333,8 @@ Version 0.2.0 is published once these are done. The order is a proposal.
 | 11 | More destinations, ServiceNow first | A scan arrives there through a reporter |
 
 ### Step 8: light dashboard
+
+Preferred: ship Stile's dashboards for an existing light tool with MCP built in. Rill is the candidate, pending a trial. The design below is the fallback if the trial fails.
 
 `stile dashboard` starts one local process, with no Docker:
 
