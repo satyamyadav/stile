@@ -31,7 +31,8 @@ Nothing is installed or sent beyond the project. For no files at all, set `repor
 
 ## With a coding agent
 
-Add to `CLAUDE.md`, `AGENTS.md` or your tool's equivalent:
+`npx skills add satyamyadav/stile` adds a skill for Claude Code and Codex ([details](coding-agents.md#add-the-skill)).
+For another tool, add to its instructions file:
 
 ```md
 After changing UI code, run `npx --no-install stile scan --changed --fail-on warn` and fix what it reports.

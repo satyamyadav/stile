@@ -6,6 +6,14 @@ Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmj
 
 Who it is for and how it compares: [docs/positioning.md](docs/positioning.md).
 
+## Use it from a coding agent
+
+```sh
+npx skills add satyamyadav/stile
+```
+
+Adds a skill for Claude Code, Codex and others, so that they check UI code as they write it ([details](docs/coding-agents.md#add-the-skill)).
+
 ## Guides
 
 - [Setups](docs/setups.md): a complete config for each case
