@@ -1,10 +1,34 @@
 # Stile
 
-Stile measures how far a codebase uses its design system: how many components come from it, how many style values come from design tokens, and how well the code follows your rules. Version 2.0 is a pipeline of replaceable parts: loaders read files, rules check them, reporters send results, and a store keeps history.
+**Is your design system actually being used?**
 
-Requires Node.js 22.13 or later. It is on npm as [`@stile/cli`](https://www.npmjs.com/package/@stile/cli). The design is in `agents/TRD.md`.
+You built components and tokens. Stile shows how much of your product code uses them, where it doesn't, and
+whether that is getting better. It reads your code without running it, and your app code stays as it is.
 
-Who it is for and how it compares: [docs/positioning.md](docs/positioning.md).
+- **One number to track, three to act on.** Adoption (components from your design system), tokens (style values
+  from your tokens) and compliance (your rules), from 0 to 1.
+- **Findings you can fix.** The file, the line and, where one matches, the token to use.
+- **Progress over time.** Each saved scan adds to the history: an HTML report, local charts, or a team dashboard.
+- **Built for AI coding agents.** A skill has Claude Code, Codex and others check UI code as they write it, and
+  ask before inventing a color or size.
+- **Yours to shape.** Add your own rules, scores and destinations without changing Stile.
+- **Local by default.** No account and no server needed. Results are sent only where you configure.
+
+For teams with a React design system, or one built on a UI library such as MUI, Ant Design, Chakra or
+shadcn/ui. [Who it is for and how it compares](docs/positioning.md).
+
+## Quick start
+
+Requires Node.js 22.13 or later.
+
+```sh
+npm install -D @stile/cli
+npx stile init                              # creates stile.config.js and tokens.json
+npx stile scan                              # runs the rules and the reporters
+npx stile report -o stile-report.html       # HTML report from the local store
+```
+
+`init` extends `@stile/preset-react` when `package.json`, or that of a workspace, lists `react`; otherwise it writes the default rules. If only workspaces list it, `include` is set to their `src` folders (or the workspace folder). `-d` takes several packages. `report` needs `"store"` in `reporters` and a prior scan.
 
 ## Use it from a coding agent
 
@@ -26,6 +50,44 @@ Adds a skill for Claude Code, Codex and others, so that they check UI code as th
 - [Server](docs/server.md)
 - [Dashboard](docs/dashboard.md): local charts and MCP without Docker
 - [Local testing](docs/local-testing.md): try a build of this repository
+
+## How it works
+
+```text
+your files → loaders → rules → report + scores → reporters → terminal, file, database, server
+             read      check     (plugins may add to it)      send
+
+                        http reporter → stile-ingest → store (ClickHouse) → Grafana, MCP
+```
+
+`stile scan` runs the first line on your machine or in CI. The second is only for keeping results in one place
+([server](docs/server.md)); without it, the `store` reporter saves history in the project.
+
+| Word | What it is |
+| --- | --- |
+| Scanner | The `stile` CLI: finds the files and runs the stages below |
+| Loader | Reads one kind of file into data that rules understand, such as TypeScript or CSS |
+| Rule | Checks that data. It reports findings (problems) and facts (what was used, such as a component) |
+| Report | The result of one scan: findings, facts, counts and scores |
+| Reporter | Sends the report somewhere. Also called an output or transport |
+| Ingester | `stile-ingest`, a server that receives reports from the `http` reporter |
+| Store | Where reports are kept and queried: SQLite locally, ClickHouse on the server |
+
+## What you can add
+
+A plugin here is code you write or install, then name in the config. Nothing in Stile needs to change.
+
+| Type | Add one to | Name it in | Built in |
+| --- | --- | --- | --- |
+| Loader | read a new kind of file | `loaders` | `ts`, `css`, `manifest` |
+| Rule | check something new | `rules` | `component-usage`, `tokens`, `pattern`, `dependency`, `structure` |
+| Plugin | run before and after a scan, or add to the report | `plugins` | none |
+| Reporter | send results somewhere else | `reporters` | `terminal`, `json`, `store`, `http`, `s3`, `kafka` |
+| Preset | share settings across projects | `extends` | `@stile/preset-react` |
+| Store | keep server results in another database | `STILE_STORE` (environment variable) | ClickHouse |
+
+"Plugin" also has the narrow meaning in the third row: a hook around the scan. [Extending](docs/extending.md)
+shows working code for these.
 
 ## What it measures
 
@@ -56,17 +118,6 @@ scoring: {
 A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked.
 
 The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
-
-## Quick start
-
-```sh
-npm install -D @stile/cli
-npx stile init                              # creates stile.config.js and tokens.json
-npx stile scan                              # runs the rules and the reporters
-npx stile report -o stile-report.html       # HTML report from the local store
-```
-
-`init` extends `@stile/preset-react` when `package.json`, or that of a workspace, lists `react`; otherwise it writes the default rules. If only workspaces list it, `include` is set to their `src` folders (or the workspace folder). `-d` takes several packages. `report` needs `"store"` in `reporters` and a prior scan.
 
 ## Commands
 
@@ -238,6 +289,24 @@ Example client entry (the path is an example):
   }
 }
 ```
+
+## Future scope
+
+Planned, **not built yet**. Each extension will be named for its type, `@stile/<type>-<name>` (community
+packages `stile-<type>-<name>`), and the `plugins` hook will be renamed `hook`, with `plugins` still accepted.
+
+| Type | Planned packages | Later |
+| --- | --- | --- |
+| Loader | `loader-mdx` | `loader-vue`, `loader-svelte` |
+| Rule | `rule-a11y` | |
+| Reporter | `reporter-sarif`, `reporter-markdown`, `reporter-webhook` | |
+| Hook | `hook-owners` (owning team from `CODEOWNERS`) | |
+| Preset | | `preset-next` |
+| Store | | `store-postgres` |
+
+You don't have to wait: you can write any of these today as a file or package of your own.
+[Extending](docs/extending.md) has working code for each type. A new file type also needs a loader that
+converts it into something the rules read.
 
 ## Development
 
