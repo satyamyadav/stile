@@ -59,10 +59,8 @@ function parseOptions(options: HttpOptions | undefined) {
 async function serverError(response: Response, token?: string): Promise<string> {
   try {
     const { error } = (await response.json()) as { error?: unknown };
-    // ServiceNow sends { error: { message } }
-    const text = typeof error === "string" ? error : (error as { message?: unknown } | undefined)?.message;
-    if (typeof text !== "string") return "";
-    const safe = token ? text.split(token).join("[redacted]") : text;
+    if (typeof error !== "string") return "";
+    const safe = token ? error.split(token).join("[redacted]") : error;
     return safe.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").slice(0, MAX_SERVER_ERROR);
   } catch {
     return "";
@@ -77,7 +75,7 @@ function networkFailure(error: unknown, timeout: number): Failure {
   return { reason: cause?.code ? `network error (${cause.code})` : "network error", retry: true };
 }
 
-export interface Delivery {
+interface Delivery {
   target: URL;
   headers: Record<string, string>;
   body: string | Buffer;
@@ -86,12 +84,10 @@ export interface Delivery {
   backoff: number;
   /** Removed from any error text the server sends back */
   secret?: string;
-  /** Why an accepted response is still a failure, if it is */
-  check?: (response: Response) => Promise<string | undefined>;
 }
 
 /** Posts the body, retrying what may pass on another try */
-export async function deliver({ target, headers, body, timeout, retries, backoff, secret, check }: Delivery): Promise<void> {
+async function deliver({ target, headers, body, timeout, retries, backoff, secret }: Delivery): Promise<void> {
   // The query string is left out of messages, as it may hold a secret
   const shown = `${target.origin}${target.pathname}`;
 
@@ -105,9 +101,8 @@ export async function deliver({ target, headers, body, timeout, retries, backoff
         signal: AbortSignal.timeout(timeout),
       });
       if (response.ok) {
-        const reason = await check?.(response);
         await response.body?.cancel().catch(() => undefined);
-        return reason ? { reason, retry: false } : undefined;
+        return undefined;
       }
       const detail = await serverError(response, secret);
       return {

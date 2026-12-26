@@ -158,8 +158,7 @@ This reads code only: it finds a missing `alt`, not low contrast.
 
 ## Other destinations
 
-Add a reporter; see the [reporters table](../README.md#reporters). [ServiceNow](servicenow.md) takes one record per
-scan. `s3` stores one JSON object per scan, `kafka` sends one message:
+Add a reporter; see the [reporters table](../README.md#reporters). `s3` stores one JSON object per scan, `kafka` sends one message:
 
 ```js
 ["s3", { bucket: "stile-scans", region: "eu-west-1" }],          // npm i -D @aws-sdk/client-s3

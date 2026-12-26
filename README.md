@@ -24,7 +24,6 @@ Adds a skill for Claude Code, Codex and others, so that they check UI code as th
 - [Token score](docs/tokens.md): write a token file
 - [Coding tools](docs/coding-agents.md): `--changed`, `--fail-on` and the MCP server
 - [Server](docs/server.md)
-- [ServiceNow](docs/servicenow.md): one record per scan in a table
 - [Dashboard](docs/dashboard.md): local charts and MCP without Docker
 - [Local testing](docs/local-testing.md): try a build of this repository
 
@@ -54,7 +53,7 @@ scoring: {
 },
 ```
 
-A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked. The `servicenow` reporter does not send them.
+A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked.
 
 The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`.
 
@@ -165,7 +164,6 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 | `json` | `file` (default `stile-report.json`, relative to the project root) | Writes the full report as JSON. |
 | `store` | `file` (default `.stile/stile.db`) | Saves the report to a local SQLite database, used by `stile report` and `stile-mcp`. |
 | `http` | `url`, `token?`, `timeout` (30000 ms), `retries` (3), `backoff` (500 ms) | Posts the report to `<url>/reports` with `Authorization: Bearer <token>`. Runs last. |
-| `servicenow` | `url`, `table`, `username`, `password`, and `timeout`, `retries`, `backoff` as for `http` | Adds one record per scan to a ServiceNow table: see [docs/servicenow.md](docs/servicenow.md). Runs last. |
 | `s3` | `bucket`, `prefix` (`stile`), `region`, `endpoint`, `forcePathStyle`, `timeout` (30000 ms) | One JSON object per scan, `<prefix>/<project>/<day>/<scanId>.json`. Install `@aws-sdk/client-s3`; credentials as usual for AWS. |
 | `kafka` | `brokers`, `topic`, `ssl`, `sasl` | One gzipped message per scan, keyed by project. Install `kafkajs`. |
 
