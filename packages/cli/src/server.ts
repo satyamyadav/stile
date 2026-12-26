@@ -95,6 +95,8 @@ export function serverUp(options: ServerOptions = {}): void {
 
   console.log("Starting ClickHouse, the ingester and Grafana. The first start downloads images.");
   compose(dir, ["up", "-d", "--wait"], values);
+  // "up" keeps a running ingester whose program was just replaced by an upgrade
+  compose(dir, ["up", "-d", "--wait", "--force-recreate", "--no-deps", "ingest"], values);
 
   console.log(chalk.green("\nStile server is running"));
   console.log(`  Dashboards  http://127.0.0.1:${values["STILE_GRAFANA_PORT"]}  (user "admin")`);

@@ -99,6 +99,9 @@ export function computeScores(
   return scores;
 }
 
+/** What a custom score may be called; dashboards build queries from the name */
+export const SCORE_NAME = /^[A-Za-z][\w-]*$/;
+
 /** Each of the config's own scores, from the findings of the rules it names */
 export function customScores(
   base: Pick<Counts, "files" | "checkedFiles">, findings: Finding[], config: ScoringConfig

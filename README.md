@@ -158,7 +158,7 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 | `store` | `file` (default `.stile/stile.db`) | Saves the report to a local SQLite database, used by `stile report` and `stile-mcp`. |
 | `http` | `url`, `token?`, `timeout` (30000 ms), `retries` (3), `backoff` (500 ms) | Posts the report to `<url>/reports` with `Authorization: Bearer <token>`. Runs last. |
 | `servicenow` | `url`, `table`, `username`, `password`, and `timeout`, `retries`, `backoff` as for `http` | Adds one record per scan to a ServiceNow table: see [docs/servicenow.md](docs/servicenow.md). Runs last. |
-| `s3` | `bucket`, `prefix` (`stile`), `region`, `endpoint`, `forcePathStyle` | One JSON object per scan, `<prefix>/<project>/<day>/<scanId>.json`. Install `@aws-sdk/client-s3`; credentials as usual for AWS. |
+| `s3` | `bucket`, `prefix` (`stile`), `region`, `endpoint`, `forcePathStyle`, `timeout` (30000 ms) | One JSON object per scan, `<prefix>/<project>/<day>/<scanId>.json`. Install `@aws-sdk/client-s3`; credentials as usual for AWS. |
 | `kafka` | `brokers`, `topic`, `ssl`, `sasl` | One gzipped message per scan, keyed by project. Install `kafkajs`. |
 
 Any reporter also takes `optional: true` (a failure does not fail the scan) and `branches: ["main"]` (send only

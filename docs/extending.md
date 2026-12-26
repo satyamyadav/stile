@@ -197,7 +197,8 @@ in the config file; read it from the environment.
 
 ## Your own database or server
 
-A store saves reports and answers queries. This one uses a file; `runQuery` from `@stile/types` does the
+A store saves reports and answers queries. This one is a sample for small histories, as it reads its whole file
+each time; `runQuery` from `@stile/types` does the
 adding up, so a database store can start the same way and move work into SQL later.
 Install it next to the CLI: `npm i -D @stile/types`.
 

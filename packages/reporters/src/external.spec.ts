@@ -38,6 +38,19 @@ it("puts one object per scan in S3", async () => {
   expect(sent()).toMatchObject({ Bucket: "b", Key: "stile/web_app/2026-12-01/s1.json" });
 });
 
+it("gives up on S3 after the timeout", async () => {
+  library(
+    "@aws-sdk/client-s3",
+    `exports.S3Client = class { send(command, { abortSignal }) {
+       return new Promise((resolve, reject) => abortSignal.addEventListener("abort", () => reject(new Error("aborted")))); } destroy() {} };
+     exports.PutObjectCommand = class {};`
+  );
+  // The signal's own timer does not keep Node running
+  const alive = setTimeout(() => undefined, 1000);
+  await expect(s3({ bucket: "b", timeout: 20 }, run()).send(report)).rejects.toThrow("aborted");
+  clearTimeout(alive);
+});
+
 it("sends one message per scan to Kafka, keyed by project", async () => {
   library(
     "kafkajs",

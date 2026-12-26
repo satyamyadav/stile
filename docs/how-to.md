@@ -36,7 +36,7 @@ include: ["src/**/*.{ts,tsx,css,scss}"],
 
 ```js
 rules: { tokens: { severity: "error" } },          // every finding of the rule
-rules: { tokens: { severity: "info" } },           // reported, but costs no score
+rules: { tokens: { severity: "info" } },           // costs no compliance; the token score still counts it
 scoring: { penalties: { error: 1, warn: 0.1 } },   // how much a finding costs its file
 ```
 
