@@ -32,7 +32,7 @@ a reporter that sends them.
 
 ## Other tools
 
-Checked from their public pages in December 2026; check again before relying on it.
+Based on each tool's public pages, December 2026.
 
 | Tool | What it covers | Choose it when |
 |---|---|---|
@@ -43,7 +43,3 @@ Checked from their public pages in December 2026; check again before relying on 
 
 Where Stile differs: it also measures token use and your own rules, scores can be your own, it runs from one CLI
 with no server, and every stage can be replaced. Its limits next to them: React only, and no prop analytics.
-
-## Not yet tested
-
-The main user above is an assumption. It has not been checked with design system owners.

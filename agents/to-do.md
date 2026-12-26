@@ -4,6 +4,7 @@
 
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
+| 12 | Check the target user with design system owners | `docs/positioning.md` states it, but it is an assumption | Not started |
 
 ---
 
