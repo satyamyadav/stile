@@ -1,5 +1,22 @@
 # Using Stile with coding tools
 
+## Add the skill
+
+In your project:
+
+```sh
+npx skills add satyamyadav/stile
+```
+
+[`skills`](https://github.com/vercel-labs/skills) is a third-party installer. It asks which coding tools you use
+and puts the [Stile skill](../skills/stile/SKILL.md) where each one looks. To do it by hand, copy that file to
+`.claude/skills/stile/` (Claude Code) or `.agents/skills/stile/` (Codex and others).
+
+The agent then reads your design system and tokens before writing UI code, checks its changes, and asks before
+changing rules. If Stile is not set up in the project, it offers to set it up.
+
+For a tool without skills, add the lines under "Check the changes just made" to its instructions file.
+
 ## Check the changes just made
 
 ```sh
