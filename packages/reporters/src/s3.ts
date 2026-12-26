@@ -9,12 +9,15 @@ export interface S3Options {
   /** For S3-compatible storage, such as MinIO */
   endpoint?: string;
   forcePathStyle?: boolean;
+  /** For the whole upload in ms, default 30000 */
+  timeout?: number;
 }
 
 /** One object per scan. Credentials come from the usual AWS places. */
 export const s3: ReporterFactory = (options: S3Options | undefined, run) => {
-  const { bucket, prefix = "stile", region, endpoint, forcePathStyle } = options ?? ({} as S3Options);
+  const { bucket, prefix = "stile", region, endpoint, forcePathStyle, timeout = 30000 } = options ?? ({} as S3Options);
   if (typeof bucket !== "string" || !bucket) throw new Error("s3 reporter: bucket is required");
+  if (!Number.isFinite(timeout) || timeout <= 0) throw new Error("s3 reporter: timeout must be a number above 0");
   const { S3Client, PutObjectCommand } = peer("s3", "@aws-sdk/client-s3", run.root);
   return {
     name: "s3",
@@ -31,7 +34,9 @@ export const s3: ReporterFactory = (options: S3Options | undefined, run) => {
             Key: [...folder, `${scanId}.json`].filter(Boolean).join("/"),
             Body: JSON.stringify(report),
             ContentType: "application/json",
-          })
+          }),
+          // The client itself waits for ever on a server that does not answer
+          { abortSignal: AbortSignal.timeout(timeout) }
         );
       } finally {
         client.destroy();

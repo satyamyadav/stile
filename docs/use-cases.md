@@ -75,7 +75,7 @@ reporters: ["terminal", ["http", { url: "https://stile.example.com", token: proc
 
 ## One small project
 
-The `store` reporter, on by default, keeps every scan in `.stile/stile.db`:
+The `store` reporter, part of the config `stile init` writes, keeps every scan in `.stile/stile.db`:
 
 ```sh
 npx --no-install stile scan        # as often as you like, or daily from a scheduler
@@ -140,6 +140,8 @@ module.exports = {
     if (!/\.[jt]sx$/.test(file.path)) return;
     const config = { parser: "ts", parserOptions: { ecmaFeatures: { jsx: true } }, rules: plugin.configs.recommended.rules };
     for (const m of linter.verify(file.content, config, { filename: file.path })) {
+      // ESLint also reports comments that name other plugins' rules
+      if (!m.ruleId?.startsWith("jsx-a11y/")) continue;
       report({ message: `${m.message} (${m.ruleId})`, line: m.line, column: m.column });
     }
   },

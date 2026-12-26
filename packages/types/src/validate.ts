@@ -1,6 +1,6 @@
 /** Validates a report received from outside (schema version 1). */
 import { Report } from "./contracts";
-import { emptyCounts } from "./scoring";
+import { emptyCounts, SCORE_NAME } from "./scoring";
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -55,8 +55,9 @@ export function validateReport(input: unknown): { report?: Report; problems: str
     }
     const custom = scores["custom"] ?? {};
     check(
-      isObject(custom) && Object.values(custom).every((score) => score === null || Number.isFinite(score)),
-      "scores.custom must hold numbers or nulls"
+      isObject(custom) &&
+        Object.entries(custom).every(([name, score]) => SCORE_NAME.test(name) && (score === null || Number.isFinite(score))),
+      "scores.custom must hold numbers or nulls under plain names"
     );
   } else check(false, "scores must be an object");
 

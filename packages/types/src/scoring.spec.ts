@@ -139,5 +139,7 @@ it("adds the config's own scores, and weighs them into overall only when asked",
   const scan = { scanId: "s", project: "web", timestamp: "2026-12-01T10:00:00.000Z", toolVersion: "1", scoringVersion: "a" };
   const report = { schemaVersion: 1 as const, scan, counts, scores: computeScores(counts, scoring, custom), findings, facts: [], errors: [] };
   expect(validateReport(report).problems).toEqual([]);
+  const quoted = { ...report, scores: { ...report.scores, custom: { 'a"b': 1 } } };
+  expect(validateReport(quoted).problems).toHaveLength(1);
   expect(runQuery([report], { type: "latest" })).toMatchObject({ total: { scores: { custom } } });
 });

@@ -1,7 +1,7 @@
 /** Loading and validating stile.config.js (TRD section 5). */
 import * as fs from "fs";
 import * as path from "path";
-import { DesignSystem, RuleOptions, ScoringConfig, StileConfig } from "@stile/types";
+import { DesignSystem, RuleOptions, ScoringConfig, StileConfig, SCORE_NAME } from "@stile/types";
 import { Builtins, loadModule, resolveExtension } from "./extensions";
 import { readAliases, readPackageAliases } from "./aliases";
 import { readTokens } from "./tokens";
@@ -105,7 +105,7 @@ function validate(config: Partial<StileConfig>): string[] {
   onlyKeys("designSystem", config.designSystem, ["packages", "ignore"]);
   onlyKeys("scoring", config.scoring, ["weights", "penalties", "formulas", "custom"]);
   for (const [name, score] of Object.entries(config.scoring?.custom ?? {})) {
-    if (!/^[A-Za-z][\w-]*$/.test(name) || [...scores, "overall"].includes(name)) {
+    if (!SCORE_NAME.test(name) || [...scores, "overall"].includes(name)) {
       problems.push(`scoring.custom.${name}: use a name of letters, digits, "-" or "_" that is not a built-in score`);
     }
     if (!isStringList(score?.rules) || !score.rules.length) {
