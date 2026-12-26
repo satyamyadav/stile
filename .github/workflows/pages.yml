@@ -18,8 +18,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: docs
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: docs/.vitepress/dist
       - id: deployment
         uses: actions/deploy-pages@v4

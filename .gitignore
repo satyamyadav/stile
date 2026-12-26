@@ -50,3 +50,5 @@ stile-report.html
 
 # Passwords for the compose setup
 infra/.env
+
+docs/.vitepress/cache

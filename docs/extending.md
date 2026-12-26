@@ -1,3 +1,7 @@
+---
+description: Add your own rules, loaders, reporters, presets and stores, with working code for each.
+---
+
 # Extending Stile
 
 From the smallest change to the largest. Use the first level that does the job.
@@ -14,11 +18,11 @@ From the smallest change to the largest. Use the first level that does the job.
 | 8 | A store or server | [Keep results in your own database](#your-own-database-or-server) |
 | 9 | Queries | [Your own charts and AI tools](#dashboards-and-ai-tools) |
 
-All code below is in [examples/extend](examples/extend), one project that uses every extension point. A test runs it.
+The code below is tested with every release.
 Names in `rules`, `plugins`, `reporters`, `extends` and `loaders` are built-ins, paths (starting with `./`) or
 packages installed in the project. Modules are CommonJS; in a project with `"type": "module"`, name them `.cjs`.
 Each rule, loader, plugin and reporter states `apiVersion: 1`. The types are in
-[contracts.ts](../packages/types/src/contracts.ts) and in the `@stile/types` package.
+the `@stile/types` package.
 
 Extensions and the config are code that runs on your machine and in CI. Read what you install.
 
@@ -38,7 +42,7 @@ scoring: {
 },
 ```
 
-Custom scores are described in the [README](../README.md#your-own-scores). All settings: the config `stile init` writes.
+Custom scores are described in the [scores](scores.md#your-own-scores). All settings: [configuration](config.md).
 
 ## Rules without code
 
@@ -56,7 +60,7 @@ rules: {
 ## Write a rule
 
 A rule reports findings (problems) and facts (things to count). `checks: true` makes its files count towards
-`compliance`. [no-inline-style.js](examples/extend/rules/no-inline-style.js) walks the syntax tree:
+`compliance`. This one walks the syntax tree:
 
 ```js
 // A rule on the TypeScript syntax tree
@@ -123,8 +127,24 @@ loaders: [{ test: /\.i18n\.json$/, use: "./loaders/json.js" }],   // tried befor
 rules: { "./rules/empty-translation.js": {} },
 ```
 
-The files must match `include`. The rule is [empty-translation.js](examples/extend/rules/empty-translation.js). If a loader
-changes positions (a `.vue` or `.mdx` compiler), return a `sourceMap` so findings point at the original.
+The files must match `include`. The rule reads what the loader returned:
+
+```js
+// A rule for what the loader above returns
+module.exports = {
+  name: "empty-translation",
+  apiVersion: 1,
+  accepts: ["json"],
+  checks: true,
+  run({ input, report }) {
+    for (const [key, text] of Object.entries(input.data)) {
+      if (!text) report({ message: `No text for "${key}"` });
+    }
+  },
+};
+```
+
+If a loader changes positions (a `.vue` or `.mdx` compiler), return a `sourceMap` so findings point at the original.
 
 ## Share settings with a preset
 

@@ -1,0 +1,31 @@
+:root {
+  --vp-code-color: var(--vp-c-text-1);
+  --vp-font-family-base: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --vp-font-family-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --vp-c-brand-1: #b8004a;
+  --vp-c-brand-2: #cf1a62;
+  --vp-c-brand-3: #b8004a;
+  --vp-c-brand-soft: rgb(184 0 74 / 0.1);
+  --vp-c-text-1: #06222e;
+  --vp-c-text-2: #35525e;
+  --vp-c-bg-alt: #eef7fa;
+  --vp-c-bg-soft: #eef7fa;
+  --vp-c-divider: #cfe3ea;
+  --vp-c-gutter: #cfe3ea;
+  --vp-layout-max-width: 1360px;
+}
+.dark {
+  --vp-c-brand-1: #ff8ab5;
+  --vp-c-brand-2: #ffa6c7;
+  --vp-c-brand-3: #c2185b;
+  --vp-c-brand-soft: rgb(255 138 181 / 0.14);
+  --vp-c-text-1: #e6f5fa;
+  --vp-c-text-2: #a9c6d1;
+  --vp-c-bg: #06222e;
+  --vp-c-bg-alt: #041a24;
+  --vp-c-bg-soft: #0d3040;
+  --vp-c-bg-elv: #0d3040;
+  --vp-c-divider: #24505f;
+  --vp-c-gutter: #041a24;
+}
+.vp-doc img { border: 1px solid var(--vp-c-divider); border-radius: 10px; }

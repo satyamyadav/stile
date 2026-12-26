@@ -1,4 +1,8 @@
-# What Stile is for
+---
+description: The problem Stile solves, who it is for, and how it compares with other tools.
+---
+
+# Why Stile
 
 ## The problem
 

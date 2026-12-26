@@ -1,3 +1,7 @@
+---
+description: Short answers for common config changes, and what to check when a result looks wrong.
+---
+
 # How to
 
 Short answers about the config. Run commands as `npx --no-install stile ...`. Whole configs: [setups](setups.md).
@@ -51,7 +55,7 @@ stile scan --changed origin/main --fail-on warn # only files changed since the b
 
 ## Change the scores
 
-Weights, formulas and your own scores: [README](../README.md#your-own-scores). Changing them changes the
+Weights, formulas and your own scores: [scores](scores.md#your-own-scores). Changing them changes the
 `scoringVersion` in reports, so compare scans with the same one.
 
 ## Keep history and see it
@@ -79,7 +83,7 @@ rules: { pattern: [{ id: "no-moment", import: "moment", message: "Use date-fns",
 ```
 
 `prop: "Box.sx"` and `text: "!important"` work the same way. File placement and names: the `structure` rule in
-the [README](../README.md#rules). Anything else: [write a rule](extending.md#write-a-rule).
+[rules](rules.md). Anything else: [write a rule](extending.md#write-a-rule).
 
 ## When something looks wrong
 

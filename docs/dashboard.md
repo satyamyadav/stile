@@ -1,4 +1,13 @@
-# Dashboard: charts and MCP without Docker
+---
+description: See your scores over time on your own machine, without Docker.
+---
+
+# Local dashboard
+
+Charts of every score over time, on your own machine and without Docker.
+
+![Local dashboard with score charts for three demo projects](./images/dashboard.png)
+*Three demo projects, with sample dates.*
 
 ```
 project stores (--db) ─copied─> dashboard store <── http reporter (:3002)
