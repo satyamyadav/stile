@@ -1,9 +1,11 @@
 # Changes
 
-## Unreleased
+## 0.3.0
 
 - **Removed:** the `servicenow` reporter. A config that names it no longer loads: delete that entry, or send
   scans with `http`, `kafka` or a reporter of your own.
+- README: what Stile is for, how it works, and what is planned.
+- The npm pages link to the repository, the website and the guides.
 
 ## 0.2.0
 
