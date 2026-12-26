@@ -14,6 +14,12 @@ const bins = {
   "stile-ingest": "packages/ingest/src/main.ts",
   "stile-mcp": "packages/mcp/src/main.ts",
 };
+// npm needs the repository to resolve the README's relative links
+const links = {
+  homepage: "https://satyamyadav.github.io/stile/",
+  repository: { type: "git", url: "git+https://github.com/satyamyadav/stile.git" },
+  bugs: "https://github.com/satyamyadav/stile/issues",
+};
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf-8"));
 
 const packages = fs
@@ -57,6 +63,7 @@ fs.writeFileSync(
       version: read("packages/cli/package.json").version,
       description: "Measure design system adoption and adherence",
       license: "MIT",
+      ...links,
       engines: { node: ">=22.13" },
       bin: Object.fromEntries(Object.keys(bins).map((name) => [name, `bin/${name}.js`])),
       files: ["bin", "infra"],
@@ -105,6 +112,7 @@ fs.writeFileSync(
       version: read("packages/types/package.json").version,
       description: "Contracts for Stile extensions",
       license: "MIT",
+      ...links,
       main: "index.js",
       types: "index.d.ts",
     },

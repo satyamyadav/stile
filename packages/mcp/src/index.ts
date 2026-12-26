@@ -10,7 +10,7 @@ const project = z.string().optional().describe("Only this project; all projects 
 const limit = z.number().int().min(1).max(1000).optional().describe("Most rows to return (default 100)");
 
 export function createMcpServer(store: Pick<Store, "query">): McpServer {
-  const server = new McpServer({ name: "stile", version: "0.2.0" });
+  const server = new McpServer({ name: "stile", version: "0.3.0" });
 
   // The SDK's generic signature over zod shapes is too deep for the compiler
   const register = server.registerTool.bind(server) as (

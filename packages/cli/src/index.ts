@@ -6,7 +6,7 @@ import { runInit } from "./init";
 import { serverDown, serverStatus, serverToken, serverUp } from "./server";
 
 const program = new Command();
-program.name("stile").description("Measure design system adoption and adherence").version("0.2.0");
+program.name("stile").description("Measure design system adoption and adherence").version("0.3.0");
 
 /** Prints the message only: error objects can carry request details */
 const guard = (work: () => Promise<number | void>) => async () => {
