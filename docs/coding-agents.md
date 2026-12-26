@@ -1,4 +1,8 @@
-# Using Stile with coding tools
+---
+description: Have Claude Code, Codex and other coding agents follow your design system and check their own changes.
+---
+
+# Coding agents
 
 ## Add the skill
 
@@ -9,8 +13,8 @@ npx skills add satyamyadav/stile
 ```
 
 [`skills`](https://github.com/vercel-labs/skills) is a third-party installer. It asks which coding tools you use
-and puts the [Stile skill](../skills/stile/SKILL.md) where each one looks. To do it by hand, copy that file to
-`.claude/skills/stile/` (Claude Code) or `.agents/skills/stile/` (Codex and others).
+and puts the Stile skill where each one looks: `.claude/skills/stile/` for Claude Code, `.agents/skills/stile/` for Codex
+and others.
 
 The agent then reads your design system and tokens before writing UI code, checks its changes, and asks before
 changing rules. If Stile is not set up in the project, it offers to set it up.

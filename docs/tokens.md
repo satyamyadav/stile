@@ -1,4 +1,8 @@
-# Token score
+---
+description: Write a token file, connect it, and see how code is matched to your design tokens.
+---
+
+# Tokens
 
 The token score is the share of style values that come from your design tokens:
 

@@ -1,0 +1,22 @@
+---
+description: Follow a library migration or a React upgrade across projects until it is done.
+---
+
+# Migrations and upgrades
+
+Know how much is left to move, and which projects are behind.
+
+## Set it up
+
+Track which projects are on which version, and ban what you are moving away from:
+
+```js
+rules: {
+  dependency: { track: ["react", "@acme/ui"] },
+  pattern: [{ id: "old-button", import: "@acme/legacy-button", message: "Use Button from @acme/ui" }],
+},
+```
+
+Both dashboards chart projects per version over time. The count of `pattern` findings shows what is left to move.
+
+Give the migration a score of its own with `scoring.custom`: the whole config is in [setups](setups.md#a-migration-or-upgrade).

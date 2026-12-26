@@ -1,4 +1,10 @@
-# Server: dashboards across projects
+---
+description: Collect results from many projects and follow them in Grafana, on your own server.
+---
+
+# Team server
+
+One place for the results of all your projects, with Grafana dashboards. You run it on your own machine or server.
 
 ```
 stile scan -> http reporter -> ingester (:3001) -> ClickHouse (:8123) <- Grafana (:3000)
@@ -11,8 +17,7 @@ One project on one machine does not need it: the `store` reporter and `stile rep
 Needs Docker, installed and running.
 
 ```sh
-npx --no-install stile server up     # from a project that has the CLI installed
-npm run server:up                    # or from the Stile repository
+npx --no-install stile server up
 ```
 
 This creates passwords and a token, starts ClickHouse, the ingester and Grafana, and waits until they are healthy.
@@ -33,8 +38,6 @@ the MCP server can (see [coding tools](coding-agents.md)).
 | `stile server token` | Prints the token that projects send |
 | `stile server down` | Stops the services and keeps the data |
 | `stile server down --delete-data` | Also deletes stored scans and Grafana settings |
-
-From the repository, replace `stile` with `node dist/release/cli/bin/stile.js`.
 
 - Files are kept in `~/.stile/server`; change it with `--dir` or `STILE_HOME`. A server set up in another folder gets its own
   Docker containers and data. Folders set up with 0.1.x share those of the default server, so `down --delete-data` is
@@ -78,10 +81,12 @@ given to the ingester, comma-separated, in `STILE_TOKENS`.
 
 ## Run the parts yourself
 
-- ClickHouse schema: `infra/clickhouse/init.sql` (the ingester also creates missing tables).
-- Grafana datasource and dashboards: `infra/grafana/`.
-- ClickHouse and Grafana only: `docker compose -f infra/docker-compose.yml up -d`, with
-  `CLICKHOUSE_PASSWORD`, `GRAFANA_DB_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in `infra/.env`.
+The files `stile server up` uses are in `node_modules/@stile/cli/infra`.
+
+- ClickHouse schema: `clickhouse/init.sql` (the ingester also creates missing tables).
+- Grafana datasource and dashboards: `grafana/`.
+- ClickHouse and Grafana only: `docker compose -f docker-compose.yml up -d clickhouse grafana`, with
+  `CLICKHOUSE_PASSWORD`, `GRAFANA_DB_PASSWORD` and `GRAFANA_ADMIN_PASSWORD` in an `.env` file next to it.
 - Ingester: `stile-ingest`, configured by `STILE_TOKENS`, `CLICKHOUSE_URL`, `CLICKHOUSE_USER`,
   `CLICKHOUSE_PASSWORD`, `STILE_HOST`, `STILE_PORT` and `STILE_STORE`.
 
@@ -104,8 +109,8 @@ STILE_STORE=/path/to/my-store.js STILE_TOKENS=<token> stile-ingest
 STILE_STORE=/path/to/my-store.js stile-mcp
 ```
 
-The factory receives the environment. `Store`, `Query` and `QueryResult` are in
-`packages/types/src/contracts.ts`. The Grafana dashboards are written for ClickHouse.
+The factory receives the environment. The types `Store`, `Query` and `QueryResult` are in
+`@stile/types`. The Grafana dashboards are written for ClickHouse.
 
 ## Your own ingest server
 

@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Documentation moved from the README to https://satyamyadav.github.io/stile/.
+
 ## 0.3.0
 
 - **Removed:** the `servicenow` reporter. A config that names it no longer loads: delete that entry, or send

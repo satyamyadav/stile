@@ -1,22 +1,67 @@
+---
+description: A complete, tested config for each common case.
+---
+
 # Setups
 
 A complete config for each common case. Copy the one closest to yours to `stile.config.js`, change the names,
-and check it with `npx --no-install stile validate`. A test scans with each of them.
+and check it with `npx --no-install stile validate`. These configs are tested with every release.
 `stile init` writes a config with every setting, if you would rather start there.
 
-| Your case | Config | Then run |
-|---|---|---|
-| Try it, keep nothing | [cli-only](examples/setups/cli-only.config.js) | `stile scan` |
-| A coding agent | [coding-agent](examples/setups/coding-agent.config.js) | `stile scan --changed --fail-on warn` |
-| One project, with history | [small-project](examples/setups/small-project.config.js) | `stile scan`, then `stile report` or `stile dashboard` |
-| Design system inside the repository (shadcn) | [in-repo-design-system](examples/setups/in-repo-design-system.config.js) | `stile scan` |
-| Monorepo | [monorepo](examples/setups/monorepo.config.js) | `stile scan` at the root |
-| A team, many projects | [team-project](examples/setups/team-project.config.js) and [shared-preset.js](examples/setups/shared-preset.js) | `stile server up` once, then `stile scan` in each |
-| Block problems in pull requests | [pull-request-gate](examples/setups/pull-request-gate.config.js) | `stile scan --changed origin/main --fail-on error` |
-| A library migration or upgrade | [migration](examples/setups/migration.config.js) | `stile scan` regularly |
+Run each command as `npx --no-install stile ...`. The steps around these configs, such as the CI file, are in
+[ways to use it](use-cases.md).
 
-Run each command as `npx --no-install stile ...`. The steps around these configs (CI file, agent instructions,
-server) are in [ways to use it](use-cases.md).
+## Try it, keep nothing
 
-`monorepo` gives one score. For a score per app, put a config in each app with its own `project` name, and
+Run it with `stile scan`.
+
+<<< ./examples/setups/cli-only.config.js
+
+## A coding agent
+
+Run it with `stile scan --changed --fail-on warn`.
+
+<<< ./examples/setups/coding-agent.config.js
+
+## One project, with history
+
+Run it with `stile scan`, then `stile report` or `stile dashboard`.
+
+<<< ./examples/setups/small-project.config.js
+
+## Design system inside the repository
+
+Run it with `stile scan`.
+
+<<< ./examples/setups/in-repo-design-system.config.js
+
+## Monorepo
+
+Run it with `stile scan` at the root.
+
+<<< ./examples/setups/monorepo.config.js
+
+This gives one score. For a score per app, put a config in each app with its own `project` name, and
 point `designSystem.packages` at the shared package (`"../../packages/ui"` or its name).
+
+## A team, many projects
+
+Run it with `stile server up` once, then `stile scan` in each.
+
+<<< ./examples/setups/team-project.config.js
+
+`shared-preset.js`, which every project of the team uses:
+
+<<< ./examples/setups/shared-preset.js
+
+## Block problems in pull requests
+
+Run it with `stile scan --changed origin/main --fail-on error`.
+
+<<< ./examples/setups/pull-request-gate.config.js
+
+## A migration or upgrade
+
+Run it with `stile scan` regularly.
+
+<<< ./examples/setups/migration.config.js
