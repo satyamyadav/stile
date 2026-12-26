@@ -8,6 +8,8 @@ Who it is for and how it compares: [docs/positioning.md](docs/positioning.md).
 
 ## Guides
 
+- [Setups](docs/setups.md): a complete config for each case
+- [How to](docs/how-to.md): design system, tokens, scores, CI, troubleshooting
 - [Ways to use it](docs/use-cases.md): CLI only, coding agents, CI, one project or many, dashboards
 - [Extending](docs/extending.md): from config to your own rules, reporters and database
 - [Getting started](docs/getting-started.md)

@@ -46,3 +46,30 @@ it("runs every kind of extension in docs/examples/extend", async () => {
     fs.rmSync(project, { recursive: true, force: true });
   }
 });
+
+const setups = path.join(repository, "docs/examples/setups");
+
+it.each(fs.readdirSync(setups).filter((f) => f.endsWith(".config.js")))("scans with the %s setup", async (setup) => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "stile-setup-"));
+  try {
+    fs.cpSync(setups, project, { recursive: true });
+    fs.copyFileSync(path.join(project, setup), path.join(project, "stile.config.js"));
+    const source = 'import { Button } from "@acme/ui";\nexport const App = () => <Button>Save</Button>;\n';
+    for (const file of ["src/App.tsx", "src/components/ui/button.tsx", "apps/web/src/App.tsx", "packages/ui/index.tsx"]) {
+      fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
+      fs.writeFileSync(path.join(project, file), source);
+    }
+    fs.writeFileSync(path.join(project, "package.json"), "{}");
+    fs.writeFileSync(path.join(project, "tokens.json"), '{ "color": { "primary": { "$value": "#0055ff" } } }');
+    let output = "";
+    const status = await new Promise((resolve) => {
+      const child = spawn("node", [cli, "scan"], { cwd: project });
+      child.stdout.on("data", (chunk) => (output += chunk));
+      child.stderr.on("data", (chunk) => (output += chunk));
+      child.on("close", resolve);
+    });
+    expect({ status, output }).toMatchObject({ status: 0 });
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+});
