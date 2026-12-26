@@ -29,7 +29,11 @@ Then check `designSystem.packages` with the user: `init` guesses it. Add `.stile
 
 - Import components from the design system. Build your own only when it has none that fits, and say so.
 - Use tokens for color, spacing, font size and radius, not literal values.
-- A value with no token is a design decision: ask the user. Don't invent a token.
+- **Before you write a color, spacing, font size or radius, find its token. None fits? Stop and ask first.** That
+  includes built-in palette classes such as `text-orange-500`, literal values such as `#f97316` or `12px`, and
+  adding a token. Say which value you need and offer the closest existing tokens. If you can't get an answer, leave
+  that style out, finish the rest, and end with the question. A request naming a color ("orange") does not choose
+  the value.
 
 ## After changing UI code
 
@@ -42,7 +46,7 @@ It checks files with uncommitted and new changes, only prints, and exits 1 on a 
 
 - Fix what your change caused, then run it again.
 - It reports every finding in a changed file, including older ones. Mention those; don't fix them unasked.
-- `use token <name>`: use that token. `no token has this value`: ask.
+- `use token <name>`: use that token. `no token has this value`: take the value out and ask, as above.
 - Never pass a scan by editing `stile.config.js`, the token file or the rules, or by excluding files. If a finding
   looks wrong, say so and let the user decide.
 
