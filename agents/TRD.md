@@ -330,7 +330,7 @@ Every dashboard shows progress, so all data it reads is a time series: each scan
 | 8 | Light dashboard with MCP built in (below) | One command shows several projects without Docker, and an AI tool connected to it answers questions about them |
 | 9 | Better dashboards: adoption per design system and custom scoring in Grafana and MCP | Their numbers match `stile report`. Grafana totals cannot run custom formulas, so across several projects they average the stored scores |
 | 10 | Tracking across projects and versions, such as React and design system versions | A version change shows over time |
-| 11 | More destinations, ServiceNow first | A scan arrives there through a reporter |
+| 11 | More destinations | A scan arrives there through a reporter |
 
 ### Step 8: light dashboard
 

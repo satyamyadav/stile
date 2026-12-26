@@ -117,4 +117,4 @@ Point the `http` reporter at it. It must accept:
 
 Answer 2xx. The CLI retries on 429 and 5xx and does not follow redirects.
 
-For another protocol (a queue, ServiceNow), write a reporter with a `send(report)` method and name it in `reporters`.
+For another protocol (such as a queue), write a reporter with a `send(report)` method and name it in `reporters`.

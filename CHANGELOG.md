@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- **Removed:** the `servicenow` reporter. A config that names it no longer loads: delete that entry, or send
+  scans with `http`, `kafka` or a reporter of your own.
+
 ## 0.2.0
 
 **You may see more warnings than with 0.1.1** on the same code: the `tokens` rule now follows variables to their
