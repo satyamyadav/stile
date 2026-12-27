@@ -16,7 +16,10 @@ it("runs every kind of extension in docs/examples/extend", async () => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "stile-extend-"));
   fs.cpSync(path.join(repository, "docs/examples/extend"), project, { recursive: true });
   // A real project has these installed
-  fs.symlinkSync(path.join(repository, "node_modules"), path.join(project, "node_modules"));
+  fs.mkdirSync(path.join(project, "node_modules/typescript"), { recursive: true });
+  fs.symlinkSync(path.join(repository, "node_modules/@stile"), path.join(project, "node_modules/@stile"));
+  // The project's TypeScript may be any version, so a rule must not use it on Stile's tree
+  fs.writeFileSync(path.join(project, "node_modules/typescript/index.js"), 'throw new Error("not the TypeScript of Stile");');
   let posted = "";
   const hook = http.createServer((request, response) => {
     request.on("data", (chunk) => (posted += chunk));

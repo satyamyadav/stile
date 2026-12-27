@@ -37,6 +37,31 @@ describe("review regressions", () => {
     expect(stile("validate").status).toBe(0);
   });
 
+  it("validate rejects the placeholder design system of init", () => {
+    write("package.json", "{}");
+    expect(stile("init").status).toBe(0);
+    const { status, output } = stile("validate");
+    expect(status).toBe(1);
+    expect(output).toContain('still has the placeholder "@your-org/design-system"');
+    config({ designSystem: { packages: [] }, rules: { tokens: {} } });
+    expect(stile("validate").status).toBe(0);
+  });
+
+  it("names the preset reporters that the project's own list replaces", () => {
+    write("src/a.ts", "export const a = 1;");
+    write("preset.js", `module.exports = { reporters: ["terminal", ["http", { url: "http://127.0.0.1:9" }]] };`);
+    config({ ...base, extends: ["./preset.js"], reporters: ["terminal"], rules: { tokens: {} } });
+    for (const command of ["validate", "scan"]) {
+      const { status, output } = stile(command);
+      expect(status).toBe(0);
+      expect(output).toContain("Preset reporters not used: http.");
+    }
+    config({ ...base, extends: ["./preset.js"], reporters: undefined, rules: { tokens: {} } });
+    const { status, output } = stile("validate");
+    expect(status).toBe(0);
+    expect(output).not.toContain("not used");
+  });
+
   it.each(["src/legacy", "src/legacy/", "**/legacy", "./src/legacy"])("excludes the folder %s", (pattern) => {
     write("src/a.ts", "export const a = 1;");
     write("src/legacy/old.ts", "export const b = 1;");

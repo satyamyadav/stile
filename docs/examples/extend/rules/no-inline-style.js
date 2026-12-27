@@ -1,5 +1,7 @@
 // A rule on the TypeScript syntax tree
-const ts = require("typescript");
+const { createRequire } = require("module");
+// Stile's own TypeScript, which made the tree: node kinds have other numbers in other versions
+const ts = createRequire(require.resolve("@stile/cli/package.json"))("typescript");
 
 module.exports = {
   name: "no-inline-style",

@@ -38,7 +38,8 @@ module.exports = {
 | `reporters` | Names or `[name, options]`. Default `["terminal", "json"]`. See [reporters](reporters.md). |
 | `scoring` | `{ weights, penalties, formulas, custom }`: see [scores](scores.md). |
 
-Your settings override presets; `rules`, `designSystem` and `scoring` merge by key.
+Your settings override presets; `rules`, `designSystem` and `scoring` merge by key. `reporters` replaces the preset's
+whole list; `stile scan` and `stile validate` name the ones left out.
 
 ## Design system in the repository
 
