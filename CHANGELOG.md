@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.3.1
 
 - `stile validate` fails while `designSystem.packages` still has the placeholder that `stile init` writes.
 - `stile scan` and `stile validate` say which reporters of a preset are not used because the project lists its own.
