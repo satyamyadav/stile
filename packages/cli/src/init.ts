@@ -16,6 +16,9 @@ const NOT_SOURCE = [
   "scripts", "test", "tests", "__tests__", "__mocks__", "e2e", "cypress",
 ];
 
+/** Written when no design system is found; "stile validate" rejects it */
+export const PLACEHOLDER_PACKAGE = "@your-org/design-system";
+
 const usesReact = (manifest: Record<string, any>) =>
   Boolean(manifest.dependencies?.react || manifest.peerDependencies?.react);
 
@@ -121,7 +124,7 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
   const ignore = react ? preset.designSystem?.ignore ?? [] : [];
   const track = (preset.rules?.["dependency"] as { track: string[] }).track;
   const detected = designSystem.length ? undefined : detectDesignSystem(root);
-  const packages = designSystem.length ? designSystem : detected?.entries ?? ["@your-org/design-system"];
+  const packages = designSystem.length ? designSystem : detected?.entries ?? [PLACEHOLDER_PACKAGE];
   const token = tokens ? tokenFile(root) : {};
   const loaders = defaultLoaders.map(({ test, use }) => `    { test: ${test}, use: ${JSON.stringify(use)} },`);
   // An ES module project cannot load a CommonJS config

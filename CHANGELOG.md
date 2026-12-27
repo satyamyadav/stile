@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `stile validate` fails while `designSystem.packages` still has the placeholder that `stile init` writes.
+- `stile scan` and `stile validate` say which reporters of a preset are not used because the project lists its own.
+- The example rule in the guide to extending Stile uses Stile's own TypeScript. If you copied it, copy its first
+  lines again: with another TypeScript version in the project it crashed or found nothing.
 - Documentation moved from the README to https://satyamyadav.github.io/stile/.
 
 ## 0.3.0

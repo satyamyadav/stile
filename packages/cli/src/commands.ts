@@ -5,9 +5,17 @@ import chalk from "chalk";
 import { changedFiles, createPipeline, deliver, loadConfig, scan } from "@stile/core";
 import { createLocalStore, renderHtmlReport } from "@stile/store-local";
 import { builtins, defaults } from "./builtins";
+import { PLACEHOLDER_PACKAGE } from "./init";
 
 function setUp(configPath: string) {
   return createPipeline(loadConfig(configPath, builtins, defaults), builtins);
+}
+
+function noteReplacedReporters({ replacedReporters }: { replacedReporters: string[] }): void {
+  if (!replacedReporters.length) return;
+  console.error(chalk.yellow(
+    `Preset reporters not used: ${replacedReporters.join(", ")}. The "reporters" in your config replace the preset's list.`
+  ));
 }
 
 const SEVERITIES = ["info", "warn", "error"];
@@ -35,6 +43,7 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
       ? printing
       : [{ reporter: builtins.reporters["terminal"](undefined, pipeline.run), optional: false }];
   }
+  if (!only) noteReplacedReporters(pipeline.config);
   const report = await scan(pipeline, new Date(), { only });
   if (only && !report.counts.files && !report.errors.length) {
     console.log("No changed files to scan");
@@ -61,7 +70,13 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
 }
 
 export function runValidate(configPath: string): void {
-  setUp(configPath);
+  const { config } = setUp(configPath);
+  if (config.designSystem.packages.includes(PLACEHOLDER_PACKAGE)) {
+    throw new Error(
+      `"designSystem.packages" still has the placeholder "${PLACEHOLDER_PACKAGE}": name your design system, or use [] if there is none`
+    );
+  }
+  noteReplacedReporters(config);
   console.log(chalk.green("Configuration is valid"));
 }
 

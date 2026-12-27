@@ -64,7 +64,9 @@ A rule reports findings (problems) and facts (things to count). `checks: true` m
 
 ```js
 // A rule on the TypeScript syntax tree
-const ts = require("typescript");
+const { createRequire } = require("module");
+// Stile's own TypeScript, which made the tree: node kinds have other numbers in other versions
+const ts = createRequire(require.resolve("@stile/cli/package.json"))("typescript");
 
 module.exports = {
   name: "no-inline-style",
@@ -99,6 +101,9 @@ rules: { "./rules/no-inline-style.js": {} },
 | `report(finding)` | `message`, and optionally `severity`, `line`, `column` |
 | `fact(fact)` | `kind`, `name`, and optionally `value`, `count`, `data` |
 | `share(key, value)`, `use(key)` | Pass data to later rules on the same file; list the earlier rule in `after` |
+
+A rule that uses `typescript` must load Stile's copy, as above. With the project's own version it can crash, or find
+nothing without an error.
 
 `validate(options)` returns problems with the options. `files` adds globs outside `include`.
 
@@ -167,7 +172,9 @@ module.exports = {
 module.exports = { project: "web", extends: ["@stile/preset-react", "@acme/stile-preset"] };
 ```
 
-Your own settings override the preset; `rules`, `designSystem` and `scoring` merge by key.
+Your own settings override the preset; `rules`, `designSystem` and `scoring` merge by key. A project that lists
+`reporters` replaces the preset's whole list: leave `reporters` out to use the preset's. `stile init` writes a list, so
+delete it. `stile scan` and `stile validate` name the preset reporters that are left out.
 
 ## Add to the report
 

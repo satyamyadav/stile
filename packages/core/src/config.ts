@@ -18,6 +18,8 @@ export interface ResolvedConfig {
   rules: Record<string, Exclude<RuleOptions, false>>;
   plugins: Array<[string, any]>;
   reporters: Array<[string, any]>;
+  /** Reporters of the presets that the project's own list leaves out */
+  replacedReporters: string[];
   scoring: ScoringConfig;
 }
 
@@ -201,6 +203,9 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
     if (options !== false) rules[name] = options;
   }
 
+  const reporters = toPairs(raw.reporters ?? config.reporters ?? []);
+  const presetReporters = toPairs(expand({ extends: raw.extends }, builtins, root).reporters ?? []);
+
   const include = config.include ?? ["src/**/*"];
   const { packages, paths } = splitDesignSystem(config.designSystem?.packages ?? [], root);
   const folders = projectFolders(root, include, paths);
@@ -228,7 +233,8 @@ export function loadConfig(configPath: string, builtins: Builtins, defaults: Par
     loaders: config.loaders ?? [],
     rules,
     plugins: toPairs(config.plugins ?? []),
-    reporters: toPairs(raw.reporters ?? config.reporters ?? []),
+    reporters,
+    replacedReporters: presetReporters.map(([name]) => name).filter((name) => !reporters.some(([own]) => own === name)),
     scoring: config.scoring ?? {},
   };
 }
