@@ -61,6 +61,9 @@ npx --no-install stile scan --changed origin/main --json > stile-changes.json &&
   jq -e 'all(.findings[]; .added | not)' stile-changes.json
 ```
 
+Without `--changed`, `stile scan --json` scans the whole project and prints it in the same way, without git. It has
+`"partial": false`, adds `scores` and `counts`, and has no `base` or `added`. Nothing is saved or sent.
+
 ## Keep history too
 
 `--changed` saves nothing. For a trend, also run a full scan on the main branch, and limit sending to it:

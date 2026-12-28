@@ -13,6 +13,7 @@ Run each one as `npx --no-install stile ...` in a project that has `@stile/cli`.
 | `stile dashboard [--db <file...>]` | Run local dashboards and an MCP server without Docker (macOS and Linux): see [dashboard](dashboard.md). `stile dashboard token` prints the token. |
 | `stile validate [-c <file>]` | Check the configuration. |
 | `stile scan [-c <file>]` | Scan, then send the report to every reporter. Exits 1 if a file cannot be read or parsed, or a reporter fails. Findings alone do not fail the run. |
+| `stile scan --json` | Scan the whole project and print the findings, scores and counts as JSON. Nothing is saved or sent. |
 | `stile scan --fail-on <severity>` | Also exit 1 if there is a finding of `error`, `warn` or `info` severity or above. |
 | `stile mcp` | Run the MCP server over stdio (same as `stile-mcp`). |
 | `stile scan --changed [ref]` | Scan only files with uncommitted or untracked changes, or changed since the branch left `ref`. Needs git. It only prints: nothing is saved or sent. |

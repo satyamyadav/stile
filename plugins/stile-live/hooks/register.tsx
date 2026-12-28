@@ -4,13 +4,15 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { StileLiveState } from '../types'
 import { differing, head, isSame, since } from './changed'
 import type { Run } from './changed'
+import { changesIn, projectIn } from './report'
+import { pane, row } from './views'
+import type { Actions } from './views'
 
 const EMPTY: StileLiveState = {
   cwd: '', hasConfig: false, base: '', start: {}, changed: {}, checked: {}, result: null, found: [],
-  isUncommitted: false, isChecking: false, resets: 0,
+  files: 0, project: null, isScanning: false, tab: 'changes', isUncommitted: false, isChecking: false, resets: 0,
 }
 const PANE = 'stile-findings'
-const SHOWN = 50
 const changes = atom({ plugin: 'stile-live', key: 'changes' } as const, EMPTY)
 // Only where a command starts, so "grep 'stile scan'" or a commit message runs nothing
 const STILE_SCAN = /(^|[;&|\n(])\s*(\w+=\S*\s+)*((npx|pnpm|yarn|bunx?)\s+(exec\s+)?(-\S+\s+)*)?(\S*node_modules\/\.bin\/)?stile\s+scan\b/
@@ -18,8 +20,9 @@ const STILE_SCAN = /(^|[;&|\n(])\s*(\w+=\S*\s+)*((npx|pnpm|yarn|bunx?)\s+(exec\s
 // One refresh at a time; calls made while it runs ask for one more after it
 let refreshing: Promise<void> | null = null
 let isAsked = false
-// One check at a time: a second press, or Claude's scan, joins the one that runs
-let checking: Promise<void> | null = null
+// One run of Stile at a time; a second press, or Claude's scan, joins the run of its kind
+let queue: Promise<void> = Promise.resolve()
+const pending: { changes?: Promise<void>; project?: Promise<void> } = {}
 
 const patch = ($: EngineInterface, change: (state: StileLiveState) => Partial<StileLiveState>) =>
   update($, changes, state => ({ ...state, ...change(state) }))
@@ -81,8 +84,29 @@ function refresh($: EngineInterface) {
   return refreshing
 }
 
-// Runs the project's own Stile and config: only for the person's press, or after Claude's scan was allowed
-async function scan($: EngineInterface, isPress: boolean) {
+// Runs the project's own Stile and config. Streamed, so a large result is not cut at run()'s 4 MiB
+async function stile($: EngineInterface, cwd: string, args: string[], timeoutMs: number) {
+  const child = $.process.spawn({ argv: ['npx', '--no-install', 'stile', 'scan', ...args], cwd })
+  const out = { stdout: '', stderr: '' }
+  let timer: { cancel: () => void } | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = $.clock.after(timeoutMs, () => reject(new Error('Too slow')))
+  })
+  const all = (async () => {
+    for await (const { stream, text } of child) out[stream] += text
+  })()
+  try {
+    await Promise.race([all, late])
+    return out
+  } finally {
+    timer?.cancel()
+    // Ends a child that is still running
+    void child.return(undefined as never).catch(() => {})
+  }
+}
+
+// The changes check: only for the person's press, or after Claude's scan was allowed
+async function checkChanges($: EngineInterface, isPress: boolean) {
   await refresh($)
   const before = await read($, changes)
   const paths = Object.keys(before.changed)
@@ -93,69 +117,76 @@ async function scan($: EngineInterface, isPress: boolean) {
 
   // With nothing changed this session, a press checks all that is uncommitted
   const isUncommitted = !paths.length
-  const isChanged = (file: string) => isUncommitted || paths.some(path => path === file || path.endsWith(`/${file}`))
-  let result: StileLiveState['result'] = 'failed'
-  let found: StileLiveState['found'] = []
+  let outcome: Partial<StileLiveState> = { result: 'failed', found: [], files: 0 }
   try {
-    const ran = await $.process.run(
-      ['npx', '--no-install', 'stile', 'scan', '--changed', isUncommitted ? 'HEAD' : before.base, '--json'],
-      { cwd: before.cwd, timeoutMs: 30_000 },
-    )
-    if (ran.stderr.includes("unknown option '--json'")) result = 'old'
-    else {
-      const report = JSON.parse(ran.stdout)
-      if (!report.errors.some((error: { file: string }) => isChanged(error.file))) {
-        const values = report.findings.filter(
-          (one: { rule: string; file: string; added: boolean; data?: { token?: string } }) =>
-            one.rule === 'tokens' && one.added && !one.data?.token && isChanged(one.file),
-        )
-        result = values.length as number
-        found = values.slice(0, SHOWN).map(({ file, line, message }: StileLiveState['found'][number]) => ({ file, line, message }))
-      }
-    }
+    const args = ['--changed', isUncommitted ? 'HEAD' : before.base, '--json']
+    const { stdout, stderr } = await stile($, before.cwd, args, 30_000)
+    if (stderr.includes("unknown option '--json'")) outcome = { ...outcome, result: 'old' }
+    else outcome = changesIn(stdout, paths) ?? outcome
   } catch {
     // Not installed, timed out or not JSON: the row says the check failed
   }
 
   await update($, changes, state =>
     state.resets === before.resets
-      ? { ...state, isChecking: false, result, found, isUncommitted, checked: before.changed }
+      ? { ...state, ...outcome, isChecking: false, isUncommitted, checked: before.changed }
       : { ...state, isChecking: false },
   )
 }
 
-function check($: EngineInterface, isPress: boolean) {
-  checking ??= scan($, isPress).finally(() => {
-    checking = null
-  })
-  return checking
+// The whole project: only ever for the person's press
+async function scanProject($: EngineInterface) {
+  const before = await read($, changes)
+  if (!(await findConfig($))) return
+  await patch($, () => ({ isScanning: true }))
+  let project: StileLiveState['project'] = 'failed'
+  try {
+    const { stdout, stderr } = await stile($, before.cwd, ['--json'], 120_000)
+    // 0.4.0 has --json for changed files only, older ones not at all
+    if (stderr.includes('--json needs --changed') || stderr.includes("unknown option '--json'")) project = 'old'
+    else project = projectIn(stdout, await $.clock.now())
+  } catch {
+    // Not installed, timed out or not JSON: the pane says the scan failed
+  }
+  await update($, changes, state =>
+    state.resets === before.resets ? { ...state, project, isScanning: false } : { ...state, isScanning: false },
+  )
 }
 
-/** The row's words, and the label of its button, if it has one */
-function row({ base, changed, checked, result, isUncommitted, isChecking }: StileLiveState) {
-  if (isChecking) return { text: 'checking...' }
-  if (!base) return { text: 'needs git to check changes' }
-  const count = Object.keys(changed).length
-  const isStale = !isSame(changed, checked)
-  // Only a count of this session's files still says something once they have moved on
-  const isOutdated = isStale ? isUncommitted || typeof result !== 'number' : !count && !isUncommitted
-  if (result === null || isOutdated) {
-    const text = count ? `${count} UI file${count === 1 ? '' : 's'} changed, not checked yet` : 'no UI changes yet'
-    return { text, button: 'Check changes' }
-  }
-  const button = 'Check again'
-  if (result === 'failed') return { text: 'check failed', button }
-  if (result === 'old') return { text: 'needs @stile/cli 0.4.0 or later', button }
-  const values = result === 0 ? 'no new values' : `${result} new value${result === 1 ? '' : 's'}`
-  const where = isUncommitted ? ' in uncommitted changes' : ''
-  return { text: `${values} without a token${where}${isStale ? ', edited since' : ''}`, button, canShow: result > 0 }
+function inTurn(kind: keyof typeof pending, job: () => Promise<void>) {
+  return (pending[kind] ??= queue = queue
+    .then(job)
+    .catch(() => {})
+    .then(() => {
+      delete pending[kind]
+    }))
 }
+
+const check = ($: EngineInterface, isPress: boolean) => inTurn('changes', () => checkChanges($, isPress))
+
+async function openPane($: EngineInterface, tab: StileLiveState['tab']) {
+  await patch($, () => ({ tab }))
+  await $.ui.open({ id: PANE, title: 'Stile', focus: true, closeOnEscape: true })
+}
+
+// A press returns at once; Stile runs on a timer
+const actions = ($: EngineInterface): Actions => ({
+  check: () => {
+    $.clock.after(0, () => check($, true))
+  },
+  scan: async () => {
+    await openPane($, 'project')
+    $.clock.after(0, () => inTurn('project', () => scanProject($)))
+  },
+  open: tab => openPane($, tab),
+  close: () => $.ui.close({ id: PANE }),
+})
 
 export const register: Register = on => {
   // Awaited, so the start is remembered before Claude changes anything
   on('session.start', async ($, e, next) => {
-    // A reload ends a check that was running
-    await patch($, () => ({ isChecking: false }))
+    // A reload ends a run that was under way
+    await patch($, () => ({ isChecking: false, isScanning: false }))
     // Runs again on a reload, where the first answers must stand
     if (!(await read($, changes)).cwd) {
       await patch($, () => ({ cwd: e.cwd }))
@@ -185,7 +216,7 @@ export const register: Register = on => {
   // No session.start follows /clear or /resume
   on('session.end', async ($, e, next) => {
     if (e.reason === 'clear' || e.reason === 'resume') {
-      await patch($, ({ cwd, isChecking, resets }) => ({ ...EMPTY, cwd, isChecking, resets: resets + 1 }))
+      await patch($, ({ cwd, isChecking, isScanning, resets }) => ({ ...EMPTY, cwd, isChecking, isScanning, resets: resets + 1 }))
       await baseline($)
     }
     return next(e)
@@ -194,40 +225,10 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const state = await read($, changes)
     if (e.props.hasSurvey || !state.hasConfig) return next(e)
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const { text, button, canShow } = row(state)
-    return (
-      <Box gap={2}>
-        <Text dimColor wrap="truncate-end">{`Stile  ${text}`}</Text>
-        {button && (
-          <Box flexShrink={0} gap={1}>
-            {canShow && (
-              <Button
-                key="show"
-                label="Show"
-                onPress={() => $.ui.open({ id: PANE, title: 'Stile', focus: true, closeOnEscape: true })}
-              />
-            )}
-            <Button key="check" label={button} onPress={() => { $.clock.after(0, () => check($, true)) }} />
-          </Box>
-        )}
-      </Box>
-    )
+    return row($.ui.resolve(e), state, e.props.bodyColumns, actions($))
   })
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { found, result } = await read($, changes)
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const more = typeof result === 'number' ? result - found.length : 0
-    return (
-      <Box flexDirection="column">
-        {found.map(one => (
-          <Text>{`${one.file}:${one.line}  ${one.message}`}</Text>
-        ))}
-        {more > 0 && <Text dimColor>{`and ${more} more`}</Text>}
-        {!found.length && <Text dimColor>No new values without a token.</Text>}
-        <Button key="close" label="Close" role="dismiss" autoFocus onPress={() => $.ui.close({ id: PANE })} />
-      </Box>
-    )
-  })
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) =>
+    pane($.ui.resolve(e), await read($, changes), actions($)),
+  )
 }

@@ -1,5 +1,5 @@
 {
   "name": "stile",
-  "owner": { "name": "Stile" },
-  "plugins": [{ "name": "stile-live", "source": "./plugins/stile-live" }]
+  "owner": { "name": "Satyam Yadav" },
+  "plugins": [{ "name": "stile-live", "source": "./plugins/stile-live", "author": { "name": "Satyam Yadav" } }]
 }

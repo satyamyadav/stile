@@ -5,7 +5,7 @@
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
 | 12 | Check the target user with design system owners, and show them the two Grafana views and "built on the design system" | `docs/positioning.md` states it, but it is an assumption | Not started |
-| 17 | `/stile` side panel (in `plugins/stile-live`) | The full story of a task: scans, fixes, questions, what is open. The row's Show pane lists the findings only | Waits for devs to find the row (15) useful; not part of 0.4.0 |
+| 17 | `/stile` side panel (in `plugins/stile-live`) | The full story of a task: scans, fixes, questions, what is open. The pane shows findings by file and a project scan; fixes, questions and history are not in it | Waits for devs to find the row (15) useful; not part of 0.4.0 |
 | 18 | Notes under edits (in `plugins/stile-live`) | Shows a problem where it was made | Waits for demand |
 | 19 | Motion tokens: durations and easing | The `tokens` rule doesn't check them; one person asked | Waits for demand |
 

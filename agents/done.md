@@ -124,6 +124,7 @@ is not a followed rule. Tests are run by hand with `claude plugin test plugins/s
 
 The first real session showed no row: Claude edited through `sed` and `python3`, not the edit tools. 0.2.0 asks git
 what changed, keeps the row visible and adds buttons. Git part: `node --no-warnings plugins/stile-live/real-git.mjs`.
+0.3.0 (2026-12-29) reworked the row and the pane and added a project scan that runs only on a press.
 
 ## Notes
 - Tasks moved here from `to-do.md` when completed
