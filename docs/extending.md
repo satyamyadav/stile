@@ -174,7 +174,11 @@ module.exports = { project: "web", extends: ["@stile/preset-react", "@acme/stile
 
 Your own settings override the preset; `rules`, `designSystem` and `scoring` merge by key. A project that lists
 `reporters` replaces the preset's whole list: leave `reporters` out to use the preset's. `stile init` writes a list, so
-delete it. `stile scan` and `stile validate` name the preset reporters that are left out.
+delete it. `stile scan` and `stile validate` name the preset reporters that are left out, and the preset rules that
+your config sets to `false`.
+
+**Update the apps before the preset.** An app on an older version of Stile stops when its shared preset has something
+new in 0.4.0: the `deprecated` or `a11y` rule, `checks: true` in a score, or `element` in `pattern`.
 
 ## Add to the report
 

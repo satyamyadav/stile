@@ -41,7 +41,8 @@ and fix the findings it reports.
 
 ## See it while Claude works (Claude Code)
 
-The `stile-live` mod adds one row above the prompt about the UI files Claude edited:
+The `stile-live` mod adds one row above the prompt about the UI files Claude edited. The row appears only once Claude
+has edited a UI file, so right after installing you see nothing:
 
 ```text
 Stile  2 new values without a token

@@ -205,7 +205,7 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "Built on the design system",
+      "title": "Built on system",
       "description": "Share of all component uses that are your own components built on the design system. Not part of adoption. Scans from older Stile versions count as none.",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
@@ -473,7 +473,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "No deprecated uses. List old components in rules.deprecated",
+          "noValue": "None found. List old components in rules.deprecated to track them",
           "custom": {
             "minWidth": 80
           }
@@ -760,7 +760,7 @@
         "defaults": {
           "min": 0,
           "decimals": 0,
-          "noValue": "No deprecated uses. List old components in rules.deprecated",
+          "noValue": "None found. List old components in rules.deprecated to track them",
           "custom": {
             "spanNulls": true,
             "showPoints": "always"
@@ -775,7 +775,7 @@
           "placement": "bottom"
         }
       },
-      "description": "All selected projects together. Each day counts every project's newest scan so far, so a project not scanned that day still counts. A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once."
+      "description": "All selected projects together. Each day counts every project's newest scan so far, so a project not scanned that day still counts. A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once. Days before a project's first scan with the list count as 0."
     },
     {
       "id": 11,

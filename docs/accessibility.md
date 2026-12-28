@@ -51,7 +51,8 @@ weighs each project by the files it checked for compliance, so a project where n
 ### Share it in a preset
 
 The team that owns the design system knows which components are icon-only, so put the list in your
-[preset](extending.md#share-settings-with-a-preset), and every project that extends it is checked:
+[preset](extending.md#share-settings-with-a-preset), and every project that extends it is checked.
+[Update the apps to Stile 0.4.0 first](extending.md#share-settings-with-a-preset):
 
 ```js
 module.exports = {
@@ -113,5 +114,20 @@ module.exports = {
 rules: { "./rules/jsx-a11y.js": {} },
 scoring: { custom: { "jsx-a11y": { rules: ["jsx-a11y"] } } },
 ```
+
+A project's own `scoring.custom` replaces the preset's. If your preset has the `accessibility` score and you want both,
+list both:
+
+```js
+scoring: {
+  custom: {
+    accessibility: { rules: ["a11y"], checks: true },
+    "jsx-a11y": { rules: ["jsx-a11y"] },
+  },
+},
+```
+
+Turning `a11y` off over a preset with that score also needs `scoring: { custom: {} }`, or a `custom` with only your other
+scores: a score cannot name a rule that is off.
 
 This reads code only: it finds a missing `alt`, not low contrast.

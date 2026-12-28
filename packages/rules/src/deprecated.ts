@@ -15,9 +15,12 @@ export const deprecated: Rule<DeprecatedOptions> = {
   checks: true,
   validate(options) {
     if (!isObject(options)) return ["deprecated options must be an object of component names and what to use instead"];
-    return Object.entries(options).flatMap(([name, text]) => {
-      // The setting every rule has
-      if (name === "severity") return [];
+    // "severity" is the setting every rule has
+    const listed = Object.entries(options).filter(([name]) => name !== "severity");
+    if (!listed.length) {
+      return ["deprecated names no components. Your own options replace a preset's, so repeat or spread its list; set the rule to false to turn it off"];
+    }
+    return listed.flatMap(([name, text]) => {
       if (!isComponentName(name)) return [`deprecated: "${name}" is not a component name such as "Button" or "Menu.Item"`];
       return isText(text) ? [] : [`deprecated.${name} must be text that says what to use instead`];
     });

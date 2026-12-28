@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.4.0
 
 - New `stile-live` mod for Claude Code: a row above the prompt with the new values that have no token in the UI files
   Claude edited: [how to use it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).
@@ -12,7 +12,8 @@
   Both Grafana dashboards show what is still in use:
   [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Off unless you list components.
 - `stile init` writes `pattern`, `deprecated` and `structure` as commented examples instead of `false`, which switched
-  off the rules of a shared preset.
+  off the rules of a shared preset. In a config you already have, delete `pattern: false` and `structure: false` to get
+  those rules from a shared preset; `stile scan` and `stile validate` now name the preset rules your config turns off.
 - The `pattern` rule can ban a plain HTML tag your design system has a component for, such as `element: "button"`:
   [how to use it](https://satyamyadav.github.io/stile/how-to#flag-plain-tags-your-design-system-has-a-component-for).
 - `stile scan --changed --json` prints the findings as JSON and marks those on lines that were added, so a script, CI step
@@ -24,9 +25,9 @@
   selected projects, and scores per folder for apps shared by several teams.
 - The terminal and the HTML report show how many component uses are your own components
   [built on the design system](https://satyamyadav.github.io/stile/scores#built-on-the-design-system), and list them.
-  Scores do not change.
-- A component made with `memo(X)` or `observer(X)` has the category of `X`. `memo(Button)` counted as custom, even when
-  `Button` came from the design system. Adoption can move a little on the same code.
+  Scores do not change. In Grafana, a project shows 0% here until it is scanned again with this version.
+- A component made with `memo(X)` or `observer(X)` has the category of `X`. Before, `memo(Button)` counted as custom, even
+  when `Button` came from the design system. Adoption can change on the same code, most visibly in small projects.
 
 ## 0.3.1
 
