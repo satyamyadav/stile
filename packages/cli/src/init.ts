@@ -158,15 +158,20 @@ export function runInit(dir: string, designSystem: string[], server?: string | b
 ${loaders.join("\n")}
   ],
 
-  // Set a rule to false to turn it off. Add severity: "info", "warn" or "error" to override it
+  // Set a rule to false to turn it off; a commented rule is an example of one that is off.
+  // Add severity: "info", "warn" or "error" to override it
   rules: {
     "component-usage": {},
     tokens: {},
     dependency: ${react ? `{ track: ${list(track)} }` : "false"},
-    // Banned imports, props, text or plain tags: [{ id: "no-moment", import: "moment", message: "Use date-fns" }]
-    pattern: false,
-    // File placement and names: { rules: [{ id: "hooks", files: "**/use*.ts", mustBeIn: "src/hooks" }] }
-    structure: false,
+    // Banned imports, props, text or plain tags
+    // pattern: [{ id: "no-moment", import: "moment", message: "Use date-fns" }],
+    // Old design system components still in use
+    // deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item" },
+    // File placement and names
+    // structure: { rules: [{ id: "hooks", files: "**/use*.ts", mustBeIn: "src/hooks" }] },
+    // Icon-only design system controls with no accessible name
+    // a11y: { iconOnly: { IconButton: {}, Button: { size: "icon" } } },
   },
 
   // Extensions that run before and after a scan
@@ -189,7 +194,8 @@ ${loaders.join("\n")}
     // Replace a score with your own function of the counts
     // formulas: { adoption: (c) => c.dsUses / (c.dsUses + c.customUses) },
     // Your own scores from the findings of chosen rules; "weight" adds one to the overall score
-    // custom: { accessibility: { rules: ["a11y"], weight: 0 } },
+    // "checks" scores the share of checks passed, for rules that make them
+    // custom: { accessibility: { rules: ["a11y"], checks: true } },
   },
 };
 `

@@ -182,6 +182,8 @@ export default {
 | `pattern` | Banned imports, props or text | Findings |
 | `dependency` | Versions of chosen packages | Facts |
 | `structure` | File locations and names | Findings |
+| `deprecated` | Uses of listed design system components | Findings |
+| `a11y` | Icon-only design system controls with no accessible name | `info` findings and `check` facts |
 
 - `tokens` reads TypeScript, stylesheets (CSS, SCSS, Less) and Tailwind class names. A var() fallback is not flagged.
 - Component classification resolves imports, including aliases and namespace members (`M.Card`).

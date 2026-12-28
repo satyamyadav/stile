@@ -31,7 +31,7 @@ A plugin here is code you write or install, then name in the config. Nothing in 
 | Type | Add one to | Name it in | Built in |
 | --- | --- | --- | --- |
 | Loader | read a new kind of file | `loaders` | `ts`, `css`, `manifest` |
-| Rule | check something new | `rules` | `component-usage`, `tokens`, `pattern`, `dependency`, `structure` |
+| Rule | check something new | `rules` | `component-usage`, `tokens`, `pattern`, `dependency`, `structure`, `deprecated`, `a11y` |
 | Plugin | run before and after a scan, or add to the report | `plugins` | none |
 | Reporter | send results somewhere else | `reporters` | `terminal`, `json`, `store`, `http`, `s3`, `kafka` |
 | Preset | share settings across projects | `extends` | `@stile/preset-react` |

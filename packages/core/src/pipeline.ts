@@ -140,7 +140,7 @@ function scoringVersion(config: ResolvedConfig): string {
     penalties: { ...DEFAULT_PENALTIES, ...penalties },
     formulas: Object.entries(formulas ?? {}).map(([name, fn]) => [name, String(fn)]).sort(),
     // Left out when unused, so that existing versions do not change
-    ...(custom && { custom: Object.entries(custom).map(([name, s]) => [name, s.rules, s.weight ?? 0, String(s.formula)]).sort() }),
+    ...(custom && { custom: Object.entries(custom).map(([name, s]) => [name, s.rules, s.weight ?? 0, String(s.formula), ...(s.checks ? ["checks"] : [])]).sort() }),
   });
   return createHash("sha256").update(definition).digest("hex").slice(0, 12);
 }
@@ -264,7 +264,7 @@ export async function scan(pipeline: Pipeline, now = new Date(), options: ScanOp
     findings,
     facts,
     counts,
-    scores: computeScores(counts, applicableScoring(config), customScores(base, findings, config.scoring)),
+    scores: computeScores(counts, applicableScoring(config), customScores(base, findings, config.scoring, facts)),
     errors,
   };
 

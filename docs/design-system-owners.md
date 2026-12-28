@@ -15,6 +15,8 @@ You ship components and tokens. Then someone asks whether anyone uses them. Stil
 | Which values do people type by hand? | The findings of the `tokens` rule, by file and line |
 | Which projects are on an old version? | The `dependency` rule, on the dashboards |
 | Where are plain tags used instead of our components? | The `pattern` rule: see [how to flag them](how-to.md#flag-plain-tags-your-design-system-has-a-component-for) |
+| Which old components are still used, and where? | The `deprecated` rule: see [retire old components](how-to.md#retire-old-components) |
+| Do our icon-only controls have a name? | The `a11y` rule: see [accessibility](accessibility.md) |
 | Is the old library gone yet? | The `pattern` rule: see [migrations](migrations.md) |
 
 ## Start with one project

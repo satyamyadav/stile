@@ -28,7 +28,9 @@ scoring: {
 },
 ```
 
-A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked.
+A custom score is like `compliance`, but counts only the findings of the rules named, which must be enabled. Its findings still count in `compliance` too. `formula: (counts) => ...` replaces the calculation; `counts` then holds only those findings.
+
+With `checks: true` the score is instead the share of checks passed, for rules that record each place they checked. Of the built-in rules only [`a11y`](accessibility.md) does; with the others the score stays empty. It is `null` when nothing was checked, and cannot be combined with `formula`. Scores appear in the terminal, the HTML report, MCP and both dashboards, over time. A total across projects weighs each project by the files it checked.
 
 ## Built on the design system
 

@@ -2,6 +2,17 @@
 
 ## 0.4.0
 
+- New `stile-live` mod for Claude Code: a row above the prompt with the new values that have no token in the UI files
+  Claude edited: [how to use it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).
+- New `a11y` rule: list your icon-only controls, and Stile reports those with no accessible name, as `info`:
+  [how to use it](https://satyamyadav.github.io/stile/accessibility). A custom score with `checks: true` shows the share
+  that have one. Off unless you list components. If you copied the earlier ESLint example, rename its rule from `a11y`
+  to `jsx-a11y`.
+- New `deprecated` rule: list old design system components and what to use instead, and Stile reports every use left.
+  Both Grafana dashboards show what is still in use:
+  [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Off unless you list components.
+- `stile init` writes `pattern`, `deprecated` and `structure` as commented examples instead of `false`, which switched
+  off the rules of a shared preset.
 - The `pattern` rule can ban a plain HTML tag your design system has a component for, such as `element: "button"`:
   [how to use it](https://satyamyadav.github.io/stile/how-to#flag-plain-tags-your-design-system-has-a-component-for).
 - `stile scan --changed --json` prints the findings as JSON and marks those on lines that were added, so a script, CI step

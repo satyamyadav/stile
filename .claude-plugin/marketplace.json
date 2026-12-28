@@ -1,0 +1,5 @@
+{
+  "name": "stile",
+  "owner": { "name": "Stile" },
+  "plugins": [{ "name": "stile-live", "source": "./plugins/stile-live" }]
+}

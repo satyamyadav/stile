@@ -109,7 +109,7 @@ export interface Rule<Options = any> {
   accepts: string[];
   /** Rules that must run first, if they are enabled */
   after?: string[];
-  /** False if the rule only records facts; otherwise its files count towards compliance */
+  /** False if the rule only records facts or "info" findings; otherwise its files count towards compliance */
   checks?: boolean;
   /**
    * Extra files to read, as globs relative to the root, outside "include".
@@ -183,6 +183,8 @@ export interface CustomScore {
   rules: string[];
   /** Share in the overall score, next to the built-in weights; 0 (left out) by default */
   weight?: number;
+  /** The score is the share of passed "check" facts of these rules, instead of compliance over their findings */
+  checks?: boolean;
   /** Replaces the default, which is compliance over these rules; counts hold only their findings */
   formula?: (counts: Counts) => number | null;
 }

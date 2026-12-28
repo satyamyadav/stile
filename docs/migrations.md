@@ -19,4 +19,7 @@ rules: {
 
 "Stile Design System" in Grafana and the [local dashboard](dashboard.md) chart versions over time. The count of `pattern` findings shows what is left to move.
 
+To retire single components of a design system you keep, list them in the
+[`deprecated`](how-to.md#retire-old-components) rule.
+
 Give the migration a score of its own with `scoring.custom`: the whole config is in [setups](setups.md#a-migration-or-upgrade).

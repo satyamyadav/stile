@@ -629,6 +629,72 @@
       }
     },
     {
+      "id": 23,
+      "type": "table",
+      "title": "Deprecated components still in use",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT splitByString(' is deprecated: ', message)[1] AS component, topK(1)(splitByString(' is deprecated: ', message)[2])[1] AS replacement, count() AS uses, uniqExact(file) AS files FROM stile.stile_findings FINAL WHERE rule = 'deprecated' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY component ORDER BY uses DESC, component LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No deprecated uses. List old components in rules.deprecated",
+          "custom": {
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "uses"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "files"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "enablePagination": true
+      },
+      "description": "A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once."
+    },
+    {
       "id": 18,
       "type": "table",
       "title": "Findings",
@@ -638,7 +704,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 37,
         "w": 24,
         "h": 11
       },
@@ -713,7 +779,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 48,
         "w": 24,
         "h": 1
       },
@@ -729,7 +795,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 49,
         "w": 12,
         "h": 11
       },
@@ -782,7 +848,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 40,
+        "y": 49,
         "w": 12,
         "h": 11
       },
@@ -847,7 +913,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 51,
+        "y": 60,
         "w": 24,
         "h": 9
       },
@@ -898,7 +964,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 69,
         "w": 24,
         "h": 1
       },
@@ -914,7 +980,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 61,
+        "y": 70,
         "w": 24,
         "h": 8
       },
@@ -962,7 +1028,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 69,
+        "y": 78,
         "w": 24,
         "h": 8
       },
@@ -1012,7 +1078,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 77,
+        "y": 86,
         "w": 24,
         "h": 8
       },
@@ -1061,7 +1127,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 85,
+        "y": 94,
         "w": 24,
         "h": 8
       },
@@ -1107,7 +1173,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 93,
+        "y": 102,
         "w": 24,
         "h": 1
       },
@@ -1123,7 +1189,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 94,
+        "y": 103,
         "w": 24,
         "h": 8
       },

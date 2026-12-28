@@ -85,5 +85,8 @@ describe("stile init", () => {
     const text = config();
     expect(text).not.toContain("preset-react");
     expect(text).toContain(`"component-usage": {}`);
+    // Writing these as false would switch off the rules of a shared preset
+    for (const rule of ["pattern", "deprecated", "structure"]) expect(text).toMatch(new RegExp(`// ${rule}: [\\[{]`));
+    expect(text).not.toMatch(/(pattern|deprecated|structure): false/);
   });
 });

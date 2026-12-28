@@ -49,6 +49,88 @@ describe("stile CLI", () => {
     rules: { "component-usage": {} },
   };
 
+  it("reports deprecated components that a shared preset lists, as docs/how-to.md shows", async () => {
+    const preset = path.join(project, "node_modules/@acme/stile-preset");
+    fs.mkdirSync(preset, { recursive: true });
+    fs.writeFileSync(path.join(preset, "index.js"), `module.exports = { rules: { deprecated: { OldButton: "Use Button", severity: "error" } } };`);
+    fs.mkdirSync(path.join(project, "src"), { recursive: true });
+    fs.writeFileSync(path.join(project, "src/Old.tsx"), `import { OldButton } from "@acme/ui";\nexport const A = () => <OldButton />;\n`);
+    writeConfig({
+      project: "web",
+      extends: ["@acme/stile-preset"],
+      designSystem: { packages: ["@acme/ui"] },
+      reporters: ["json"],
+    });
+
+    const { status, output } = await stile(["scan", "-c", config()]);
+
+    expect([status, output]).toEqual([0, expect.any(String)]);
+    expect(readReport().findings).toEqual([
+      expect.objectContaining({ rule: "deprecated", severity: "error", message: "OldButton is deprecated: Use Button", file: "src/Old.tsx", line: 2 }),
+    ]);
+  });
+
+  it("scores icon-only controls from a shared preset, and leaves compliance alone unless warned", async () => {
+    const preset = path.join(project, "node_modules/@acme/stile-preset");
+    fs.mkdirSync(preset, { recursive: true });
+    fs.writeFileSync(path.join(preset, "index.js"), `module.exports = {
+      rules: { a11y: { iconOnly: { IconButton: {} } } },
+      scoring: { custom: { accessibility: { rules: ["a11y"], checks: true } } },
+    };`);
+    fs.mkdirSync(path.join(project, "src"), { recursive: true });
+    fs.writeFileSync(path.join(project, "src/Icons.tsx"), `import { IconButton } from "@acme/ui";
+export const A = () => <><IconButton /><IconButton aria-label="Close" /></>;
+`);
+    const settings = {
+      project: "web",
+      include: ["src/Icons.tsx"],
+      designSystem: { packages: ["@acme/ui"] },
+      reporters: ["json"],
+    };
+    const scan = async (extra: object) => {
+      writeConfig({ ...settings, ...extra });
+      const { status, output } = await stile(["scan", "-c", config()]);
+      expect([status, output]).toEqual([0, expect.any(String)]);
+      return readReport();
+    };
+
+    const off = await scan({ rules: { "component-usage": {} } });
+    const on = await scan({ extends: ["@acme/stile-preset"], rules: { "component-usage": {} } });
+    expect(on.scores).toEqual({ ...off.scores, custom: { accessibility: 0.5 } });
+    expect(on.counts).toEqual({ ...off.counts, infos: 1 });
+    expect(on.facts.filter((f: any) => f.kind !== "check")).toEqual(off.facts);
+    expect(on.findings).toEqual([expect.objectContaining({ rule: "a11y", severity: "info", line: 2 })]);
+
+    const warned = await scan({
+      extends: ["@acme/stile-preset"],
+      rules: {
+        pattern: [{ id: "no-todo", text: "TODO" }],
+        a11y: { iconOnly: { IconButton: {} }, severity: "warn" },
+      },
+    });
+    expect(warned.counts).toMatchObject({ checkedFiles: 1, warnings: 1, penalty: 0.25 });
+    expect(warned.scores).toMatchObject({ compliance: 0.75, custom: { accessibility: 0.5 } });
+  });
+
+  it("rejects mistakes in a11y options and in a checks score", async () => {
+    const problems = async (extra: object, js = "") => {
+      writeConfig({ ...base, ...extra });
+      fs.appendFileSync(config(), js);
+      const { status, output } = await stile(["validate", "-c", config()]);
+      expect(status).toBe(1);
+      return output;
+    };
+    const options = await problems({ rules: { a11y: { icons: {} } } });
+    expect(options).toContain("a11y.iconOnly is required");
+    expect(options).toContain('unknown setting "icons"');
+    const scores = await problems(
+      { rules: { "component-usage": {} }, scoring: { custom: { a: { rules: ["a11y"], checks: "yes" } } } },
+      "\nmodule.exports.scoring.custom.b = { rules: ['a11y'], checks: true, formula: () => 1 };"
+    );
+    expect(scores).toContain("a.checks must be true or false");
+    expect(scores).toContain('use "checks" or "formula"');
+  });
+
   describe("--changed and --fail-on", () => {
     const git = (...args: string[]) =>
       execFileSync("git", ["-C", project, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args]);

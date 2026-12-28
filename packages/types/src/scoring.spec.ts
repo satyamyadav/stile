@@ -162,3 +162,14 @@ it("adds the config's own scores, and weighs them into overall only when asked",
   expect(validateReport(quoted).problems).toHaveLength(1);
   expect(runQuery([report], { type: "latest" })).toMatchObject({ total: { scores: { custom } } });
 });
+
+it("scores a custom \"checks\" score by the checks passed, and leaves the others alone", () => {
+  const base = { files: 2, checkedFiles: 2 };
+  const check = (status: string, rule = "a11y") => ({ rule, file: "a", kind: "check", name: "X", count: 1, data: { status } });
+  const facts = [check("pass"), check("pass"), check("fail"), check("fail", "other")];
+  const scoring = { custom: { accessibility: { rules: ["a11y"], checks: true }, plain: { rules: ["r"] } } };
+  const findings = [finding("a", "warn")];
+  expect(customScores(base, findings, scoring, facts)).toEqual({ accessibility: 2 / 3, plain: 0.875 });
+  expect(customScores(base, findings, scoring)).toEqual({ accessibility: null, plain: 0.875 });
+  expect(countReport(base, findings, facts)).toEqual(countReport(base, findings, []));
+});

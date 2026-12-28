@@ -39,6 +39,36 @@ After changing UI code, run `npx --no-install stile scan --changed --fail-on war
 and fix the findings it reports.
 ```
 
+## See it while Claude works (Claude Code)
+
+The `stile-live` mod adds one row above the prompt about the UI files Claude edited:
+
+```text
+Stile  2 new values without a token
+```
+
+The other rows are `2 UI files edited, not checked yet`, `no new values without a token`, either count with
+`, edited since`, `check failed` and `needs @stile/cli 0.4.0 or later`. Install it at the Claude Code prompt:
+
+```text
+/plugin install stile-live --marketplace satyamyadav/stile
+```
+
+It needs Claude Code 2.1.287 or later in the terminal ([what mods need](https://code.claude.com/docs/en/plugins/mods/overview)),
+and `@stile/cli` 0.4.0 or later in your project.
+
+The count updates when Claude runs `stile scan`, as the skill tells it to. Right after that, the mod runs your project's
+Stile, and so your `stile.config.js`, once more to read the result. It never does so on its own. It blocks nothing,
+changes nothing and sends nothing.
+
+What it does not see:
+
+- Files changed by scripts, formatters or other shell commands.
+- A `stile scan` behind an npm script.
+- A config anywhere but the folder where Claude was started.
+
+It counts your own uncommitted lines in a file Claude also edits. It shows decisions; it doesn't prevent them.
+
 ## Ask about past results (MCP)
 
 `latest_scores` and `score_trend` also give `systems`, each design system's share of component uses.
