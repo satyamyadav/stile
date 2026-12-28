@@ -82,6 +82,21 @@ describe("store-local", () => {
     expect(html).toContain("&lt;img src=x onerror=&quot;a(&#39;&amp;&#39;)&quot;&gt;");
   });
 
+  it("lists components built on the design system only when there are some", async () => {
+    const one = report("1", "2026-12-01T10:00:00.000Z", 5);
+    one.facts = [{ rule: "r", file: "f", kind: "component", name: "Mine", count: 3, data: { category: "custom" } }];
+    await store.save(one);
+    expect(await renderHtmlReport(store)).not.toContain("Built on the design system");
+
+    const two = report("2", "2026-12-02T10:00:00.000Z", 5);
+    two.facts = [...one.facts, { ...one.facts[0], name: "<Copy>", count: 1, value: "built-on-system" }];
+    await store.save(two);
+    const html = await renderHtmlReport(store);
+    expect(html).toContain("<h2>Built on the design system</h2>");
+    expect(html).toContain("<td>25.0%</td><td>1</td>");
+    expect(html).toContain("<td>&lt;Copy&gt;</td><td>1</td>");
+  });
+
   it("breaks adoption down by design system when there are several", async () => {
     const use = (category: string, count: number, data: Record<string, string> = {}) =>
       ({ rule: "component-usage", file: "f", kind: "component", name: "B", count, data: { category, ...data } });

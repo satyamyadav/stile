@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as ts from "typescript";
 import { DesignSystem } from "@stile/types";
-import { fromPackage, Import, readImports, Tag, walk } from "./ast";
+import { fromPackage, Import, readImports, resolveTag, Tag, walk } from "./ast";
 import { isInside, isLocalImport, resolveImport } from "./resolve";
 
 export type Category = "ds" | "custom" | "other" | "ignored";
@@ -12,6 +12,8 @@ export interface Origin {
   category: Category;
   /** For "ds", the designSystem.packages entry: the package name, or the path from the root */
   system?: string;
+  /** For "custom", the code of the component, where it can be found */
+  definition?: { module: Module; node: ts.Node };
 }
 
 const CUSTOM: Origin = { category: "custom" };
@@ -22,6 +24,10 @@ const IGNORED: Origin = { category: "ignored" };
 const REACT_STRUCTURAL = ["Fragment", "StrictMode", "Suspense", "Profiler"];
 /** Stops circular re-exports and wrappers */
 const MAX_DEPTH = 10;
+/** HTML tags that a design system has components for; other tags are layout and text */
+const CONTROLS = ["button", "input", "select", "textarea", "table", "dialog", "label"];
+/** Percent of the parts of a component built on the design system that may be custom */
+const MAX_CUSTOM = 30;
 
 interface Module {
   file: string;
@@ -117,17 +123,26 @@ function styledTarget(node: ts.Expression): ts.Expression | undefined {
   return undefined;
 }
 
+const isNamed = (node: ts.Statement, name: string) =>
+  (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name?.text === name;
+
 const hasModifier = (node: ts.Node, kind: ts.SyntaxKind) =>
   ts.canHaveModifiers(node) && !!ts.getModifiers(node)?.some((modifier) => modifier.kind === kind);
 
+/** A custom component and its code; a property of one, such as Tabs.List, has code of its own that is not looked for */
+const customAt = (module: Module, node: ts.Node | undefined, members: string[]): Origin =>
+  node && !members.length ? { category: "custom", definition: { module, node } } : CUSTOM;
+
 const lookups = new WeakMap<DesignSystem, Map<string, Origin>>();
+/** Whether a component is built on the design system, by its code */
+const built = new WeakMap<ts.Node, boolean>();
 
 export function categorizer(
   designSystem: DesignSystem,
   file: string,
   sourceFile: ts.SourceFile,
   imports: Map<string, Import>
-): (tag: Tag) => Origin {
+): (tag: Tag) => Origin & { built: boolean } {
   const cache = caches.get(designSystem) ?? new Map<string, Module | null>();
   caches.set(designSystem, cache);
 
@@ -198,7 +213,8 @@ export function categorizer(
     const found = module.imports.get(name);
     if (found) return imported(module.file, found, members, depth);
     const variable = variablesOf(module).get(name);
-    if (!variable || depth >= MAX_DEPTH) return CUSTOM;
+    if (!variable) return customAt(module, module.sourceFile.statements.find((s) => isNamed(s, name)), members);
+    if (depth >= MAX_DEPTH) return CUSTOM;
     const { value, property } = variable;
     if (property === undefined) {
       if (calls(value, ["createContext"])) return IGNORED;
@@ -207,7 +223,7 @@ export function categorizer(
     }
     // Another name for a component, such as Form.Item or { Title } of Typography
     const taken = property === undefined ? members : [property, ...members];
-    return expression(module, value, taken, depth + 1) ?? CUSTOM;
+    return expression(module, value, taken, depth + 1) ?? customAt(module, value, taken);
   }
 
   /** A name or property chain; undefined for other expressions */
@@ -250,14 +266,14 @@ export function categorizer(
         const alias = expression(module, value, members, depth);
         if (alias) return alias;
         const target = styledTarget(value);
-        return (target && expression(module, target, [], depth)) ?? CUSTOM;
+        return (target && expression(module, target, [], depth)) ?? customAt(module, value, members);
       } else if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
         if (ts.isVariableStatement(statement)) {
           const declared = statement.declarationList.declarations.some((d) => declares(d.name, name));
           if (declared) return local(module, name, members, depth);
         } else if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
           if (hasModifier(statement, ts.SyntaxKind.DefaultKeyword) ? name === "default" : statement.name?.text === name) {
-            return CUSTOM;
+            return customAt(module, statement, members);
           }
         }
       }
@@ -277,11 +293,43 @@ export function categorizer(
     return listed === undefined ? undefined : fromSystem(listed);
   }
 
-  const current: Module = { file, sourceFile, imports };
-  return (tag) => {
+  function originOf(module: Module, tag: Tag): Origin {
     // Context providers, consumers and contexts used as tags draw nothing
     if (/\.(Provider|Consumer)$/.test(tag.name) || /Context$/.test(tag.name)) return IGNORED;
     const [base, ...members] = tag.written.split(".");
-    return tag.import ? imported(file, tag.import, members, 0) : local(current, base, members, 0);
+    return tag.import ? imported(module.file, tag.import, members, 0) : local(module, base, members, 0);
+  }
+
+  /** Uses the design system, and at most MAX_CUSTOM percent of its components and controls are custom */
+  function isBuilt({ definition }: Origin): boolean {
+    if (!definition) return false;
+    const { module, node } = definition;
+    const known = built.get(node);
+    if (known !== undefined) return known;
+    // shortcut: components that draw each other see the first of them as custom, so the answer can depend on
+    // which is asked first; settle such groups together if it shows up in real projects
+    built.set(node, false);
+    let system = 0;
+    let custom = 0;
+    walk(node, (child) => {
+      if (!ts.isJsxOpeningElement(child) && !ts.isJsxSelfClosingElement(child)) return;
+      const tag = resolveTag(child, module.sourceFile, module.imports);
+      if (!tag) {
+        if (CONTROLS.includes(child.tagName.getText(module.sourceFile))) custom++;
+        return;
+      }
+      const origin = originOf(module, tag);
+      if (origin.category === "ds" || isBuilt(origin)) system++;
+      else if (origin.category === "custom") custom++;
+    });
+    const result = system > 0 && custom * 100 <= (system + custom) * MAX_CUSTOM;
+    built.set(node, result);
+    return result;
+  }
+
+  const current: Module = { file, sourceFile, imports };
+  return (tag) => {
+    const origin = originOf(current, tag);
+    return { ...origin, built: isBuilt(origin) };
   };
 }

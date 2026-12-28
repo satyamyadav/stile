@@ -61,6 +61,7 @@ export function createMcpServer(store: Pick<Store, "query">): McpServer {
   tool(
     "component_usage",
     "Component use counts in the latest scans; data.category is ds, custom, other or ignored. " +
+      "A custom one with value built-on-system uses the design system and is at most 30% custom inside. " +
       "`total` counts all rows.",
     { project, limit },
     (input) => ({ type: "facts", kind: "component", project: input.project, limit: input.limit })

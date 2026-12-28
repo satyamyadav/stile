@@ -1,5 +1,5 @@
 /** Static HTML report over a Store (TRD section 10). No scripts and no external requests. */
-import { FactTotal, Query, QueryResult, Scores, Store, systemShares } from "@stile/types";
+import { builtOnSystem, FactTotal, Query, QueryResult, Scores, Store, systemShares } from "@stile/types";
 
 type Result<T extends Query["type"]> = Extract<QueryResult, { type: T }>;
 type TrendPoint = Result<"trend">["points"][number];
@@ -122,16 +122,37 @@ const details = (data: FactTotal["data"]): string =>
     .map(([key, value]) => `${key}: ${value}`)
     .join(", ");
 
-/** Each design system's part of a project's component uses, for projects with several */
-function designSystemSection(facts: FactTotal[]): string {
+function byProject(facts: FactTotal[]): Array<[string, FactTotal[]]> {
   const projects = new Map<string, FactTotal[]>();
   for (const fact of facts) {
     const list = projects.get(fact.project);
     if (list) list.push(fact);
     else projects.set(fact.project, [fact]);
   }
-  const rows = [...projects]
-    .sort(([a], [b]) => a.localeCompare(b))
+  return [...projects].sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** Local components that are built on the design system, and their part of all component uses */
+function builtSection(facts: FactTotal[]): string {
+  const projects = byProject(facts)
+    .map(([project, list]) => ({ project, ...builtOnSystem(list) }))
+    .filter(({ components }) => components.length);
+  if (projects.length === 0) return "";
+  const rows = projects
+    .flatMap(({ project, components }) => components.map(({ name, uses }) => ({ project, name, uses })))
+    .sort((a, b) => b.uses - a.uses);
+  return `<h2>Built on the design system</h2>
+<p class="muted">Local components that use the design system and are at most 30% custom inside. Not part of any score.</p>
+${table(["Project", "Share of component uses", "Components"], projects.map((p) => [p.project, percent(p.share), p.components.length]), "")}
+<details><summary>Components</summary>${table(
+    ["Project", "Component", "Uses"], rows.slice(0, MAX_COMPONENTS).map((r) => [r.project, r.name, r.uses]), ""
+  )}${rows.length > MAX_COMPONENTS ? `<p class="muted">Showing ${MAX_COMPONENTS} of ${rows.length}.</p>` : ""}</details>
+`;
+}
+
+/** Each design system's part of a project's component uses, for projects with several */
+function designSystemSection(facts: FactTotal[]): string {
+  const rows = byProject(facts)
     .flatMap(([project, list]) => {
       const { systems, several } = systemShares(list);
       return several ? systems.map(({ system, share, uses }) => [project, system, percent(share), uses]) : [];
@@ -223,7 +244,7 @@ ${table(
   "No findings."
 )}
 ${shown(topFindings.length, findings.total)}
-${designSystemSection(components.facts)}<h2>Component usage</h2>
+${designSystemSection(components.facts)}${builtSection(components.facts)}<h2>Component usage</h2>
 ${table(
   ["Project", "Component", "Category", "Details", "Uses"],
   components.facts

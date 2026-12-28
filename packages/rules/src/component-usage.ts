@@ -1,5 +1,5 @@
 import * as ts from "typescript";
-import { Rule } from "@stile/types";
+import { BUILT_ON_SYSTEM, Rule } from "@stile/types";
 import { positionOf, readImports, resolveTag, walk } from "./ast";
 import { categorizer } from "./categorize";
 import { isInside } from "./resolve";
@@ -20,11 +20,13 @@ export const componentUsage: Rule = {
       if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
       const tag = resolveTag(node, sourceFile, imports);
       if (!tag) return;
-      const { category, system } = categorize(tag);
+      const { category, system, built } = categorize(tag);
       fact({
         kind: "component",
         name: tag.name,
         line: positionOf(sourceFile, node).line,
+        // Not a category or data: those would change shares and split trends
+        ...(built && { value: BUILT_ON_SYSTEM }),
         data: {
           category,
           source: tag.import?.source ?? "local",

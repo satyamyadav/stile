@@ -204,6 +204,38 @@ describe("component-usage with a design system in the repository", () => {
     ]);
   });
 
+  it("marks local components built on the design system, up to 30% custom inside", async () => {
+    write("src/Copy.tsx", `
+      import { Button } from "@acme/ui";
+      import { Clock } from "icons";
+      export default function Copy() { return <div><span>Copy</span><Button><Clock /></Button></div>; }
+      export const Twice = () => <Copy />;
+      export function Hand() { return <button>Copy</button>; }
+      export const Text = () => <div>text</div>;
+    `);
+    const { facts } = await runRule(
+      componentUsage,
+      `
+        import { memo } from "react";
+        import { Button as B } from "@acme/ui";
+        import Copy, { Twice, Hand, Text } from "@/Copy";
+        const AtLimit = memo(() => <><B /><B /><B /><B /><B /><B /><B /><button /><input /><Hand /></>);
+        const OverLimit = () => <><B /><B /><button /></>;
+        function Tree() { return <><B /><B /><B /><Tree /></>; }
+        const A = () => <Other />;
+        const Other = () => <A />;
+        const Slot = ({ icon: Icon }) => <Icon />;
+        const Page = () => <><Copy /><Twice /><Hand /><Text /><AtLimit /><OverLimit /><Tree /><A /><Slot /></>;
+      `,
+      { designSystem: { packages: ["@acme/ui"], aliases: [{ prefix: "@/", target: path.join(root, "src") }] }, root, path: "src/Page.tsx" }
+    );
+    const custom = facts.filter((f) => f.data?.["category"] === "custom");
+    const marked = (value?: string) => [...new Set(custom.filter((f) => f.value === value).map((f) => f.name))].sort();
+    expect(marked("built-on-system")).toEqual(["AtLimit", "Copy", "Tree", "Twice"]);
+    expect(marked()).toEqual(["A", "Hand", "Icon", "Other", "OverLimit", "Slot", "Text"]);
+    expect(facts.filter((f) => f.data?.["category"] !== "custom" && f.value !== undefined)).toEqual([]);
+  });
+
   it("treats aliased local files as custom and contexts as ignored", async () => {
     write("src/Widget.tsx", `export const Widget = () => null;`);
     expect(

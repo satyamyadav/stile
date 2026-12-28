@@ -30,5 +30,7 @@ keep new code in line.
 
 - Adoption compares components. Plain HTML tags such as `<button>` are not counted. To find them, ban them with the
   [`pattern`](rules.md) rule.
+- Your own wrappers count as custom in adoption. The share of uses
+  [built on the design system](scores.md#built-on-the-design-system) is shown next to it.
 - A low token score can mean missing tokens. Findings that say `no token has this value` show which ones people needed.
 - Changing weights or formulas changes the scores. Compare scans made with the same settings.

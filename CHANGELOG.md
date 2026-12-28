@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The terminal and the HTML report show how many component uses are your own components
+  [built on the design system](https://satyamyadav.github.io/stile/scores#built-on-the-design-system), and list them.
+  Scores do not change.
 - A component made with `memo(X)` or `observer(X)` has the category of `X`. `memo(Button)` counted as custom, even when
   `Button` came from the design system. Adoption can move a little on the same code.
 
