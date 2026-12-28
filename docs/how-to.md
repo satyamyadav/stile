@@ -85,6 +85,17 @@ rules: { pattern: [{ id: "no-moment", import: "moment", message: "Use date-fns",
 `prop: "Box.sx"` and `text: "!important"` work the same way. File placement and names: the `structure` rule in
 [rules](rules.md). Anything else: [write a rule](extending.md#write-a-rule).
 
+## Flag plain tags your design system has a component for
+
+```js
+rules: { pattern: [{ id: "use-button", element: "button", severity: "info", message: "Use Button from @acme/ui" }] },
+```
+
+Old code can have many of these. Start with `severity: "info"` or `"warn"`, and use
+[`stile scan --changed`](pull-requests.md) to see what your change touches. The design system's own files are skipped,
+if `designSystem.packages` names it by [path](config.md#design-system-in-the-repository). Tags made without JSX (`styled.button`, `React.createElement("button")`) are not
+seen, and attributes are not looked at: `<input type="checkbox">` counts as `input`.
+
 ## When something looks wrong
 
 | You see | Likely cause |

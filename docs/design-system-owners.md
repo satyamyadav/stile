@@ -14,6 +14,7 @@ You ship components and tokens. Then someone asks whether anyone uses them. Stil
 | Is it getting better? | Every score over time, in the report and on the dashboards |
 | Which values do people type by hand? | The findings of the `tokens` rule, by file and line |
 | Which projects are on an old version? | The `dependency` rule, on the dashboards |
+| Where are plain tags used instead of our components? | The `pattern` rule: see [how to flag them](how-to.md#flag-plain-tags-your-design-system-has-a-component-for) |
 | Is the old library gone yet? | The `pattern` rule: see [migrations](migrations.md) |
 
 ## Start with one project

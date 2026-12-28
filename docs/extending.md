@@ -9,7 +9,7 @@ From the smallest change to the largest. Use the first level that does the job.
 | Level | You write | For |
 |---|---|---|
 | 1 | Config | [Turn rules on, change severity and scores](#change-the-config) |
-| 2 | Config | [Ban imports, props or text; place and name files](#rules-without-code) |
+| 2 | Config | [Ban imports, props, text or plain tags; place and name files](#rules-without-code) |
 | 3 | A rule | [Check anything in the code](#write-a-rule) |
 | 4 | A loader | [Read a new kind of file](#read-other-files) |
 | 5 | A preset | [Share settings across projects](#share-settings-with-a-preset) |

@@ -95,6 +95,15 @@ folder. Tested with 50 projects; `stile server up` over an existing install was 
 Tried on open source React projects, checked by hand: too many false alarms for a rule. It led to the "built on the
 design system" number instead.
 
+## Task 14: changed files as JSON (2026-12-28)
+
+`stile scan --changed --json` prints the findings and marks those on added lines, so tools can read a partial scan.
+
+## Task 16: plain tags in the `pattern` rule (2026-12-28)
+
+`element: "button"` flags a plain HTML tag a team has a component for. Off unless the team adds it; the design
+system's own files are skipped.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes

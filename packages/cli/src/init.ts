@@ -163,7 +163,7 @@ ${loaders.join("\n")}
     "component-usage": {},
     tokens: {},
     dependency: ${react ? `{ track: ${list(track)} }` : "false"},
-    // Banned imports, props or text: [{ id: "no-moment", import: "moment", message: "Use date-fns" }]
+    // Banned imports, props, text or plain tags: [{ id: "no-moment", import: "moment", message: "Use date-fns" }]
     pattern: false,
     // File placement and names: { rules: [{ id: "hooks", files: "**/use*.ts", mustBeIn: "src/hooks" }] }
     structure: false,
