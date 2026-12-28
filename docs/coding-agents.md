@@ -73,8 +73,8 @@ claude plugin marketplace update stile && claude plugin update stile-live@stile 
 ```
 
 It needs Claude Code 2.1.287 or later in the terminal ([what mods need](https://code.claude.com/docs/en/plugins/mods/overview)),
-`@stile/cli` 0.4.0 or later in your project, and git with at least one commit. **Scan project** needs a newer
-`@stile/cli` than 0.4.0 (`npm i -D @stile/cli@latest`), and no git.
+`@stile/cli` 0.4.0 or later in your project, and git with at least one commit. **Scan project** needs
+`@stile/cli` 0.5.0 or later, and no git.
 
 **Keys.** Press Ctrl+X then Tab to reach the row, Tab to move between buttons, Enter to press, and Esc to go back to
 the prompt. In the terminal, press Ctrl+X Tab until the pane has the keys, then Esc closes it.

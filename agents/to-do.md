@@ -9,8 +9,7 @@
 | 18 | Notes under edits (in `plugins/stile-live`) | Shows a problem where it was made | Waits for demand |
 | 19 | Motion tokens: durations and easing | The `tokens` rule doesn't check them; one person asked | Waits for demand |
 
-Order: the final update test is next, then the 0.4.0 release. It carries 14, 15, 16, 21, 22 and "built on the design
-system". Before it, run the mod's tests by hand: `claude plugin test plugins/stile-live`.
+Order: next is 12, showing the two dashboard views to design system owners. Before a release, run the mod's tests by hand: `claude plugin test plugins/stile-live`.
 
 Not planned: improvised states, and long text or empty and error states, which need the rendered page.
 Prop usage is on the public roadmap, without a date.

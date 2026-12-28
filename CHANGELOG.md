@@ -1,16 +1,14 @@
 # Changes
 
-## Unreleased
+## 0.5.0
 
 - `stile-live` 0.3.0: a clearer row with a coloured mark, a pane that lists new values by file, and a **Scan project**
-  button that shows the project's scores (it needs the next npm version; the other buttons work with 0.4.0):
+  button that shows the project's scores (it needs `@stile/cli` 0.5.0; the other buttons work with 0.4.0):
   [how to use and update it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).
 - `stile scan --json` now works without `--changed`: it prints a scan of the whole project, with scores, and saves and
-  sends nothing. Needs the next npm version.
-- `stile-live` 0.2.0. Fixes the row not appearing when Claude changes files with shell commands: it now asks git what
-  changed. The row is always there where there is a `stile.config.js`, with buttons to check and to list the values:
-  [how to use and update it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).
-  No new npm version is needed.
+  sends nothing.
+- `stile-live` 0.2.0 fixed the row not appearing when Claude changes files with shell commands: it asks git what changed.
+  The row is now always there in a project with a `stile.config.js`.
 
 ## 0.4.0
 
