@@ -45,7 +45,8 @@ It checks files with uncommitted and new changes, only prints, and exits 1 on a 
 `--changed`.
 
 - Fix what your change caused, then run it again.
-- It reports every finding in a changed file, including older ones. Mention those; don't fix them unasked.
+- It reports every finding in a changed file, including older ones. Mention those; don't fix them unasked. From Stile
+  0.4.0, `stile scan --changed --json` marks each finding on a line you added with `"added": true`.
 - `use token <name>`: use that token. `no token has this value`: take the value out and ask, as above.
 - Never pass a scan by editing `stile.config.js`, the token file or the rules, or by excluding files. If a finding
   looks wrong, say so and let the user decide.

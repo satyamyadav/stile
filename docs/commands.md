@@ -16,6 +16,7 @@ Run each one as `npx --no-install stile ...` in a project that has `@stile/cli`.
 | `stile scan --fail-on <severity>` | Also exit 1 if there is a finding of `error`, `warn` or `info` severity or above. |
 | `stile mcp` | Run the MCP server over stdio (same as `stile-mcp`). |
 | `stile scan --changed [ref]` | Scan only files with uncommitted or untracked changes, or changed since the branch left `ref`. Needs git. It only prints: nothing is saved or sent. |
+| `stile scan --changed [ref] --json` | Print the findings as JSON, saying which are on lines you added: see [changed files as JSON](pull-requests.md#read-the-result-in-a-script). |
 | `stile report [-c <file>] [-o <file>] [--days <n>]` | Write an HTML report from the local store (default `stile-report.html`). |
 
 `validate`, `scan` and `report` take `-c` (default `stile.config.js`).

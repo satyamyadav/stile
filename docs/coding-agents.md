@@ -29,7 +29,8 @@ npx --no-install stile scan --changed main --fail-on warn    # everything since 
 ```
 
 `--changed` only prints: it saves and sends nothing, and its scores cover just those files.
-It reports every finding in a changed file, including older ones. Use `--fail-on error` if that is too strict.
+It reports every finding in a changed file, including older ones. Use `--fail-on error` if that is too strict, or
+[`--json`](pull-requests.md#read-the-result-in-a-script), which marks the findings on lines that were just added.
 
 Add to the project's `CLAUDE.md` or `AGENTS.md`:
 

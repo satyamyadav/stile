@@ -4,9 +4,8 @@
 
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
-| 12 | Check the target user with design system owners | `docs/positioning.md` states it, but it is an assumption | Not started |
-| 20 | Two Grafana views: "Stile Design System" (all projects) and "Stile App" (one project) | The dashboards are split into summary and tables, but a design system owner and an app team ask different questions | In Progress |
-| 14 | JSON output for `stile scan --changed` | It keeps only the `terminal` reporter, so tools can't read the result | Next |
+| 12 | Check the target user with design system owners, and show them the two Grafana views and "built on the design system" | `docs/positioning.md` states it, but it is an assumption | Not started |
+| 14 | JSON output for `stile scan --changed` | It keeps only the `terminal` reporter, so tools can't read the result | In Progress |
 | 16 | Flag plain tags a team chooses, such as `<button>`, in the `pattern` rule | Copies can't be detected reliably (13), but a team can name the tags it has a component for | Next, with 14 |
 | 21 | Deprecated components: which are still used, where and in which projects | Owners can't remove a component without knowing | Not started |
 | 22 | Accessibility add-on, `@stile/rule-a11y` | Each team copies the example in `docs/accessibility.md` | Not started |
@@ -15,7 +14,7 @@
 | 18 | Notes under edits (same project as 15) | Shows a problem where it was made | Waits for demand |
 | 19 | Motion tokens: durations and easing | The `tokens` rule doesn't check them; one person asked | Waits for demand |
 
-Order: 20, then 14 with 16, then 21, 22, 15 and 17. Release after 14 and 16; it also carries "built on the design system".
+Order: 14 with 16, then 21, 22, 15 and 17. Release after 14 and 16; it also carries "built on the design system".
 
 Not planned: improvised states, and long text or empty and error states, which need the rendered page.
 Prop usage is on the public roadmap, without a date.
@@ -30,8 +29,6 @@ Prop usage is on the public roadmap, without a date.
 
 ## What each feature must find out
 
-- **20:** Whether each view answers its reader's questions with the data already stored. Show it, and the "built on the
-  design system" number, to one or two design system owners.
 - **14:** `stile scan --changed --json` prints `{schemaVersion, partial: true, base, scanned, findings, errors}` and no
   scores, and marks findings on added lines. Status lines go to stderr. A bad ref or config prints nothing to stdout
   and exits 1. A partial scan still saves and sends nothing. Start at `runScan` in `packages/cli/src/commands.ts`.
@@ -68,4 +65,4 @@ It starts with research and a spec, not code. At most 6 agents per feature, fewe
 | 6. Review | One strong agent that didn't build it | Findings fixed or explained |
 | **Stop** | Owner | Merge, push or publish, each only when asked |
 
-Small features (14, 16, 20) need no separate research round.
+Small features (14, 16) need no separate research round.
