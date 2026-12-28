@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- `stile-live` 0.2.0. Fixes the row not appearing when Claude changes files with shell commands: it now asks git what
+  changed. The row is always there where there is a `stile.config.js`, with buttons to check and to list the values:
+  [how to use and update it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).
+  No new npm version is needed.
+
 ## 0.4.0
 
 - New `stile-live` mod for Claude Code: a row above the prompt with the new values that have no token in the UI files

@@ -122,6 +122,9 @@ wrapping jsx-a11y gave 3 real of 30 findings.
 edited. It runs Stile only right after Claude's own `stile scan`. The "files read" ticks were dropped: an opened file
 is not a followed rule. Tests are run by hand with `claude plugin test plugins/stile-live`; CI does not run them.
 
+The first real session showed no row: Claude edited through `sed` and `python3`, not the edit tools. 0.2.0 asks git
+what changed, keeps the row visible and adds buttons. Git part: `node --no-warnings plugins/stile-live/real-git.mjs`.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes
