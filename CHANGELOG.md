@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The `pattern` rule can ban a plain HTML tag your design system has a component for, such as `element: "button"`:
+  [how to use it](https://satyamyadav.github.io/stile/how-to#flag-plain-tags-your-design-system-has-a-component-for).
 - `stile scan --changed --json` prints the findings as JSON and marks those on lines that were added, so a script, CI step
   or coding agent can tell new problems from older ones:
   [how to use it](https://satyamyadav.github.io/stile/pull-requests#read-the-result-in-a-script).

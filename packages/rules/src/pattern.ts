@@ -2,6 +2,7 @@ import * as ts from "typescript";
 import { Rule, Severity } from "@stile/types";
 import { fromPackage, positionAt, positionOf, readImports, resolveTag, walk } from "./ast";
 import { entryProblems, isObject, isText } from "./options";
+import { isInside } from "./resolve";
 
 export interface Pattern {
   id: string;
@@ -13,9 +14,11 @@ export interface Pattern {
   prop?: string;
   /** Banned text, matched as written */
   text?: string;
+  /** Banned plain HTML tag, such as "button"; the design system's own files may use it */
+  element?: string;
 }
 
-const KINDS = ["import", "prop", "text"] as const;
+const KINDS = ["import", "prop", "text", "element"] as const;
 
 /** The module a node imports, re-exports or requires */
 function moduleOf(node: ts.Node): ts.StringLiteralLike | undefined {
@@ -42,18 +45,22 @@ export const pattern: Rule<Pattern[]> = {
       const problems = entryProblems(entry, index, "pattern", [...KINDS]);
       if (!isObject(entry)) return problems;
       const given = KINDS.filter((kind) => entry[kind] !== undefined);
-      if (!given.length) problems.push(`pattern[${index}] needs "import", "prop" or "text"`);
+      if (!given.length) problems.push(`pattern[${index}] needs "import", "prop", "text" or "element"`);
       for (const kind of given) {
         if (!isText(entry[kind])) problems.push(`pattern[${index}].${kind} must be text`);
+        else if (kind === "element" && !/^[a-z][a-z0-9-]*$/.test(entry[kind])) {
+          problems.push(`pattern[${index}].element must be a plain tag such as "button"; to ban a component use "import"`);
+        }
       }
       return problems;
     });
   },
-  run({ file, input, report }, options) {
+  run({ file, input, report, designSystem }, options) {
     const patterns = Array.isArray(options) ? options : [];
     if (!patterns.length) return;
     const sourceFile = input.data as ts.SourceFile;
     const imports = readImports(sourceFile);
+    const own = isInside(file.absolutePath, designSystem);
     const found = (entry: Pattern, message: string, at: { line: number; column: number }) =>
       report({ message: entry.message ?? message, severity: entry.severity, ...at, data: { id: entry.id } });
 
@@ -67,6 +74,13 @@ export const pattern: Rule<Pattern[]> = {
         }
       }
       if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
+      if (!own) {
+        const written = node.tagName.getText(sourceFile);
+        for (const entry of patterns) {
+          if (entry.element !== written) continue;
+          found(entry, `Element "<${written}>" is not allowed`, positionOf(sourceFile, node.tagName));
+        }
+      }
       const tag = resolveTag(node, sourceFile, imports);
       for (const attribute of node.attributes.properties) {
         if (!ts.isJsxAttribute(attribute)) continue;

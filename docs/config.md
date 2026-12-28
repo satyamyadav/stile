@@ -46,7 +46,7 @@ whole list; `stile scan` and `stile validate` name the ones left out.
 An entry of `designSystem.packages` that is a path (`"./src/ui"`, or any file or folder that exists relative to the config, such as `"src/components/ui"`) marks that code as the design system:
 
 - Imports of it count, however they are written: relative, through a `paths` alias or `baseUrl` of `tsconfig.json` or `jsconfig.json` (with `extends`), or through a local barrel that re-exports it.
-- Its own files record no component uses.
+- Its own files record no component uses, and the plain tags the `pattern` rule bans with `element` are allowed there.
 - A path that starts with `./` or `../` and does not exist is an error.
 
 Aliases are read from the `tsconfig.json` or `jsconfig.json` in the config's folder and in the folders leading to each `include` glob and design system path. Wildcards may be partial (`"@app*"`).
