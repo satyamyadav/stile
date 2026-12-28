@@ -297,7 +297,7 @@ test('Scan project runs on the press and shows scores, never by itself', async (
     // The kit reads a Progress bar as its label and figure
     for (const bar of ['overall    58%', 'adoption   60%', 'compliance 50%', 'a11y       100%']) expect(texts).toContain(bar)
     expect(texts).toContain('tokens     no data')
-    expect(texts).toContain('1 error, 60 warnings in 9 of 90 files')
+    expect(texts).toContain('1 error, 60 warnings in 9 of 88 files')
     expect(texts).toContain('1 file could not be read')
     expect(texts).toContain('and 12 more')
     expect(texts).toContain('error in src/broken.tsx')

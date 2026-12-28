@@ -37,7 +37,7 @@ export function projectIn(stdout: string, at: number): ProjectScan {
     scores: Object.entries({ overall, adoption, tokens, compliance, ...custom }) as ProjectScan['scores'],
     errors: report.counts.errors,
     warnings: report.counts.warnings,
-    files: report.counts.files,
+    files: report.counts.checkedFiles,
     withFindings: perFile.size,
     unread: report.errors.length,
     top: [...perFile].sort((a, b) => b[1] - a[1]).slice(0, TOP),
