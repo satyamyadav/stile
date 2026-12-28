@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `stile-live` mod for Claude Code: a row above the prompt with the new values that have no token in the UI files
+  Claude edited: [how to use it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).
 - New `a11y` rule: list your icon-only controls, and Stile reports those with no accessible name, as `info`:
   [how to use it](https://satyamyadav.github.io/stile/accessibility). A custom score with `checks: true` shows the share
   that have one. Off unless you list components. If you copied the earlier ESLint example, rename its rule from `a11y`

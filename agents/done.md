@@ -116,6 +116,12 @@ types is not read.
 score with `checks: true` shows the share that have one. Built in, not a separate package, because it needs no ESLint;
 wrapping jsx-a11y gave 3 real of 30 findings.
 
+## Task 15: Claude live view (2026-12-28)
+
+`plugins/stile-live`, a mod: one row above the prompt with the new values without a token in the UI files Claude
+edited. It runs Stile only right after Claude's own `stile scan`. The "files read" ticks were dropped: an opened file
+is not a followed rule. Tests are run by hand with `claude plugin test plugins/stile-live`; CI does not run them.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes
