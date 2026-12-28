@@ -17,6 +17,6 @@ rules: {
 },
 ```
 
-Both dashboards chart projects per version over time. The count of `pattern` findings shows what is left to move.
+"Stile Design System" in Grafana and the [local dashboard](dashboard.md) chart versions over time. The count of `pattern` findings shows what is left to move.
 
 Give the migration a score of its own with `scoring.custom`: the whole config is in [setups](setups.md#a-migration-or-upgrade).

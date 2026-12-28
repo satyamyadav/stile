@@ -7,7 +7,11 @@ description: Compare design system adoption across all your projects, on a serve
 See which teams use the design system, which need help, and how each one moves. Every project sends its scans to one
 server, and Grafana shows them side by side.
 
-![Stile Overview in Grafana with three demo projects](./images/grafana.png)
+- **Stile Design System** answers: how far is the design system used, which components matter, which projects need
+  help, and who is on which version?
+- **Stile App** answers, for one project: how do we compare, and what should we fix first?
+
+![Stile Design System in Grafana: scores of three demo projects, lowest adoption first](./images/grafana-projects.png)
 *Three demo projects, with sample dates.*
 
 ## Set it up

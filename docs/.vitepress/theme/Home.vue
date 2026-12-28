@@ -62,8 +62,8 @@ Scores
       <h2>Show that it is getting better</h2>
       <p>Each saved scan adds to the history. Open it as an HTML page, chart it on your own machine, or compare all your projects in Grafana on your own server.</p>
       <figure>
-        <img class="only-light" :src="light" width="1890" height="1290" loading="lazy" alt="Stile Overview dashboard in Grafana, with score charts for three demo projects over eight weeks." />
-        <img class="only-dark" :src="dark" width="1890" height="1290" loading="lazy" alt="Stile Overview dashboard in Grafana, with score charts for three demo projects over eight weeks." />
+        <img class="only-light" :src="light" width="1890" height="1290" loading="lazy" alt="Stile Design System dashboard in Grafana, with score charts for three demo projects over eight weeks." />
+        <img class="only-dark" :src="dark" width="1890" height="1290" loading="lazy" alt="Stile Design System dashboard in Grafana, with score charts for three demo projects over eight weeks." />
         <figcaption>Three demo projects, with sample dates.</figcaption>
       </figure>
       <p><a href="./dashboard">Charts on your machine</a> or <a href="./many-projects">dashboards for many projects</a></p>

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Grafana dashboards are arranged by reader: "Stile Design System" (was "Stile Overview") for the whole picture,
+  and "Stile App" (was "Stile Details") for one project at a time. Their addresses stay the same, but pick the
+  project again in saved links to "Stile App". Run `stile server up` after updating.
 - The terminal and the HTML report show how many component uses are your own components
   [built on the design system](https://satyamyadav.github.io/stile/scores#built-on-the-design-system), and list them.
   Scores do not change.
