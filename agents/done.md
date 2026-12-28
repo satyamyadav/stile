@@ -110,6 +110,12 @@ system's own files are skipped.
 views show what is still in use. The list comes from the config or a shared preset; `@deprecated` in the package's
 types is not read.
 
+## Task 22: icon-only controls without a name (2026-12-28)
+
+`a11y: { iconOnly: { IconButton: {} } }` reports icon-only design system controls with no accessible name, and a custom
+score with `checks: true` shows the share that have one. Built in, not a separate package, because it needs no ESLint;
+wrapping jsx-a11y gave 3 real of 30 findings.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes

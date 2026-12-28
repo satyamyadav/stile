@@ -20,7 +20,7 @@ npx --no-install stile init
 | Charts for myself | macOS or Linux | [A local dashboard](#a-local-dashboard) |
 | Charts for a team, many projects | Docker | [Many projects](many-projects.md) |
 | Follow an upgrade or a migration | Any of the above | [Migrations](migrations.md) |
-| Track accessibility or another concern | A rule | [Accessibility and others](accessibility.md) |
+| Find icon-only controls with no name, or track another concern | The `a11y` rule, or your own | [Accessibility and others](accessibility.md) |
 | Send results elsewhere | An account there | [Other destinations](#other-destinations) |
 
 ## Only the CLI

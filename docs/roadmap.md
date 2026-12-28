@@ -10,7 +10,7 @@ packages `stile-<type>-<name>`), and the `plugins` hook will be renamed `hook`, 
 | Type | Planned packages | Later |
 | --- | --- | --- |
 | Loader | `loader-mdx` | `loader-vue`, `loader-svelte` |
-| Rule | `rule-a11y` | `rule-prop-usage` |
+| Rule | | `rule-prop-usage` |
 | Reporter | `reporter-sarif`, `reporter-markdown`, `reporter-webhook` | |
 | Hook | `hook-owners` (owning team from `CODEOWNERS`) | |
 | Preset | | `preset-next` |

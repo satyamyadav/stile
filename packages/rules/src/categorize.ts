@@ -14,6 +14,8 @@ export interface Origin {
   system?: string;
   /** For "ds", the name the design system exports, with members, such as "Menu.Item" */
   component?: string;
+  /** Reached through styled(X).attrs(), which gives X props that the tag does not show */
+  setsProps?: boolean;
   /** For "custom", the code of the component, where it can be found */
   definition?: { module: Module; node: ts.Node };
 }
@@ -144,6 +146,10 @@ const isNamed = (node: ts.Statement, name: string) =>
 const hasModifier = (node: ts.Node, kind: ts.SyntaxKind) =>
   ts.canHaveModifiers(node) && !!ts.getModifiers(node)?.some((modifier) => modifier.kind === kind);
 
+/** styled(X).attrs(...) gives X props that its use does not show */
+const styledOrigin = (node: ts.Expression, origin: Origin): Origin =>
+  /\.attrs\b/.test(node.getText()) ? { ...origin, setsProps: true } : origin;
+
 /** A custom component and its code; a property of one, such as Tabs.List, has code of its own that is not looked for */
 const customAt = (module: Module, node: ts.Node | undefined, members: string[]): Origin =>
   node && !members.length ? { category: "custom", definition: { module, node } } : CUSTOM;
@@ -151,6 +157,10 @@ const customAt = (module: Module, node: ts.Node | undefined, members: string[]):
 const lookups = new WeakMap<DesignSystem, Map<string, Origin>>();
 /** Whether a component is built on the design system, by its code */
 const built = new WeakMap<ts.Node, boolean>();
+
+/** The name the design system exports; a default import of the package root goes by its local name */
+export const exportedName = (component: string, tag: Tag) =>
+  component.replace(/^default(?=\.|$)/, tag.written.split(".")[0]);
 
 export function categorizer(
   designSystem: DesignSystem,
@@ -243,7 +253,7 @@ export function categorizer(
     if (property === undefined) {
       if (calls(value, ["createContext"])) return IGNORED;
       const target = styledTarget(value);
-      if (target) return expression(module, target, [], depth + 1) ?? CUSTOM;
+      if (target) return styledOrigin(value, expression(module, target, [], depth + 1) ?? CUSTOM);
     }
     // Another name for a component, such as Form.Item or { Title } of Typography
     const taken = property === undefined ? members : [property, ...members];
@@ -290,7 +300,8 @@ export function categorizer(
         const alias = expression(module, value, members, depth);
         if (alias) return alias;
         const target = styledTarget(value);
-        return (target && expression(module, target, [], depth)) ?? customAt(module, value, members);
+        const origin = target && expression(module, target, [], depth);
+        return origin ? styledOrigin(value, origin) : customAt(module, value, members);
       } else if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
         if (ts.isVariableStatement(statement)) {
           const declared = statement.declarationList.declarations.some((d) => declares(d.name, name));

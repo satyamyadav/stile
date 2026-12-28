@@ -1,14 +1,12 @@
 import * as ts from "typescript";
 import { Rule } from "@stile/types";
 import { positionOf, readImports, resolveTag, Tag, walk } from "./ast";
-import { categorizer } from "./categorize";
-import { isObject, isText } from "./options";
+import { categorizer, exportedName } from "./categorize";
+import { isComponentName, isObject, isText } from "./options";
 import { isInside } from "./resolve";
 
 /** Component name to what to use instead */
 export type DeprecatedOptions = Record<string, string>;
-
-const COMPONENT = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
 
 export const deprecated: Rule<DeprecatedOptions> = {
   name: "deprecated",
@@ -20,7 +18,7 @@ export const deprecated: Rule<DeprecatedOptions> = {
     return Object.entries(options).flatMap(([name, text]) => {
       // The setting every rule has
       if (name === "severity") return [];
-      if (!COMPONENT.test(name)) return [`deprecated: "${name}" is not a component name such as "Button" or "Menu.Item"`];
+      if (!isComponentName(name)) return [`deprecated: "${name}" is not a component name such as "Button" or "Menu.Item"`];
       return isText(text) ? [] : [`deprecated.${name} must be text that says what to use instead`];
     });
   },
@@ -33,9 +31,7 @@ export const deprecated: Rule<DeprecatedOptions> = {
     const listed = (tag: Tag): string | undefined => {
       const { component } = categorize(tag);
       if (component === undefined) return undefined;
-      const parts = component.split(".");
-      // A default import of the package root goes by its local name
-      if (parts[0] === "default") parts[0] = tag.written.split(".")[0];
+      const parts = exportedName(component, tag).split(".");
       // The most specific entry wins: "Menu.Legacy" over "Menu"
       for (; parts.length; parts.pop()) {
         const name = parts.join(".");

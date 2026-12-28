@@ -5,6 +5,9 @@ export const isObject = (value: unknown): value is Record<string, unknown> =>
 
 export const isText = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 
+/** Such as "Button" or "Menu.Item" */
+export const isComponentName = (name: string) => /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(name);
+
 export const isSeverity = (value: unknown): value is Severity => value === "info" || value === "warn" || value === "error";
 
 /** Problems with the settings every entry of a list shares */

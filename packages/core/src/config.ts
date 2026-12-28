@@ -119,7 +119,13 @@ function validate(config: Partial<StileConfig>): string[] {
     if (score?.formula !== undefined && typeof score.formula !== "function") {
       problems.push(`scoring.custom.${name}.formula must be a function`);
     }
-    onlyKeys(`scoring.custom.${name}`, score, ["rules", "weight", "formula"]);
+    if (score?.checks !== undefined && typeof score.checks !== "boolean") {
+      problems.push(`scoring.custom.${name}.checks must be true or false`);
+    }
+    if (score?.checks && score.formula !== undefined) {
+      problems.push(`scoring.custom.${name}: use "checks" or "formula", not both`);
+    }
+    onlyKeys(`scoring.custom.${name}`, score, ["rules", "weight", "formula", "checks"]);
   }
   onlyKeys("scoring.weights", config.scoring?.weights, scores);
   onlyKeys("scoring.penalties", config.scoring?.penalties, ["error", "warn"]);
