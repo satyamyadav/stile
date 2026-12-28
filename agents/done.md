@@ -85,6 +85,11 @@ Design system shares in the MCP score tools and a Grafana panel; MCP and dashboa
 
 Design system package versions are tracked without listing them; versions are in every score point (MCP); Grafana has a version timeline, the local dashboard a projects-per-version chart.
 
+## Task 13: copy detection test (2026-12-28)
+
+Tried on open source React projects, checked by hand: too many false alarms for a rule. It led to the "built on the
+design system" number instead.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes
