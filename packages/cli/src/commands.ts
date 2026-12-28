@@ -30,7 +30,7 @@ export interface ScanFlags {
   changed?: string | boolean;
   /** Lowest severity that makes the command fail */
   failOn?: string;
-  /** Print the result of a changed-files scan as JSON */
+  /** Print the result as JSON, and save and send nothing */
   json?: boolean;
 }
 
@@ -50,7 +50,6 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
   if (failOn !== undefined && !SEVERITIES.includes(failOn)) {
     throw new Error(`--fail-on must be one of ${SEVERITIES.join(", ")}`);
   }
-  if (json && (changed === undefined || changed === false)) throw new Error('--json needs --changed. For a full scan, use the "json" reporter');
   const print = process.stdout.write.bind(process.stdout);
   // Whatever a config, rule or plugin prints must not end up in the JSON
   if (json) process.stdout.write = process.stderr.write.bind(process.stderr) as typeof process.stdout.write;
@@ -66,6 +65,19 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
   }
   if (!only) notePresetOverrides(pipeline.config);
   const report = await scan(pipeline, new Date(), { only });
+  if (json && !only) {
+    const result = {
+      schemaVersion: 1,
+      partial: false,
+      scanned: report.counts.files,
+      scores: report.scores,
+      counts: report.counts,
+      findings: report.findings,
+      errors: report.errors,
+    };
+    print(`${JSON.stringify(result, null, 2)}\n`);
+    return exitCode(report, failOn);
+  }
   if (json) {
     const base = changed === true ? "HEAD" : (changed as string);
     const added = addedLines(pipeline.config.root, base);

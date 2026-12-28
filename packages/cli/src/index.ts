@@ -6,7 +6,7 @@ import { runInit } from "./init";
 import { serverDown, serverStatus, serverToken, serverUp } from "./server";
 
 const program = new Command();
-program.name("stile").description("Measure design system adoption and adherence").version("0.4.0");
+program.name("stile").description("Measure design system adoption and adherence").version("0.5.0");
 
 /** Prints the message only: error objects can carry request details */
 const guard = (work: () => Promise<number | void>) => async () => {
@@ -23,7 +23,7 @@ const withConfig = (command: Command) =>
 
 withConfig(program.command("scan").description("Scan the project"))
   .option("--changed [ref]", "Only files changed since the ref (default: uncommitted changes)")
-  .option("--json", "With --changed: print the findings as JSON")
+  .option("--json", "Print the result as JSON; nothing is saved or sent")
   .option("--fail-on <severity>", "Exit 1 on findings of this severity or above: error, warn or info")
   .action((options) => guard(() => runScan(options.config, options))());
 

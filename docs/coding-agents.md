@@ -41,18 +41,26 @@ and fix the findings it reports.
 
 ## See it while Claude works (Claude Code)
 
-The `stile-live` mod keeps one row above the prompt, in any session started in a folder with `stile.config.js`:
+The `stile-live` mod keeps one row above the prompt, in any session started in a folder with `stile.config.js`. It
+shows whether the UI files changed in this session have new values without a design token.
 
 ```text
-Stile  no UI changes yet  [ Check changes ]
-Stile  2 UI files changed, not checked yet  [ Check changes ]
-Stile  2 new values without a token  [ Show ] [ Check again ]
-Stile  no new values without a token, edited since  [ Check again ]
+● Stile  No UI changes yet  [ Check ] [ Scan project ]
+● Stile  2 files changed, not checked  [ Check ] [ Scan project ]
+● Stile  2 new values without a token in 2 files  [ Review ] [ Check again ]
+● Stile  Clean: no new values without a token  [ Check again ] [ Details ]
 ```
 
-"Changed" means UI files (`.tsx`, `.jsx`, `.css`, `.scss`) changed since the session began, by Claude, a script, a
-formatter or you. A count with `, edited since` is from before the last change. The row can also say `checking...`,
-`check failed`, `needs git to check changes` or `needs @stile/cli 0.4.0 or later`.
+The mark is green when clean, yellow when there are new values and red when the check failed. "Changed" means UI files
+(`.tsx`, `.jsx`, `.css`, `.scss`) changed since the session began, by Claude, a script, a formatter or you. `edited
+since` means the count is from before the last change.
+
+**The pane.** **Review**, **Scan project** and **Details** open it.
+
+- **Changes** lists the new values by file, with line numbers.
+- **Project** shows the last project scan: the overall, adoption, tokens, compliance and custom [scores](scores.md), the
+  errors and warnings, the files with the most findings and the first 50 findings. Nothing is saved or sent: run
+  `stile scan` to save it and update your dashboard.
 
 Install it at the Claude Code prompt, or update an installed one:
 
@@ -65,16 +73,16 @@ claude plugin marketplace update stile && claude plugin update stile-live@stile 
 ```
 
 It needs Claude Code 2.1.287 or later in the terminal ([what mods need](https://code.claude.com/docs/en/plugins/mods/overview)),
-`@stile/cli` 0.4.0 or later in your project, and git with at least one commit.
+`@stile/cli` 0.4.0 or later in your project, and git with at least one commit. **Scan project** needs
+`@stile/cli` 0.5.0 or later, and no git.
 
-**Buttons.** Press Ctrl+X then Tab to reach the row, Tab to move between buttons, Enter to press, and Esc to go back
-to the prompt. **Show** lists the first 50 values as file, line and message. Press Ctrl+X Tab until **Close** is
-highlighted, then Enter or Esc.
+**Keys.** Press Ctrl+X then Tab to reach the row, Tab to move between buttons, Enter to press, and Esc to go back to
+the prompt. In the terminal, press Ctrl+X Tab until the pane has the keys, then Esc closes it.
 
-**What runs Stile.** The mod runs your project's Stile, and so your `stile.config.js`, only when you press
-**Check changes** or **Check again**, or right after Claude runs `stile scan`, as the skill tells it to. With nothing
-changed in the session, a press checks all uncommitted changes and says so. It never scans the whole project, saves
-nothing, sends nothing and blocks nothing.
+**What runs Stile.** The mod runs your project's Stile, and so your `stile.config.js`, only when you press **Check**,
+**Check again**, **Scan project** or **Scan again**, or right after Claude runs `stile scan`, as the skill tells it to.
+Only your press scans the whole project. With nothing changed in the session, **Check** looks at all uncommitted
+changes and says so. The mod saves nothing, sends nothing and blocks nothing.
 
 What it does not see:
 

@@ -1,8 +1,10 @@
 {
   "name": "stile-live",
-  "version": "0.2.0",
-  "description": "One row above the prompt: the new values without a design token in the UI files changed this session, with buttons to check and list them. Runs your project's Stile only when you press, or after Claude did; sends nothing.",
-  "author": { "name": "Stile" },
+  "version": "0.3.0",
+  "description": "Shows above the prompt whether changed UI files have new values without a design token. Press to check or to scan the project.",
+  "author": {
+    "name": "Satyam Yadav"
+  },
   "homepage": "https://satyamyadav.github.io/stile/coding-agents",
   "license": "MIT",
   "types": "./types/index.d.ts"

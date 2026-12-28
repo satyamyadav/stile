@@ -146,7 +146,6 @@ module.exports = { project: "t", include: ["src/**/*"], designSystem: { packages
 
   it("prints nothing when it cannot run", async () => {
     for (const [flags, message] of [
-      [{}, /--json needs --changed/],
       [{ changed: "nope" }, /against "nope"/],
       [{ changed: "" }, /against ""/],
       [{ changed: "--output=x" }, /Not a git ref/],
@@ -156,5 +155,79 @@ module.exports = { project: "t", include: ["src/**/*"], designSystem: { packages
     }
     await expect(run({ json: true, changed: true }, "none.js")).rejects.toThrow();
     expect(out).toBe("");
+  });
+});
+
+describe("stile scan --json", () => {
+  let root: string;
+  let out: string;
+  let err: string;
+
+  const write = (file: string, content: string) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), content);
+  };
+  /** runScan leaves stdout redirected, as the process ends after it */
+  const run = async (flags: Parameters<typeof runScan>[1] = {}) => {
+    const { stdout, stderr } = process;
+    const writes = [stdout.write, stderr.write] as const;
+    out = err = "";
+    stdout.write = ((text: string) => ((out += text), true)) as typeof stdout.write;
+    stderr.write = ((text: string) => ((err += text), true)) as typeof stderr.write;
+    try {
+      return await runScan(path.join(root, "stile.config.js"), { json: true, ...flags });
+    } finally {
+      [stdout.write, stderr.write] = writes;
+    }
+  };
+
+  beforeEach(() => {
+    // Not a git repository
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "stile-full-"));
+    jest.spyOn(console, "error").mockImplementation((message) => void (err += `${message}\n`));
+    write(
+      "custom.js",
+      `module.exports = () => ({ name: "custom", apiVersion: 1,
+  async send() { require("fs").writeFileSync(__dirname + "/custom-sent", ""); } });`
+    );
+    write(
+      "stile.config.js",
+      `process.stdout.write("noise");
+module.exports = { project: "t", include: ["src/**/*"], designSystem: { packages: ["@acme/ui"] },
+  extends: [{ reporters: ["terminal"] }],
+  rules: { pattern: [{ id: "no-style", prop: "style", message: "no style" }] },
+  reporters: ["store", ["json", { file: "sent.json" }], ["http", { url: "http://127.0.0.1:9" }], "./custom.js"] };`
+    );
+    write("src/A.tsx", `export const a = <p style={{ color: "red" }} />;\n`);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("prints the whole scan, and saves and sends nothing", async () => {
+    const fetch = jest.spyOn(global, "fetch");
+    const before = fs.readdirSync(root, { recursive: true }).sort();
+
+    expect(await run()).toBe(0);
+
+    const result = JSON.parse(out);
+    expect(Object.keys(result)).toEqual(["schemaVersion", "partial", "scanned", "scores", "counts", "findings", "errors"]);
+    expect(result).toMatchObject({ schemaVersion: 1, partial: false, scanned: 1, counts: { files: 1 }, errors: [] });
+    expect(result.scores).toHaveProperty("overall");
+    expect(result.findings).toEqual([expect.objectContaining({ file: "src/A.tsx", line: 1 })]);
+    expect(result.findings[0]).not.toHaveProperty("added");
+    expect(err).toContain("noise");
+    expect(err).toContain("Preset reporters not used: terminal");
+    expect(fs.readdirSync(root, { recursive: true }).sort()).toEqual(before);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("exits 1 for --fail-on and for a file it cannot parse", async () => {
+    expect(await run({ failOn: "warn" })).toBe(1);
+    expect(JSON.parse(out).findings).toHaveLength(1);
+    write("src/broken.css", "a { color: red;");
+    expect(await run()).toBe(1);
+    expect(JSON.parse(out).errors).toEqual([expect.objectContaining({ file: "src/broken.css" })]);
   });
 });

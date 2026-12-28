@@ -1,3 +1,28 @@
+export type Finding = {
+  file: string
+  line?: number
+  severity: 'error' | 'warn' | 'info'
+  message: string
+  /** For a value: the value and what it is, such as "color" */
+  value?: string
+  category?: string
+}
+
+export type ProjectScan = {
+  /** Name and 0 to 1, or null for no data; "overall" first */
+  scores: [string, number | null][]
+  errors: number
+  warnings: number
+  files: number
+  withFindings: number
+  unread: number
+  top: [string, number][]
+  found: Finding[]
+  total: number
+  /** When it ran, in ms since the epoch */
+  at: number
+}
+
 export type StileLiveState = {
   cwd: string
   hasConfig: boolean
@@ -11,8 +36,14 @@ export type StileLiveState = {
   checked: Record<string, string>
   /** null: not checked. 'old': the project's Stile has no --json. */
   result: number | 'failed' | 'old' | null
-  /** The first of the findings behind the number */
-  found: { file: string; line: number; message: string }[]
+  /** The first of the findings behind the number, and how many files they are in */
+  found: Finding[]
+  files: number
+  /** 'old': the project's Stile prints no JSON for a whole project */
+  project: ProjectScan | 'failed' | 'old' | null
+  isScanning: boolean
+  /** The pane's part on show */
+  tab: 'changes' | 'project'
   /** The last check covered all uncommitted changes, not only this session's */
   isUncommitted: boolean
   isChecking: boolean
