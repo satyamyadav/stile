@@ -26,7 +26,7 @@ rules: {
 | `dependency` | `{ track: [...] }` | Records the installed (or declared) version of each tracked package, and of each design system package. Reports nothing. |
 | `pattern` | `[{ id, import \| prop \| text \| element, severity?, message? }]` | `import` bans a package and its subpaths. `prop` bans `"Component.prop"`, or `"prop"` on any element. `text` bans text as written. `element` bans a plain HTML tag, such as `"button"`, except in the files of a design system [named by path](config.md#design-system-in-the-repository); tags made without JSX (`styled.button`, `React.createElement("button")`) are not seen, and attributes are not looked at (`<input type="checkbox">` counts as `input`). |
 | `structure` | `{ rules: [{ id, files, mustBeIn?, name?, severity?, message? }] }` | `files` is a glob. `mustBeIn` is a folder the matching files must sit in, at any depth. `name` is a regular expression for the file name without its extension. |
-| `deprecated` | `{ "Name": "what to use instead" }` | Reports each use of a listed design system component, with your text. A name is the one the design system exports, also when the code renames it, re-exports it from its own files or wraps it in `styled`, `memo` or `observer`. It covers its members (`OldMenu` includes `<OldMenu.Item>`; the most specific entry wins). A file that only imports it is reported once, at the import. See [retire old components](how-to.md#retire-old-components). |
+| `deprecated` | `{ "Name": "what to use instead" }` | Reports each use of a listed design system component, with your text. A key can also be `"Name[prop]"` or `"Name[prop=value]"`, for the exact component only; a value the code doesn't show is reported as `info`. A name is the one the design system exports, also when the code renames it, re-exports it from its own files or wraps it in `styled`, `memo` or `observer`. It covers its members (`OldMenu` includes `<OldMenu.Item>`; the most specific entry wins). A file that only imports it is reported once, at the import. See [retire old components](how-to.md#retire-old-components). |
 | `a11y` | `{ iconOnly: { "Name": props }, labelProps?: [...] }` | Reports icon-only design system controls with no accessible name, as `info`. See [accessibility](accessibility.md). |
 
 Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown settings are errors. Rules with `checks: true` count their files towards `compliance`.
@@ -39,10 +39,12 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 - Without a tag: a member or namespace, such as `as={Menu.Legacy}` or `as={UI.OldButton}`.
 - Files that only re-export a component.
 - A deep import of a file whose name the design system's barrel changes.
+- For a prop or value: the default used when the prop isn't set, the design system's own files, helper calls such as
+  `buttonVariants()`, and object spreads from variables (reported as can't be read).
 
 A default import goes by its file or folder name (`ui/old-button.tsx` is `OldButton`, `qr-code.tsx` is `QrCode`); of
 the package itself, by the name you give it. If two of your design systems have a component of the same name, both are
-flagged: to retire only one, use `pattern` with `import` instead. Old props are `pattern` too (`prop: "Button.kind"`).
+flagged: to retire only one, use `pattern` with `import` instead.
 
 The `tokens` rule reads TypeScript and JSX, stylesheets (CSS, SCSS, Sass, Less) and Tailwind class names. If you set `include` yourself, list your stylesheets too. Token names code uses that differ from the token file can be listed in `"$aliases"`. See [tokens](tokens.md).
 

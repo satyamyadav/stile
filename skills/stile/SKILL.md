@@ -29,7 +29,7 @@ Then check `designSystem.packages` with the user: `init` guesses it. Add `.stile
 
 - Import components from the design system. Build your own only when it has none that fits, and say so.
 - Don't use a component listed in `rules.deprecated`, also one from a preset; use the replacement it names (from Stile
-  0.4.0).
+  0.4.0); the same for a prop or value listed as `Button[variant=link]`.
 - If `rules.a11y` is set, also from a preset, give icon-only controls an `aria-label`, or a prop in
   `labelProps`.
 - Use tokens for color, spacing, font size and radius, not literal values.

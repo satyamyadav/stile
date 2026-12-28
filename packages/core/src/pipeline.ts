@@ -226,7 +226,9 @@ export async function scan(pipeline: Pipeline, now = new Date(), options: ScanOp
               const at = finding.line !== undefined && input.sourceMap
                 ? input.sourceMap.originalPosition({ line: finding.line, column: finding.column ?? 1 })
                 : {};
-              const severity = configured ?? finding.severity ?? "warn";
+              // What a rule could not read stays info, whatever severity the rule is set to
+              const unclear = finding.data?.["unclear"] === true;
+              const severity = unclear ? "info" : configured ?? finding.severity ?? "warn";
               if (!SEVERITIES.includes(severity)) throw new Error(`unknown severity "${severity}"`);
               findings.push({ ...finding, ...at, severity, rule: rule.name, file: relative });
             },

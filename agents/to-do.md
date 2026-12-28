@@ -12,7 +12,6 @@
 Order: next is 12, showing the two dashboard views to design system owners. Before a release, run the mod's tests by hand: `claude plugin test plugins/stile-live`.
 
 Not planned: improvised states, and long text or empty and error states, which need the rendered page.
-Prop usage is on the public roadmap, without a date.
 
 ## Decided
 
@@ -21,6 +20,8 @@ Prop usage is on the public roadmap, without a date.
   must not change a score.
 - **Wrappers:** a local component counts as built on the design system when at most 30% of its judged JSX is custom. It
   is a separate number and never part of adoption.
+- **Prop usage:** `deprecated` retires props and values; no prop inventory. Revisit if a real team retires something
+  with this within two releases.
 
 ## What each feature must find out
 

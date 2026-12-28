@@ -114,9 +114,24 @@ rules: { deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item", 
 A file that imports a listed component without using it as a tag, as for `as={OldButton}` or
 `createElement(OldButton)`, gets one warning at the import.
 
+**A prop or a value.** `Component[prop]` retires a prop, and `Component[prop=value]` one value of it:
+
+```js
+rules: { deprecated: { "Button[variant=link]": "Use Link", "Button[kind]": "Use variant" } },
+```
+
+Stile reports the line that writes it, such as `Button[variant=link] is deprecated: Use Link`. The component name must
+match exactly: `Menu[x]` says nothing about `<Menu.Item>`. No quotes are needed around a value. A value can't contain `]`.
+
+Sometimes the code doesn't show the value, as with `variant={variant}` or `{...props}`. Stile then reports
+`Button[variant=link] may be used here: "variant" can't be read`, always as `info`. It isn't counted as a use and doesn't
+lower compliance. Look at those lines before you remove the prop or value. To list both kinds, run
+`npx --no-install stile scan --json`.
+
 **One list for all apps.** Update the apps to Stile 0.4.0 first: an older version stops with
 `Failed to load rule "deprecated"` ([why](extending.md#share-settings-with-a-preset)). Then put the list in a preset that your design system package or a shared package
-exports, and name it in each app's `extends`:
+exports, and name it in each app's `extends`. Before the list names a prop or value, update the apps to a Stile release
+newer than 0.5.0: older versions reject it.
 
 ```js
 // @acme/stile-preset
@@ -138,8 +153,8 @@ const acme = require("@acme/stile-preset");
 rules: { deprecated: { ...acme.rules.deprecated, OldCard: "Use Card" } },
 ```
 
-**Follow the count down.** The dashboards of [`stile server`](server.md) show the components still in use, in how many
-projects, and the uses by day. The findings lower compliance; set `severity: "info"` beside the names to see them
+**Follow the count down.** The dashboards of [`stile server`](server.md) show what is still in use, in how many
+projects, and the uses by day, with places that can't be read in a column of their own. The findings lower compliance; set `severity: "info"` beside the names to see them
 without that.
 
 Before you remove a component that is at 0, check what the number leaves out:
