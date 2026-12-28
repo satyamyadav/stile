@@ -24,10 +24,17 @@ This creates passwords and a token, starts ClickHouse, the ingester and Grafana,
 The first start downloads the images.
 
 Grafana is at http://127.0.0.1:3000, user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `~/.stile/server/.env`.
-Open "Stile Overview" or "Stile Details". The overview includes adoption by design system and dependency versions over time.
+There are two dashboards, linked to each other:
 
-Each project's scores use that project's own `scoring`. The "all selected" totals average those stored scores,
-weighted by what each score counts. With the built-in formulas, or one project selected, this is the same number
+- **Stile Design System**, for the people who look after the design system. All projects, or the ones you pick: how
+  far the design system is used, which components get used most (yours and each project's own), where to help first,
+  and who is on which version.
+- **Stile App**, for the people who work on one project. How it compares with all projects, which components it
+  uses, which folders, files and findings to fix, and its versions. If one app holds the work of several teams,
+  set "folder depth" to compare its parts: 3 gives `src/features/billing`.
+
+Each project's scores use that project's own `scoring`. The totals on "Stile Design System", and "All projects" on
+"Stile App", average those stored scores, weighted by what each score counts. With the built-in formulas, or one project, this is the same number
 `stile report` gives. With custom formulas and several projects it can differ, because Grafana cannot run them;
 the MCP server can (see [coding tools](coding-agents.md)).
 

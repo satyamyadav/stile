@@ -1,15 +1,26 @@
 {
   "uid": "stile-overview",
-  "title": "Stile Overview",
+  "title": "Stile Design System",
   "tags": [
     "stile"
   ],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "time": {
     "from": "now-90d",
     "to": "now"
   },
+  "links": [
+    {
+      "type": "link",
+      "title": "Stile App",
+      "url": "/d/stile-details",
+      "icon": "dashboard",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -33,16 +44,62 @@
   "panels": [
     {
       "id": 1,
+      "type": "row",
+      "title": "Headline",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
       "type": "stat",
-      "title": "Adoption (all selected)",
+      "title": "Projects scanned",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "stile-clickhouse"
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
-        "w": 8,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT count() AS Projects FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Adoption",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 1,
+        "w": 4,
         "h": 5
       },
       "targets": [
@@ -62,24 +119,25 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "no value"
         },
         "overrides": []
       },
       "options": {}
     },
     {
-      "id": 2,
+      "id": 4,
       "type": "stat",
-      "title": "Token coverage (all selected)",
+      "title": "Token coverage",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "stile-clickhouse"
       },
       "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
+        "x": 9,
+        "y": 1,
+        "w": 5,
         "h": 5
       },
       "targets": [
@@ -99,24 +157,25 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "no value"
         },
         "overrides": []
       },
       "options": {}
     },
     {
-      "id": 3,
+      "id": 5,
       "type": "stat",
-      "title": "Compliance (all selected)",
+      "title": "Compliance",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "stile-clickhouse"
       },
       "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
+        "x": 14,
+        "y": 1,
+        "w": 4,
         "h": 5
       },
       "targets": [
@@ -136,25 +195,27 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "no value"
         },
         "overrides": []
       },
       "options": {}
     },
     {
-      "id": 4,
-      "type": "table",
-      "title": "Latest scan per project",
+      "id": 6,
+      "type": "stat",
+      "title": "Built on the design system",
+      "description": "Share of all component uses that are your own components built on the design system. Not part of adoption. Scans from older Stile versions count as none.",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "stile-clickhouse"
       },
       "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 8
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 5
       },
       "targets": [
         {
@@ -166,11 +227,67 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT project, `timestamp`, `commit`, adoption, tokens, compliance, overall, errors, warnings FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) ORDER BY project"
+          "rawSql": "SELECT sumIf(`count`, value = 'built-on-system') / nullIf(sum(`count`), 0) AS `Built on the design system` FROM stile.stile_facts FINAL WHERE kind = 'component' AND category != 'ignored' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project))"
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "noValue": "no value",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 17,
+      "type": "row",
+      "title": "What to act on",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Projects, lowest adoption first",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT project, hex(project) AS projectHex, `timestamp` AS `last scan`, substring(`commit`, 1, 8) AS `commit`, adoption, tokens, compliance, overall, errors, warnings FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project) ORDER BY adoption ASC NULLS LAST, project"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "minWidth": 80
+          }
+        },
         "overrides": [
           {
             "matcher": {
@@ -185,15 +302,369 @@
               {
                 "id": "decimals",
                 "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "no value"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "projectHex"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom.viz",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "project"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Stile App",
+                    "url": "/d/stile-details?var-app=${__data.fields.projectHex}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last scan"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "commit"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "adoption"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tokens"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "compliance"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "overall"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "errors"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warnings"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
               }
             ]
           }
         ]
       },
-      "options": {}
+      "options": {
+        "enablePagination": true
+      }
     },
     {
-      "id": 5,
+      "id": 7,
+      "type": "row",
+      "title": "Components",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Most used design system components",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT name AS component, JSONExtractString(data, 'system') AS `design system`, sum(`count`) AS uses, uniqExact(project) AS projects FROM stile.stile_facts FINAL WHERE kind = 'component' AND category = 'ds' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY component, `design system` ORDER BY uses DESC, component LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "minWidth": 80
+          },
+          "noValue": "No design system components"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "uses"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "projects"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "enablePagination": true
+      },
+      "description": "One row per component and design system. An empty design system means the scan did not record it."
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Most used custom components",
+      "description": "Names are matched as text, so unrelated components with one name in several projects are added together. A name used often in many projects may be something the design system lacks.",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT name AS component, sum(`count`) AS uses, uniqExact(project) AS projects, sumIf(`count`, value = 'built-on-system') AS `built on system` FROM stile.stile_facts FINAL WHERE kind = 'component' AND category = 'custom' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY component ORDER BY uses DESC, component LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "minWidth": 80
+          },
+          "noValue": "No custom components"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "uses"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "projects"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "built on system"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "enablePagination": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Trend",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "All selected projects by day",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "WITH scans AS (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`)), days AS (SELECT DISTINCT toStartOfDay(`timestamp`) AS time FROM scans WHERE $__timeFilter(`timestamp`)) SELECT time, sumIf(adoption * (dsUses + customUses + otherUses), adoption IS NOT NULL) / nullIf(sumIf(dsUses + customUses + otherUses, adoption IS NOT NULL), 0) AS Adoption, sumIf(tokens * (tokenValues + hardcodedValues), tokens IS NOT NULL) / nullIf(sumIf(tokenValues + hardcodedValues, tokens IS NOT NULL), 0) AS `Token coverage`, sumIf(compliance * (checkedFiles), compliance IS NOT NULL) / nullIf(sumIf(checkedFiles, compliance IS NOT NULL), 0) AS Compliance FROM (SELECT days.time AS time, scans.* FROM days CROSS JOIN scans WHERE toStartOfDay(scans.`timestamp`) <= days.time ORDER BY scans.`timestamp` DESC LIMIT 1 BY days.time, scans.project) GROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "noValue": "no value",
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "always"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "description": "Each day counts every project's newest scan so far, so a project not scanned that day still counts. A project's first scan can move the line."
+    },
+    {
+      "id": 11,
       "type": "timeseries",
       "title": "Overall by day",
       "datasource": {
@@ -202,7 +673,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -227,14 +698,22 @@
           "custom": {
             "spanNulls": true,
             "showPoints": "always"
-          }
+          },
+          "noValue": "no value",
+          "displayName": "${__field.labels.project}"
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     },
     {
-      "id": 6,
+      "id": 12,
       "type": "timeseries",
       "title": "Adoption by day",
       "datasource": {
@@ -243,7 +722,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -268,14 +747,22 @@
           "custom": {
             "spanNulls": true,
             "showPoints": "always"
-          }
+          },
+          "noValue": "no value",
+          "displayName": "${__field.labels.project}"
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     },
     {
-      "id": 7,
+      "id": 13,
       "type": "timeseries",
       "title": "Token coverage by day",
       "datasource": {
@@ -284,7 +771,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -309,14 +796,22 @@
           "custom": {
             "spanNulls": true,
             "showPoints": "always"
-          }
+          },
+          "noValue": "no value",
+          "displayName": "${__field.labels.project}"
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     },
     {
-      "id": 8,
+      "id": 14,
       "type": "timeseries",
       "title": "Compliance by day",
       "datasource": {
@@ -325,7 +820,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 21,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -350,14 +845,22 @@
           "custom": {
             "spanNulls": true,
             "showPoints": "always"
-          }
+          },
+          "noValue": "no value",
+          "displayName": "${__field.labels.project}"
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     },
     {
-      "id": 9,
+      "id": 15,
       "type": "timeseries",
       "title": "Adoption by design system",
       "datasource": {
@@ -366,9 +869,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 55,
         "w": 24,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -391,14 +894,124 @@
           "custom": {
             "spanNulls": true,
             "showPoints": "always"
+          },
+          "noValue": "no value",
+          "displayName": "${__field.labels.metric}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Custom scores by day",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT time, concat(project, ': ', score.1) AS metric, toFloat64OrNull(score.2) AS value FROM (SELECT toStartOfDay(`timestamp`) AS time, project, arrayJoin(JSONExtractKeysAndValuesRaw(custom)) AS score FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) AND $__timeFilter(`timestamp`) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`))) ORDER BY time, metric"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "always"
+          },
+          "noValue": "No custom scores. Set scoring.custom to add one.",
+          "displayName": "${__field.labels.metric}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "Versions",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Projects by version",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 74,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT project, name AS package, arrayStringConcat(arraySort(groupUniqArray(value)), ', ') AS versions FROM stile.stile_facts FINAL WHERE kind = 'dependency' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY project, package ORDER BY package, versions, project"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No design system dependencies found",
+          "custom": {
+            "minWidth": 80
           }
         },
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "enablePagination": true
+      }
     },
     {
-      "id": 10,
+      "id": 21,
       "type": "state-timeline",
       "title": "Dependency versions over time",
       "datasource": {
@@ -407,7 +1020,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 84,
         "w": 24,
         "h": 10
       },
@@ -454,49 +1067,9 @@
         "mergeValues": true,
         "legend": {
           "showLegend": false
-        }
-      }
-    },
-    {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Custom scores by day",
-      "datasource": {
-        "type": "grafana-clickhouse-datasource",
-        "uid": "stile-clickhouse"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 47,
-        "w": 24,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-clickhouse-datasource",
-            "uid": "stile-clickhouse"
-          },
-          "editorType": "sql",
-          "queryType": "timeseries",
-          "format": 0,
-          "rawSql": "SELECT time, concat(project, ': ', score.1) AS metric, toFloat64OrNull(score.2) AS value FROM (SELECT toStartOfDay(`timestamp`) AS time, project, arrayJoin(JSONExtractKeysAndValuesRaw(custom)) AS score FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) AND $__timeFilter(`timestamp`) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`))) ORDER BY time, metric"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1,
-          "custom": {
-            "spanNulls": true,
-            "showPoints": "always"
-          }
         },
-        "overrides": []
-      },
-      "options": {}
+        "perPage": 20
+      }
     }
   ]
 }
