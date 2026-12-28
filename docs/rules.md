@@ -19,7 +19,7 @@ rules: {
 
 | Rule | Options | What it does |
 | --- | --- | --- |
-| `component-usage` | `{}` | Records every JSX element as a `component` fact, categorised `ds`, `custom`, `other` or `ignored`. Feeds `adoption`. |
+| `component-usage` | `{}` | Records every JSX element as a `component` fact, categorised `ds`, `custom`, `other` or `ignored`. Feeds `adoption`. Marks your own components that are [built on the design system](scores.md#built-on-the-design-system). |
 | `tokens` | `{}` | In style contexts, records token use and reports each hardcoded value, naming a matching token if one exists. Feeds `tokens`. |
 | `dependency` | `{ track: [...] }` | Records the installed (or declared) version of each tracked package, and of each design system package. Reports nothing. |
 | `pattern` | `[{ id, import \| prop \| text, severity?, message? }]` | `import` bans a package and its subpaths. `prop` bans `"Component.prop"`, or `"prop"` on any element. `text` bans text as written. |

@@ -1,10 +1,13 @@
 import chalk from "chalk";
-import { API_VERSION, Fact, Finding, Report, ReporterFactory, Severity, systemShares } from "@stile/types";
+import { API_VERSION, builtOnSystem, Fact, Finding, Report, ReporterFactory, Severity, systemShares } from "@stile/types";
 
 export interface TerminalOptions {
   /** Findings to print before summarising the rest, default 50 */
   maxFindings?: number;
 }
+
+/** Components built on the design system to print before summarising the rest */
+const MAX_BUILT = 10;
 
 const COLORS: Record<Severity, (text: string) => string> = {
   error: (text) => chalk.red(text),
@@ -73,11 +76,23 @@ function format(report: Report, maxFindings: number): string {
   const shares = designSystemShares(report.facts);
   if (shares.length) lines.push("", chalk.bold("Design systems (share of component uses)"), ...shares);
 
+  const built = builtOnSystem(report.facts.filter((f) => f.kind === "component"));
+  if (built.components.length) {
+    lines.push("", chalk.bold("Your components built on the design system"));
+    for (const { name, uses } of built.components.slice(0, MAX_BUILT)) {
+      lines.push(`  ${clean(name)}: ${uses} ${uses === 1 ? "use" : "uses"}`);
+    }
+    if (built.components.length > MAX_BUILT) lines.push(`  +${built.components.length - MAX_BUILT} more`);
+  }
+
   const { scores, counts } = report;
   lines.push(
     "",
     chalk.bold("Scores"),
     `  Adoption:   ${percent(scores.adoption)}`,
+    ...(built.components.length
+      ? [chalk.dim(`              ${(built.share * 100).toFixed(1)}% more of component uses is built on the design system (not scored)`)]
+      : []),
     `  Tokens:     ${percent(scores.tokens)}`,
     `  Compliance: ${percent(scores.compliance)}`,
     ...Object.entries(scores.custom ?? {}).map(([name, score]) => `  ${clean(`${name}:`).padEnd(11)} ${percent(score)}`),

@@ -1,5 +1,5 @@
-import { Report } from "./contracts";
-import { runQuery, systemShares, trendReport } from "./aggregate";
+import { Fact, Report } from "./contracts";
+import { BUILT_ON_SYSTEM, builtOnSystem, runQuery, systemShares, trendReport } from "./aggregate";
 import { computeScores, countReport, customScores, emptyCounts } from "./scoring";
 import { validateReport } from "./validate";
 
@@ -111,6 +111,25 @@ describe("design system shares", () => {
     const result = runQuery([report], { type: "trend" });
     expect(result.type === "trend" && result.points[0].systems?.map((s) => s.system)).toEqual(["ui", "radix"]);
     expect(result.type === "trend" && result.points[0].dependencies).toEqual([{ name: "react", version: "19.0.0" }]);
+  });
+
+  it("shares out uses built on the design system without changing scores or trends", () => {
+    const use = (name: string, category: string, count: number, value?: string) =>
+      ({ rule: "r", file: "f", kind: "component", name, count, data: { category }, ...(value && { value }) });
+    const facts = [
+      use("Button", "ds", 5),
+      use("Copy", "custom", 1, BUILT_ON_SYSTEM),
+      use("Copy", "custom", 1, BUILT_ON_SYSTEM),
+      use("Mine", "custom", 3),
+      use("Fragment", "ignored", 9),
+    ];
+    expect(builtOnSystem(facts)).toEqual({ share: 0.2, components: [{ name: "Copy", uses: 2 }] });
+    expect(builtOnSystem([])).toEqual({ share: 0, components: [] });
+    const base = { files: 1, checkedFiles: 1 };
+    const without = facts.map((fact) => ({ ...fact, value: undefined }));
+    expect(countReport(base, [], facts)).toEqual(countReport(base, [], without));
+    const trend = (list: Fact[]) => trendReport({ ...report("p", "2026-12-01T10:00:00.000Z", 1, 1), facts: list });
+    expect(trend(facts).facts.map((f) => [f.data, f.count])).toEqual(trend(without).facts.map((f) => [f.data, f.count]));
   });
 });
 

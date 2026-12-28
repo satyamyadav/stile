@@ -52,6 +52,18 @@ describe("terminal reporter", () => {
     expect(output).toContain("Files: 0 (0 checked)");
   });
 
+  it("shows what is built on the design system next to adoption, and only when there is some", async () => {
+    const use = (name: string, count: number, value?: string) =>
+      ({ rule: "component-usage", file: "f", kind: "component", name, count, data: { category: "custom" }, ...(value && { value }) });
+    await terminal({}, run).send(testReport({ facts: [use("Mine", 8)] }));
+    expect(output).not.toContain("built on");
+    const built = Array.from({ length: 12 }, (_, i) => use("Copy" + String(i).padStart(2, "0"), 1, "built-on-system"));
+    await terminal({}, run).send(testReport({ facts: [use("Mine", 4), ...built] }));
+    expect(output).toContain("Your components built on the design system\n  Copy00: 1 use\n");
+    expect(output).toContain("  Copy09: 1 use\n  +2 more");
+    expect(output).toMatch(/Adoption: .*\n +75\.0% more of component uses is built on the design system \(not scored\)/);
+  });
+
   it("limits the findings listed but counts them all", async () => {
     const findings = Array.from({ length: 53 }, (_, i) => finding("a.tsx", i + 1));
     await terminal(undefined, run).send(testReport({ findings }));

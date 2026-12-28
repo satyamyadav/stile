@@ -159,6 +159,83 @@ describe("component-usage with a design system in the repository", () => {
     ]);
   });
 
+  it("gives memo and observer components the category of what they wrap", async () => {
+    write("src/Rows.tsx", `
+      import * as React from "react";
+      import { Button } from "@acme/ui";
+      export const MemoButton = React.memo(Button);
+      export default React.memo(Button);
+    `);
+    write("src/Row.tsx", `
+      import { memo } from "react";
+      function Row() { return null; }
+      export default memo(Row);
+    `);
+    expect(
+      await categories(`
+        import { memo } from "react";
+        import { observer } from "mobx-react-lite";
+        import styled from "styled-components";
+        import { Button, Card } from "@acme/ui";
+        import { Chart } from "charts";
+        import DefaultButton, { MemoButton } from "@/Rows";
+        import Row from "@/Row";
+        const Compared = memo(Button, () => true);
+        const Typed = memo(Button) as typeof Button;
+        const Header = observer(Card.Header);
+        const Both = memo(observer(Button));
+        const Wide = memo(styled(Button)\`margin: 0;\`);
+        const Graph = memo(Chart);
+        const Own = memo(() => <Card />);
+        const x = <><Compared /><Typed /><Header /><Both /><Wide /><MemoButton /><DefaultButton /><Graph /><Own /><Row /></>;
+      `)
+    ).toEqual([
+      ["Card", "ds"],
+      ["Compared", "ds"],
+      ["Typed", "ds"],
+      ["Header", "ds"],
+      ["Both", "ds"],
+      ["Wide", "ds"],
+      ["MemoButton", "ds"],
+      ["DefaultButton", "ds"],
+      ["Graph", "other"],
+      ["Own", "custom"],
+      ["Row", "custom"],
+    ]);
+  });
+
+  it("marks local components built on the design system, up to 30% custom inside", async () => {
+    write("src/Copy.tsx", `
+      import { Button } from "@acme/ui";
+      import { Clock } from "icons";
+      export default function Copy() { return <div><span>Copy</span><Button><Clock /></Button></div>; }
+      export const Twice = () => <Copy />;
+      export function Hand() { return <button>Copy</button>; }
+      export const Text = () => <div>text</div>;
+    `);
+    const { facts } = await runRule(
+      componentUsage,
+      `
+        import { memo } from "react";
+        import { Button as B } from "@acme/ui";
+        import Copy, { Twice, Hand, Text } from "@/Copy";
+        const AtLimit = memo(() => <><B /><B /><B /><B /><B /><B /><B /><button /><input /><Hand /></>);
+        const OverLimit = () => <><B /><B /><button /></>;
+        function Tree() { return <><B /><B /><B /><Tree /></>; }
+        const A = () => <Other />;
+        const Other = () => <A />;
+        const Slot = ({ icon: Icon }) => <Icon />;
+        const Page = () => <><Copy /><Twice /><Hand /><Text /><AtLimit /><OverLimit /><Tree /><A /><Slot /></>;
+      `,
+      { designSystem: { packages: ["@acme/ui"], aliases: [{ prefix: "@/", target: path.join(root, "src") }] }, root, path: "src/Page.tsx" }
+    );
+    const custom = facts.filter((f) => f.data?.["category"] === "custom");
+    const marked = (value?: string) => [...new Set(custom.filter((f) => f.value === value).map((f) => f.name))].sort();
+    expect(marked("built-on-system")).toEqual(["AtLimit", "Copy", "Tree", "Twice"]);
+    expect(marked()).toEqual(["A", "Hand", "Icon", "Other", "OverLimit", "Slot", "Text"]);
+    expect(facts.filter((f) => f.data?.["category"] !== "custom" && f.value !== undefined)).toEqual([]);
+  });
+
   it("treats aliased local files as custom and contexts as ignored", async () => {
     write("src/Widget.tsx", `export const Widget = () => null;`);
     expect(

@@ -81,6 +81,29 @@ export function systemShares(facts: Array<Pick<Fact, "data" | "count">>): { syst
   return { systems, several: several || systems.length > 1 };
 }
 
+/** The value of a "component" fact for a local component that is built on the design system */
+export const BUILT_ON_SYSTEM = "built-on-system";
+
+/** The part of all component uses that is of local components built on the design system. Takes component facts only. */
+export function builtOnSystem(
+  facts: Array<Pick<Fact, "name" | "value" | "data" | "count">>
+): { share: number; components: Array<{ name: string; uses: number }> } {
+  const uses = new Map<string, number>();
+  let total = 0;
+  let built = 0;
+  for (const { name, value, data, count } of facts) {
+    if (data?.["category"] === "ignored") continue;
+    total += count;
+    if (value !== BUILT_ON_SYSTEM) continue;
+    built += count;
+    uses.set(name, (uses.get(name) ?? 0) + count);
+  }
+  const components = [...uses]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, count]) => ({ name, uses: count }));
+  return { share: total ? built / total : 0, components };
+}
+
 function summary({ scan, counts, scores, facts }: Report): ProjectSummary {
   const { systems } = systemShares(facts.filter((f) => f.kind === "component"));
   const versions = new Map<string, { name: string; version: string }>();
