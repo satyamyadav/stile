@@ -55,7 +55,7 @@ The repository's own packages are resolved the same way, from their manifests on
 
 ## How components are classed
 
-A component made with `styled(X)` has the category of `X`, and so does another name for it: `const Item = Form.Item` or `const { Title } = Typography`, also when exported from a local file. React contexts used as tags (`createContext()` results, and names ending in `Context`) and `Provider` and `Consumer` are ignored.
+A component made with `styled(X)`, `memo(X)` or `observer(X)` has the category of `X`, and so does another name for it: `const Item = Form.Item` or `const { Title } = Typography`, also when exported from a local file. React contexts used as tags (`createContext()` results, and names ending in `Context`) and `Provider` and `Consumer` are ignored.
 
 ## Monorepos
 

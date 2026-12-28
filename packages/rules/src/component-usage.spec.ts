@@ -159,6 +159,51 @@ describe("component-usage with a design system in the repository", () => {
     ]);
   });
 
+  it("gives memo and observer components the category of what they wrap", async () => {
+    write("src/Rows.tsx", `
+      import * as React from "react";
+      import { Button } from "@acme/ui";
+      export const MemoButton = React.memo(Button);
+      export default React.memo(Button);
+    `);
+    write("src/Row.tsx", `
+      import { memo } from "react";
+      function Row() { return null; }
+      export default memo(Row);
+    `);
+    expect(
+      await categories(`
+        import { memo } from "react";
+        import { observer } from "mobx-react-lite";
+        import styled from "styled-components";
+        import { Button, Card } from "@acme/ui";
+        import { Chart } from "charts";
+        import DefaultButton, { MemoButton } from "@/Rows";
+        import Row from "@/Row";
+        const Compared = memo(Button, () => true);
+        const Typed = memo(Button) as typeof Button;
+        const Header = observer(Card.Header);
+        const Both = memo(observer(Button));
+        const Wide = memo(styled(Button)\`margin: 0;\`);
+        const Graph = memo(Chart);
+        const Own = memo(() => <Card />);
+        const x = <><Compared /><Typed /><Header /><Both /><Wide /><MemoButton /><DefaultButton /><Graph /><Own /><Row /></>;
+      `)
+    ).toEqual([
+      ["Card", "ds"],
+      ["Compared", "ds"],
+      ["Typed", "ds"],
+      ["Header", "ds"],
+      ["Both", "ds"],
+      ["Wide", "ds"],
+      ["MemoButton", "ds"],
+      ["DefaultButton", "ds"],
+      ["Graph", "other"],
+      ["Own", "custom"],
+      ["Row", "custom"],
+    ]);
+  });
+
   it("treats aliased local files as custom and contexts as ignored", async () => {
     write("src/Widget.tsx", `export const Widget = () => null;`);
     expect(

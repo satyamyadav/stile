@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- A component made with `memo(X)` or `observer(X)` has the category of `X`. `memo(Button)` counted as custom, even when
+  `Button` came from the design system. Adoption can move a little on the same code.
+
 ## 0.3.1
 
 - `stile validate` fails while `designSystem.packages` still has the placeholder that `stile init` writes.

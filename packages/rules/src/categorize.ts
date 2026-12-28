@@ -1,4 +1,4 @@
-/** Where a component comes from, following local barrels and styled() wrappers */
+/** Where a component comes from, following local barrels and styled(), memo() and observer() wrappers */
 import * as fs from "fs";
 import * as path from "path";
 import * as ts from "typescript";
@@ -44,7 +44,7 @@ function variablesOf(module: Module): Map<string, Variable> {
     const variables = new Map<string, Variable>();
     walk(module.sourceFile, (node) => {
       if (!ts.isVariableDeclaration(node) || !node.initializer) return;
-      const value = node.initializer;
+      const value = unmemo(node.initializer);
       if (ts.isIdentifier(node.name)) variables.set(node.name.text, { value });
       else if (ts.isObjectBindingPattern(node.name)) {
         for (const { name, propertyName, dotDotDotToken } of node.name.elements) {
@@ -86,11 +86,18 @@ const declares = (name: ts.BindingName, wanted: string): boolean =>
     ? name.text === wanted
     : ts.isObjectBindingPattern(name) && name.elements.some((element) => declares(element.name, wanted));
 
-function isCreateContext(node: ts.Expression): boolean {
+/** Whether a node calls one of these functions, as memo() or as React.memo() */
+function calls(node: ts.Expression, names: string[]): node is ts.CallExpression {
   if (!ts.isCallExpression(node)) return false;
   const callee = node.expression;
   const name = ts.isPropertyAccessExpression(callee) ? callee.name : callee;
-  return ts.isIdentifier(name) && name.text === "createContext";
+  return ts.isIdentifier(name) && names.includes(name.text);
+}
+
+/** X in memo(X) and observer(X), which draw what X draws; any other expression as it is */
+function unmemo(node: ts.Expression): ts.Expression {
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return unmemo(node.expression);
+  return calls(node, ["memo", "observer"]) && node.arguments.length ? unmemo(node.arguments[0]) : node;
 }
 
 /** X in styled(X)(...), styled(X)`...` and styled(X).attrs(...)`...` */
@@ -194,7 +201,7 @@ export function categorizer(
     if (!variable || depth >= MAX_DEPTH) return CUSTOM;
     const { value, property } = variable;
     if (property === undefined) {
-      if (isCreateContext(value)) return IGNORED;
+      if (calls(value, ["createContext"])) return IGNORED;
       const target = styledTarget(value);
       if (target) return expression(module, target, [], depth + 1) ?? CUSTOM;
     }
@@ -239,7 +246,7 @@ export function categorizer(
             : imported(module.file, { source, imported: original }, members, depth);
         }
       } else if (ts.isExportAssignment(statement) && name === "default") {
-        const value = statement.expression;
+        const value = unmemo(statement.expression);
         const alias = expression(module, value, members, depth);
         if (alias) return alias;
         const target = styledTarget(value);
