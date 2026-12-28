@@ -10,20 +10,11 @@ packages `stile-<type>-<name>`), and the `plugins` hook will be renamed `hook`, 
 | Type | Planned packages | Later |
 | --- | --- | --- |
 | Loader | `loader-mdx` | `loader-vue`, `loader-svelte` |
-| Rule | `rule-deprecated`, `rule-a11y` | `rule-prop-usage` |
+| Rule | `rule-a11y` | `rule-prop-usage` |
 | Reporter | `reporter-sarif`, `reporter-markdown`, `reporter-webhook` | |
 | Hook | `hook-owners` (owning team from `CODEOWNERS`) | |
 | Preset | | `preset-next` |
 | Store | | `store-postgres` |
-
-## Deprecated components and props
-
-`rule-deprecated` will take a list of components and props to retire, each with its replacement. Every use left
-becomes a finding that names the replacement, so you can follow the count down in each project. A design system team
-can share the list in a preset.
-
-Today, `pattern` covers a whole package (`import: "@acme/legacy"`) or a prop (`prop: "Button.kind"`), but not one
-component of a package you still use. See [migrations](migrations.md).
 
 ## Prop usage
 

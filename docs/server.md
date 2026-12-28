@@ -28,9 +28,9 @@ There are two dashboards, linked to each other:
 
 - **Stile Design System**, for the people who look after the design system. All projects, or the ones you pick: how
   far the design system is used, which components get used most (yours and each project's own), where to help first,
-  and who is on which version.
+  who is on which version, and which [deprecated components](how-to.md#retire-old-components) are still in use.
 - **Stile App**, for the people who work on one project. How it compares with all projects, which components it
-  uses, which folders, files and findings to fix, and its versions. If one app holds the work of several teams,
+  uses, which folders, files, findings and deprecated components to fix, and its versions. If one app holds the work of several teams,
   set "folder depth" to compare its parts: 3 gives `src/features/billing`.
 
 Each project's scores use that project's own `scoring`. The totals on "Stile Design System", and "All projects" on

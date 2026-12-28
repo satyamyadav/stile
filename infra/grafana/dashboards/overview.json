@@ -445,13 +445,79 @@
       }
     },
     {
+      "id": 23,
+      "type": "table",
+      "title": "Deprecated components still in use",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT splitByString(' is deprecated: ', message)[1] AS component, topK(1)(splitByString(' is deprecated: ', message)[2])[1] AS replacement, count() AS uses, uniqExact(project) AS projects FROM stile.stile_findings FINAL WHERE rule = 'deprecated' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY component ORDER BY uses DESC, component LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No deprecated uses. List old components in rules.deprecated",
+          "custom": {
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "uses"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "projects"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "enablePagination": true
+      },
+      "description": "A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once."
+    },
+    {
       "id": 7,
       "type": "row",
       "title": "Components",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -467,7 +533,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 28,
         "w": 12,
         "h": 11
       },
@@ -534,7 +600,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 28,
         "w": 12,
         "h": 11
       },
@@ -608,7 +674,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -624,7 +690,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 40,
         "w": 24,
         "h": 8
       },
@@ -664,6 +730,54 @@
       "description": "Each day counts every project's newest scan so far, so a project not scanned that day still counts. A project's first scan can move the line."
     },
     {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Deprecated uses by day",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "WITH scans AS (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`)), found AS (SELECT scanId, count() AS uses FROM stile.stile_findings FINAL WHERE rule = 'deprecated' AND hex(project) IN (${project:singlequote}) GROUP BY scanId), days AS (SELECT DISTINCT toStartOfDay(`timestamp`) AS time FROM scans WHERE $__timeFilter(`timestamp`)) SELECT time, sum(found.uses) AS `Deprecated uses` FROM (SELECT days.time AS time, scans.scanId AS scanId FROM days CROSS JOIN scans WHERE toStartOfDay(scans.`timestamp`) <= days.time ORDER BY scans.`timestamp` DESC LIMIT 1 BY days.time, scans.project) AS newest LEFT JOIN found ON found.scanId = newest.scanId WHERE (SELECT count() FROM found) > 0 GROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No deprecated uses. List old components in rules.deprecated",
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "always"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "description": "All selected projects together. Each day counts every project's newest scan so far, so a project not scanned that day still counts. A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once."
+    },
+    {
       "id": 11,
       "type": "timeseries",
       "title": "Overall by day",
@@ -673,7 +787,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 56,
         "w": 12,
         "h": 8
       },
@@ -722,7 +836,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 56,
         "w": 12,
         "h": 8
       },
@@ -771,7 +885,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -820,7 +934,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 47,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -869,7 +983,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 72,
         "w": 24,
         "h": 9
       },
@@ -918,7 +1032,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 81,
         "w": 24,
         "h": 9
       },
@@ -964,7 +1078,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 73,
+        "y": 90,
         "w": 24,
         "h": 1
       },
@@ -980,7 +1094,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 74,
+        "y": 91,
         "w": 24,
         "h": 10
       },
@@ -1020,7 +1134,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 84,
+        "y": 101,
         "w": 24,
         "h": 10
       },

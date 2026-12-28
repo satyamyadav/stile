@@ -104,6 +104,12 @@ design system" number instead.
 `element: "button"` flags a plain HTML tag a team has a component for. Off unless the team adds it; the design
 system's own files are skipped.
 
+## Task 21: deprecated components (2026-12-28)
+
+`deprecated: { OldButton: "Use Button" }` reports each JSX use of a listed design system component, and both Grafana
+views show what is still in use. The list comes from the config or a shared preset; `@deprecated` in the package's
+types is not read.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes
