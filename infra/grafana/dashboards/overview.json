@@ -615,6 +615,55 @@
       "panels": []
     },
     {
+      "id": 22,
+      "type": "timeseries",
+      "title": "All selected projects by day",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "WITH scans AS (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${project:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`)), days AS (SELECT DISTINCT toStartOfDay(`timestamp`) AS time FROM scans WHERE $__timeFilter(`timestamp`)) SELECT time, sumIf(adoption * (dsUses + customUses + otherUses), adoption IS NOT NULL) / nullIf(sumIf(dsUses + customUses + otherUses, adoption IS NOT NULL), 0) AS Adoption, sumIf(tokens * (tokenValues + hardcodedValues), tokens IS NOT NULL) / nullIf(sumIf(tokenValues + hardcodedValues, tokens IS NOT NULL), 0) AS `Token coverage`, sumIf(compliance * (checkedFiles), compliance IS NOT NULL) / nullIf(sumIf(checkedFiles, compliance IS NOT NULL), 0) AS Compliance FROM (SELECT days.time AS time, scans.* FROM days CROSS JOIN scans WHERE toStartOfDay(scans.`timestamp`) <= days.time ORDER BY scans.`timestamp` DESC LIMIT 1 BY days.time, scans.project) GROUP BY time ORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "noValue": "no value",
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "always"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "description": "Each day counts every project's newest scan so far, so a project not scanned that day still counts. A project's first scan can move the line."
+    },
+    {
       "id": 11,
       "type": "timeseries",
       "title": "Overall by day",
@@ -624,7 +673,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -673,7 +722,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 31,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -722,7 +771,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -771,7 +820,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -820,7 +869,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 55,
         "w": 24,
         "h": 9
       },
@@ -869,7 +918,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 64,
         "w": 24,
         "h": 9
       },
@@ -915,7 +964,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 73,
         "w": 24,
         "h": 1
       },
@@ -931,7 +980,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 74,
         "w": 24,
         "h": 10
       },
@@ -971,7 +1020,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 76,
+        "y": 84,
         "w": 24,
         "h": 10
       },

@@ -35,6 +35,50 @@
         "includeAll": false,
         "refresh": 2,
         "query": "SELECT DISTINCT hex(project), project FROM stile.stile_scans ORDER BY project"
+      },
+      {
+        "name": "depth",
+        "label": "folder depth",
+        "type": "custom",
+        "query": "1,2,3,4,5,6",
+        "current": {
+          "text": "3",
+          "value": "3"
+        },
+        "options": [
+          {
+            "text": "1",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "2",
+            "value": "2",
+            "selected": false
+          },
+          {
+            "text": "3",
+            "value": "3",
+            "selected": true
+          },
+          {
+            "text": "4",
+            "value": "4",
+            "selected": false
+          },
+          {
+            "text": "5",
+            "value": "5",
+            "selected": false
+          },
+          {
+            "text": "6",
+            "value": "6",
+            "selected": false
+          }
+        ],
+        "multi": false,
+        "includeAll": false
       }
     ]
   },
@@ -316,6 +360,133 @@
       "panels": []
     },
     {
+      "id": 21,
+      "type": "table",
+      "title": "Folders, most to gain first",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT if(folder = '', '(top folder)', folder) AS folder, sum(uses) AS `component uses`, sum(uses) - sum(ds) AS `not from the system`, sum(ds) / nullIf(sum(uses), 0) AS adoption, sum(token) / nullIf(sum(vals), 0) AS `token coverage`, sum(err) AS errors, sum(warning) AS warnings FROM (SELECT arrayStringConcat(arraySlice(splitByChar('/', file), 1, least(toUInt8OrZero('${depth:percentencode}'), length(splitByChar('/', file)) - 1)), '/') AS folder, if(kind = 'component' AND category != 'ignored', `count`, 0) AS uses, if(kind = 'component' AND category = 'ds', `count`, 0) AS ds, if(kind = 'token' AND status = 'token', `count`, 0) AS token, if(kind = 'token' AND status IN ('token', 'hardcoded'), `count`, 0) AS vals, 0 AS err, 0 AS warning FROM stile.stile_facts FINAL WHERE kind IN ('component', 'token') AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) UNION ALL SELECT arrayStringConcat(arraySlice(splitByChar('/', file), 1, least(toUInt8OrZero('${depth:percentencode}'), length(splitByChar('/', file)) - 1)), '/') AS folder, 0, 0, 0, 0, severity = 'error', severity = 'warn' FROM stile.stile_findings FINAL WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project))) GROUP BY folder ORDER BY `not from the system` DESC, folder LIMIT 500"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "no value"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "component uses"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not from the system"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "adoption"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "token coverage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "errors"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warnings"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "enablePagination": true
+      },
+      "description": "Sorted by component uses that are not from the design system. Set how deep folders go with \"folder depth\" at the top. Files higher up are listed under their own folder."
+    },
+    {
       "id": 16,
       "type": "table",
       "title": "Files with the most findings",
@@ -325,7 +496,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 7,
+        "y": 18,
         "w": 16,
         "h": 10
       },
@@ -402,7 +573,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 7,
+        "y": 18,
         "w": 8,
         "h": 10
       },
@@ -467,7 +638,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 28,
         "w": 24,
         "h": 11
       },
@@ -542,7 +713,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -558,7 +729,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 40,
         "w": 12,
         "h": 11
       },
@@ -611,7 +782,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 29,
+        "y": 40,
         "w": 12,
         "h": 11
       },
@@ -676,7 +847,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 51,
         "w": 24,
         "h": 9
       },
@@ -727,7 +898,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 60,
         "w": 24,
         "h": 1
       },
@@ -743,7 +914,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 50,
+        "y": 61,
         "w": 24,
         "h": 8
       },
@@ -782,6 +953,56 @@
       }
     },
     {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Adoption of the 10 largest folders by day",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "stile-clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "stile-clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "WITH uses AS (SELECT scanId, arrayStringConcat(arraySlice(splitByChar('/', file), 1, least(toUInt8OrZero('${depth:percentencode}'), length(splitByChar('/', file)) - 1)), '/') AS folder, category, `count` FROM stile.stile_facts FINAL WHERE kind = 'component' AND category != 'ignored' AND project IN (SELECT project FROM stile.stile_scans WHERE hex(project) IN (${app:singlequote}))), scans AS (SELECT scanId, toStartOfDay(`timestamp`) AS time FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) AND $__timeFilter(`timestamp`) ORDER BY `timestamp` DESC LIMIT 1 BY project, toDate(`timestamp`))) SELECT scans.time AS time, if(uses.folder = '', '(top folder)', uses.folder) AS metric, sumIf(uses.`count`, uses.category = 'ds') / sum(uses.`count`) AS adoption FROM uses INNER JOIN scans ON uses.scanId = scans.scanId WHERE uses.folder IN (SELECT folder FROM uses WHERE scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY folder ORDER BY sum(`count`) DESC, folder LIMIT 10) GROUP BY time, metric ORDER BY time, metric"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "spanNulls": true,
+            "showPoints": "always"
+          },
+          "noValue": "no value",
+          "displayName": "${__field.labels.metric}"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "description": "Largest by component uses in the newest scan, at the chosen \"folder depth\"."
+    },
+    {
       "id": 13,
       "type": "timeseries",
       "title": "Adoption by design system",
@@ -791,7 +1012,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 77,
         "w": 24,
         "h": 8
       },
@@ -840,7 +1061,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 85,
         "w": 24,
         "h": 8
       },
@@ -886,7 +1107,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 74,
+        "y": 93,
         "w": 24,
         "h": 1
       },
@@ -902,7 +1123,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 75,
+        "y": 94,
         "w": 24,
         "h": 8
       },

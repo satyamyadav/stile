@@ -94,13 +94,13 @@ it("keeps infra/clickhouse/init.sql equal to the schema", () => {
 
 // Project names come from reports, and Grafana's quoting does not escape backslashes
 it.each([
-  ["overview", "project", []],
+  ["overview", ["project"], []],
   // The all-projects halves of the headline comparisons
-  ["details", "app", ["Adoption", "Token coverage", "Compliance", "Built on the design system"]],
-])("filters the %s dashboard by encoded project names only", (name, variable, comparisons) => {
+  ["details", ["app", "depth"], ["Adoption", "Token coverage", "Compliance", "Built on the design system"]],
+])("filters the %s dashboard by encoded project names only", (name, variables, comparisons) => {
   const file = path.join(__dirname, `../../../infra/grafana/dashboards/${name}.json`);
   const dashboard = JSON.parse(readFileSync(file, "utf8"));
-  expect(dashboard.templating.list.map((v: { name: string }) => v.name)).toEqual([variable]);
+  expect(dashboard.templating.list.map((v: { name: string }) => v.name)).toEqual(variables);
   expect(dashboard.templating.list[0].query).toContain("SELECT DISTINCT hex(project), project ");
   const unfiltered: string[] = [];
   for (const panel of dashboard.panels) {
@@ -111,8 +111,10 @@ it.each([
     }
     expect(panel.targets.length).toBeGreaterThan(0);
     for (const { rawSql, refId } of panel.targets) {
-      const rest = rawSql.split(`hex(project) IN (\${${variable}:singlequote})`).join("");
-      expect(rest).not.toMatch(/\$\{?(project|app)|\[\[/);
+      const rest = rawSql.split(`hex(project) IN (\${${variables[0]}:singlequote})`).join("");
+      // percentencode leaves no quote or backslash
+      const safe = rest.split("toUInt8OrZero('${depth:percentencode}')").join("");
+      expect(safe).not.toMatch(/\$\{?(project|app|depth)|\[\[/);
       if (rest !== rawSql) continue;
       expect([refId, rawSql]).toEqual(["B", expect.stringContaining(" AS `All projects` FROM ")]);
       unfiltered.push(panel.title);

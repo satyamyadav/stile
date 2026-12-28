@@ -30,7 +30,8 @@ There are two dashboards, linked to each other:
   far the design system is used, which components get used most (yours and each project's own), where to help first,
   and who is on which version.
 - **Stile App**, for the people who work on one project. How it compares with all projects, which components it
-  uses, which files and findings to fix, and its versions.
+  uses, which folders, files and findings to fix, and its versions. If one app holds the work of several teams,
+  set "folder depth" to compare its parts: 3 gives `src/features/billing`.
 
 Each project's scores use that project's own `scoring`. The totals on "Stile Design System", and "All projects" on
 "Stile App", average those stored scores, weighted by what each score counts. With the built-in formulas, or one project, this is the same number

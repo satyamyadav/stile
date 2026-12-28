@@ -9,7 +9,8 @@ server, and Grafana shows them side by side.
 
 - **Stile Design System** answers: how far is the design system used, which components matter, which projects need
   help, and who is on which version?
-- **Stile App** answers, for one project: how do we compare, and what should we fix first?
+- **Stile App** answers, for one project: how do we compare, and what should we fix first? It also compares the
+  folders of one large app.
 
 ![Stile Design System in Grafana: scores of three demo projects, lowest adoption first](./images/grafana-projects.png)
 *Three demo projects, with sample dates.*
