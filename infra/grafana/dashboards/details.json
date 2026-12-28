@@ -211,7 +211,7 @@
       "gridPos": {
         "x": 10,
         "y": 1,
-        "w": 4,
+        "w": 5,
         "h": 5
       },
       "targets": [
@@ -255,16 +255,16 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Built on the design system",
+      "title": "Built on system",
       "description": "Share of all component uses that are your own components built on the design system. Not part of adoption. Scans from older Stile versions count as none.",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "stile-clickhouse"
       },
       "gridPos": {
-        "x": 14,
+        "x": 15,
         "y": 1,
-        "w": 6,
+        "w": 5,
         "h": 5
       },
       "targets": [
@@ -657,7 +657,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "No deprecated uses. List old components in rules.deprecated",
+          "noValue": "None found. List old components in rules.deprecated to track them",
           "custom": {
             "minWidth": 80
           }

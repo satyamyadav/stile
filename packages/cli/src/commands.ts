@@ -12,11 +12,15 @@ function setUp(configPath: string) {
   return createPipeline(loadConfig(configPath, builtins, defaults), builtins);
 }
 
-function noteReplacedReporters({ replacedReporters }: { replacedReporters: string[] }): void {
-  if (!replacedReporters.length) return;
-  console.error(chalk.yellow(
-    `Preset reporters not used: ${replacedReporters.join(", ")}. The "reporters" in your config replace the preset's list.`
-  ));
+function notePresetOverrides({ replacedReporters, turnedOffRules }: { replacedReporters: string[]; turnedOffRules: string[] }): void {
+  if (replacedReporters.length) {
+    console.error(chalk.yellow(
+      `Preset reporters not used: ${replacedReporters.join(", ")}. The "reporters" in your config replace the preset's list.`
+    ));
+  }
+  if (turnedOffRules.length) {
+    console.error(chalk.yellow(`Preset rules turned off: ${turnedOffRules.join(", ")}. Your config sets them to false.`));
+  }
 }
 
 const SEVERITIES = ["info", "warn", "error"];
@@ -60,7 +64,7 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
       ? printing
       : [{ reporter: builtins.reporters["terminal"](undefined, pipeline.run), optional: false }];
   }
-  if (!only) noteReplacedReporters(pipeline.config);
+  if (!only) notePresetOverrides(pipeline.config);
   const report = await scan(pipeline, new Date(), { only });
   if (json) {
     const base = changed === true ? "HEAD" : (changed as string);
@@ -101,7 +105,7 @@ export function runValidate(configPath: string): void {
       `"designSystem.packages" still has the placeholder "${PLACEHOLDER_PACKAGE}": name your design system, or use [] if there is none`
     );
   }
-  noteReplacedReporters(config);
+  notePresetOverrides(config);
   console.log(chalk.green("Configuration is valid"));
 }
 

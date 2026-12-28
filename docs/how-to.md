@@ -104,13 +104,18 @@ List the design system components you want gone, each with what to use instead:
 rules: { deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item" } },
 ```
 
-Every use left is a warning at its line, such as `OldButton is deprecated: Use Button`.
+Every use left is a warning at its line, such as `OldButton is deprecated: Use Button`. A `severity` goes in the same
+object as the names, with the whole list:
+
+```js
+rules: { deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item", severity: "info" } },
+```
 
 A file that imports a listed component without using it as a tag, as for `as={OldButton}` or
 `createElement(OldButton)`, gets one warning at the import.
 
 **One list for all apps.** Update the apps to Stile 0.4.0 first: an older version stops with
-`Failed to load rule "deprecated"`. Then put the list in a preset that your design system package or a shared package
+`Failed to load rule "deprecated"` ([why](extending.md#share-settings-with-a-preset)). Then put the list in a preset that your design system package or a shared package
 exports, and name it in each app's `extends`:
 
 ```js
@@ -120,7 +125,7 @@ module.exports = { rules: { deprecated: { OldButton: "Use Button" } } };
 // stile.config.js of an app
 module.exports = {
   project: "web",
-  extends: ["@acme/stile-preset"],
+  extends: ["@stile/preset-react", "@acme/stile-preset"],
   designSystem: { packages: ["@acme/ui"] },
 };
 ```

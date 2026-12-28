@@ -51,4 +51,7 @@ stile-report.html
 # Passwords for the compose setup
 infra/.env
 
+# Claude Code writes this when a mod is loaded
+plugins/*/tsconfig.json
+
 docs/.vitepress/cache

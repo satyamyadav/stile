@@ -158,7 +158,9 @@ describe("deprecated", () => {
 
   it("accepts names with what to use instead, and says what is wrong", () => {
     const validate = deprecated.validate as (value: unknown) => string[];
-    expect(validate({})).toEqual([]);
+    for (const empty of [{}, { severity: "info" }]) {
+      expect(validate(empty)).toEqual([expect.stringContaining("deprecated names no components")]);
+    }
     expect(validate({ unstable_Foo: "Use Foo", "Menu.Item": "x", severity: "error" })).toEqual([]);
     expect(validate([])).toHaveLength(1);
     expect(validate({ "Old Button": "x", "Menu.": "x", OldMenu: "", OldButton: true })).toHaveLength(4);

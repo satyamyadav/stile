@@ -62,6 +62,20 @@ describe("review regressions", () => {
     expect(output).not.toContain("not used");
   });
 
+  it("names the preset rules that the project's config turns off", () => {
+    write("src/a.ts", "export const a = 1;");
+    write("base.js", `module.exports = { rules: { pattern: [{ id: "x", text: "x" }], tokens: {}, structure: false } };`);
+    write("preset.js", `module.exports = { extends: ["./base.js"] };`);
+    config({ ...base, extends: ["./preset.js"], rules: { pattern: false, structure: false } });
+    for (const command of ["validate", "scan"]) {
+      const { status, output } = stile(command);
+      expect(status).toBe(0);
+      expect(output).toContain("Preset rules turned off: pattern. Your config sets them to false.");
+    }
+    config({ ...base, extends: ["./preset.js"], rules: { structure: false } });
+    expect(stile("validate").output).not.toContain("turned off");
+  });
+
   it.each(["src/legacy", "src/legacy/", "**/legacy", "./src/legacy"])("excludes the folder %s", (pattern) => {
     write("src/a.ts", "export const a = 1;");
     write("src/legacy/old.ts", "export const b = 1;");

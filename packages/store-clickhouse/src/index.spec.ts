@@ -96,7 +96,7 @@ it("keeps infra/clickhouse/init.sql equal to the schema", () => {
 it.each([
   ["overview", ["project"], []],
   // The all-projects halves of the headline comparisons
-  ["details", ["app", "depth"], ["Adoption", "Token coverage", "Compliance", "Built on the design system"]],
+  ["details", ["app", "depth"], ["Adoption", "Token coverage", "Compliance", "Built on system"]],
 ])("filters the %s dashboard by encoded project names only", (name, variables, comparisons) => {
   const file = path.join(__dirname, `../../../infra/grafana/dashboards/${name}.json`);
   const dashboard = JSON.parse(readFileSync(file, "utf8"));

@@ -12,7 +12,8 @@
   Both Grafana dashboards show what is still in use:
   [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Off unless you list components.
 - `stile init` writes `pattern`, `deprecated` and `structure` as commented examples instead of `false`, which switched
-  off the rules of a shared preset.
+  off the rules of a shared preset. In a config you already have, delete `pattern: false` and `structure: false` to get
+  those rules from a shared preset; `stile scan` and `stile validate` now name the preset rules your config turns off.
 - The `pattern` rule can ban a plain HTML tag your design system has a component for, such as `element: "button"`:
   [how to use it](https://satyamyadav.github.io/stile/how-to#flag-plain-tags-your-design-system-has-a-component-for).
 - `stile scan --changed --json` prints the findings as JSON and marks those on lines that were added, so a script, CI step
