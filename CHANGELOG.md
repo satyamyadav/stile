@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.4.0
 
 - The `pattern` rule can ban a plain HTML tag your design system has a component for, such as `element: "button"`:
   [how to use it](https://satyamyadav.github.io/stile/how-to#flag-plain-tags-your-design-system-has-a-component-for).
@@ -13,9 +13,9 @@
   selected projects, and scores per folder for apps shared by several teams.
 - The terminal and the HTML report show how many component uses are your own components
   [built on the design system](https://satyamyadav.github.io/stile/scores#built-on-the-design-system), and list them.
-  Scores do not change.
-- A component made with `memo(X)` or `observer(X)` has the category of `X`. `memo(Button)` counted as custom, even when
-  `Button` came from the design system. Adoption can move a little on the same code.
+  Scores do not change. In Grafana, a project shows 0% here until it is scanned again with this version.
+- A component made with `memo(X)` or `observer(X)` has the category of `X`. Before, `memo(Button)` counted as custom, even
+  when `Button` came from the design system. Adoption can change on the same code, most visibly in small projects.
 
 ## 0.3.1
 
