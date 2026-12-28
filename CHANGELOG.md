@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New `deprecated` rule: list old design system components and what to use instead, and Stile reports every use left.
+  Both Grafana dashboards show what is still in use:
+  [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Off unless you list components.
+- `stile init` writes `pattern`, `deprecated` and `structure` as commented examples instead of `false`, which switched
+  off the rules of a shared preset.
 - The `pattern` rule can ban a plain HTML tag your design system has a component for, such as `element: "button"`:
   [how to use it](https://satyamyadav.github.io/stile/how-to#flag-plain-tags-your-design-system-has-a-component-for).
 - `stile scan --changed --json` prints the findings as JSON and marks those on lines that were added, so a script, CI step

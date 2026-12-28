@@ -96,6 +96,54 @@ Old code can have many of these. Start with `severity: "info"` or `"warn"`, and 
 if `designSystem.packages` names it by [path](config.md#design-system-in-the-repository). Tags made without JSX (`styled.button`, `React.createElement("button")`) are not
 seen, and attributes are not looked at: `<input type="checkbox">` counts as `input`.
 
+## Retire old components
+
+List the design system components you want gone, each with what to use instead:
+
+```js
+rules: { deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item" } },
+```
+
+Every use left is a warning at its line, such as `OldButton is deprecated: Use Button`.
+
+A file that imports a listed component without using it as a tag, as for `as={OldButton}` or
+`createElement(OldButton)`, gets one warning at the import.
+
+**One list for all apps.** Update the apps to Stile 0.4.0 first: an older version stops with
+`Failed to load rule "deprecated"`. Then put the list in a preset that your design system package or a shared package
+exports, and name it in each app's `extends`:
+
+```js
+// @acme/stile-preset
+module.exports = { rules: { deprecated: { OldButton: "Use Button" } } };
+
+// stile.config.js of an app
+module.exports = {
+  project: "web",
+  extends: ["@acme/stile-preset"],
+  designSystem: { packages: ["@acme/ui"] },
+};
+```
+
+An app's own `deprecated` replaces the whole list. To add to it instead, spread the preset's:
+
+```js
+const acme = require("@acme/stile-preset");
+// in the config
+rules: { deprecated: { ...acme.rules.deprecated, OldCard: "Use Card" } },
+```
+
+**Follow the count down.** The dashboards of [`stile server`](server.md) show the components still in use, in how many
+projects, and the uses by day. The findings lower compliance; set `severity: "info"` beside the names to see them
+without that.
+
+Before you remove a component that is at 0, check what the number leaves out:
+
+- Only projects scanned with the list count.
+- Files excluded from the scan are not seen: `@stile/preset-react` skips tests and stories.
+- Uses inside the design system itself are not counted.
+- Some ways of using a component are [not seen](rules.md#what-deprecated-does-not-see).
+
 ## When something looks wrong
 
 | You see | Likely cause |

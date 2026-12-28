@@ -49,6 +49,27 @@ describe("stile CLI", () => {
     rules: { "component-usage": {} },
   };
 
+  it("reports deprecated components that a shared preset lists, as docs/how-to.md shows", async () => {
+    const preset = path.join(project, "node_modules/@acme/stile-preset");
+    fs.mkdirSync(preset, { recursive: true });
+    fs.writeFileSync(path.join(preset, "index.js"), `module.exports = { rules: { deprecated: { OldButton: "Use Button", severity: "error" } } };`);
+    fs.mkdirSync(path.join(project, "src"), { recursive: true });
+    fs.writeFileSync(path.join(project, "src/Old.tsx"), `import { OldButton } from "@acme/ui";\nexport const A = () => <OldButton />;\n`);
+    writeConfig({
+      project: "web",
+      extends: ["@acme/stile-preset"],
+      designSystem: { packages: ["@acme/ui"] },
+      reporters: ["json"],
+    });
+
+    const { status, output } = await stile(["scan", "-c", config()]);
+
+    expect([status, output]).toEqual([0, expect.any(String)]);
+    expect(readReport().findings).toEqual([
+      expect.objectContaining({ rule: "deprecated", severity: "error", message: "OldButton is deprecated: Use Button", file: "src/Old.tsx", line: 2 }),
+    ]);
+  });
+
   describe("--changed and --fail-on", () => {
     const git = (...args: string[]) =>
       execFileSync("git", ["-C", project, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args]);

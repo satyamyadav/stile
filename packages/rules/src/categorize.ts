@@ -12,6 +12,8 @@ export interface Origin {
   category: Category;
   /** For "ds", the designSystem.packages entry: the package name, or the path from the root */
   system?: string;
+  /** For "ds", the name the design system exports, with members, such as "Menu.Item" */
+  component?: string;
   /** For "custom", the code of the component, where it can be found */
   definition?: { module: Module; node: ts.Node };
 }
@@ -28,6 +30,19 @@ const MAX_DEPTH = 10;
 const CONTROLS = ["button", "input", "select", "textarea", "table", "dialog", "label"];
 /** Percent of the parts of a component built on the design system that may be custom */
 const MAX_CUSTOM = 30;
+
+/**
+ * The component a default import of a file or subpath names: its last part, or the folder of an index;
+ * "default" for the root, where only the local name says
+ */
+function defaultName(segments: string[]): string {
+  const parts = segments.map((part) => part.replace(/\.[mc]?[jt]sx?$/, ""));
+  if (parts[parts.length - 1] === "index") parts.pop();
+  const last = parts.pop();
+  if (!last || last === "src") return "default";
+  // old-button.tsx, old_button.tsx and oldButton.tsx all hold OldButton
+  return last.replace(/(^|[-_]+)([a-z0-9])/gi, (_, __, letter) => letter.toUpperCase());
+}
 
 interface Module {
   file: string;
@@ -166,25 +181,28 @@ export function categorizer(
   const listedPackage = (source: string) =>
     designSystem.packages.filter((name) => fromPackage(source, name)).sort((a, b) => b.length - a.length)[0];
 
-  const fromSystem = (system: string): Origin => ({ category: "ds", system });
+  const fromSystem = (system: string, names: string[]): Origin => ({ category: "ds", system, component: names.join(".") });
 
   /** A file in a design system path, named after the most specific path that holds it */
-  function fromPath(target: string): Origin {
+  function fromPath(target: string, names: string[]): Origin {
     const [root] = (designSystem.paths ?? [])
       .filter((entry) => target === entry || target.startsWith(entry + path.sep))
       .sort((a, b) => b.length - a.length);
-    if (designSystem.root === undefined) return fromSystem(root);
+    if (designSystem.root === undefined) return fromSystem(root, names);
     const relative = path.relative(designSystem.root, root).split(path.sep).join("/");
-    return fromSystem(!relative ? "." : relative.startsWith("../") ? relative : `./${relative}`);
+    return fromSystem(!relative ? "." : relative.startsWith("../") ? relative : `./${relative}`, names);
   }
 
   /** A name imported from "source"; "members" are what follows it in the tag */
   function imported(from: string, found: Import, members: string[], depth: number): Origin {
     const { source } = found;
     if (isListed(source, designSystem.ignore)) return IGNORED;
-    const listed = listedPackage(source);
-    if (listed !== undefined) return fromSystem(listed);
     const namespace = found.imported === "*";
+    /** The name at the design system's edge; "segments" lead to the file that a default import names */
+    const names = (segments: () => string[]) =>
+      namespace ? members : [found.imported === "default" ? defaultName(segments()) : found.imported, ...members];
+    const listed = listedPackage(source);
+    if (listed !== undefined) return fromSystem(listed, names(() => source.slice(listed.length).split("/").filter(Boolean)));
     const name = namespace ? members[0] : found.imported;
     // React.Fragment through the default import names the member, not "default"
     if (source === "react" && REACT_STRUCTURAL.includes(found.imported === "default" ? members[0] : name)) return IGNORED;
@@ -192,7 +210,13 @@ export function categorizer(
     if (target === undefined) {
       return /^(\.|\/|@\/|~\/)/.test(source) || isLocalImport(source, designSystem) ? CUSTOM : OTHER;
     }
-    if (isInside(target, designSystem)) return fromPath(target);
+    if (isInside(target, designSystem)) {
+      const segments = () => {
+        const root = (designSystem.paths ?? []).find((entry) => target.startsWith(entry + path.sep));
+        return root === undefined ? [path.basename(target)] : path.relative(root, target).split(path.sep);
+      };
+      return fromPath(target, names(segments));
+    }
     const rest = namespace ? members.slice(1) : members;
     const look = () => {
       const module = depth < MAX_DEPTH && name !== undefined ? load(target) : null;
@@ -285,19 +309,21 @@ export function categorizer(
       if (target === undefined) continue;
       const next = load(target);
       const origin = next && !visited.has(next.file) && exported(next, name, members, depth + 1, visited);
-      if (origin) return isInside(target, designSystem) ? fromPath(target) : origin;
+      if (origin) return isInside(target, designSystem) ? fromPath(target, [name, ...members]) : origin;
     }
     // "export * from" a design system package cannot be looked into
     // With several such packages in one barrel, the first is assumed
     const listed = stars.map(listedPackage).find((entry) => entry !== undefined);
-    return listed === undefined ? undefined : fromSystem(listed);
+    return listed === undefined ? undefined : fromSystem(listed, [name, ...members]);
   }
 
   function originOf(module: Module, tag: Tag): Origin {
-    // Context providers, consumers and contexts used as tags draw nothing
-    if (/\.(Provider|Consumer)$/.test(tag.name) || /Context$/.test(tag.name)) return IGNORED;
     const [base, ...members] = tag.written.split(".");
-    return tag.import ? imported(module.file, tag.import, members, 0) : local(module, base, members, 0);
+    const origin = () => (tag.import ? imported(module.file, tag.import, members, 0) : local(module, base, members, 0));
+    if (!/\.(Provider|Consumer)$/.test(tag.name) && !/Context$/.test(tag.name)) return origin();
+    // Context providers, consumers and contexts draw nothing, but one of the design system is still a use of it
+    const { component } = origin();
+    return component === undefined ? IGNORED : { category: "ignored", component };
   }
 
   /** Uses the design system, and at most MAX_CUSTOM percent of its components and controls are custom */
@@ -330,6 +356,12 @@ export function categorizer(
   const current: Module = { file, sourceFile, imports };
   return (tag) => {
     const origin = originOf(current, tag);
-    return { ...origin, built: isBuilt(origin) };
+    // Worked out only when read: it walks the component's code, and the order of those walks can change its answer
+    return {
+      ...origin,
+      get built() {
+        return isBuilt(origin);
+      },
+    };
   };
 }

@@ -28,6 +28,8 @@ Then check `designSystem.packages` with the user: `init` guesses it. Add `.stile
 ## While writing
 
 - Import components from the design system. Build your own only when it has none that fits, and say so.
+- Don't use a component listed in `rules.deprecated`, also one from a preset; use the replacement it names (from Stile
+  0.4.0).
 - Use tokens for color, spacing, font size and radius, not literal values.
 - **Before you write a color, spacing, font size or radius, find its token. None fits? Stop and ask first.** That
   includes built-in palette classes such as `text-orange-500`, literal values such as `#f97316` or `12px`, and

@@ -43,7 +43,7 @@ describe("structure", () => {
 
 describe("rules", () => {
   it("are keyed by name", () => {
-    expect(Object.keys(rules)).toEqual(["component-usage", "tokens", "pattern", "dependency", "structure"]);
+    expect(Object.keys(rules)).toEqual(["component-usage", "tokens", "pattern", "dependency", "structure", "deprecated"]);
     for (const [key, rule] of Object.entries(rules)) expect([rule.name, rule.apiVersion]).toEqual([key, 1]);
   });
 });

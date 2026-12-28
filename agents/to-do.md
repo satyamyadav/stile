@@ -5,14 +5,14 @@
 | ID | Task | Why it is open | Status |
 |---|---|---|---|
 | 12 | Check the target user with design system owners, and show them the two Grafana views and "built on the design system" | `docs/positioning.md` states it, but it is an assumption | Not started |
-| 21 | Deprecated components: which are still used, where and in which projects | Owners can't remove a component without knowing | Not started |
 | 22 | Accessibility add-on, `@stile/rule-a11y` | Each team copies the example in `docs/accessibility.md` | Not started |
 | 15 | Claude live view: a strip with the skill's steps and new decisions (own project) | Nobody can see whether the skill was followed | Not started |
 | 17 | `/stile` side panel (same project as 15) | The full story of a task: scans, fixes, questions, what is open | Waits for devs to find 15 useful |
 | 18 | Notes under edits (same project as 15) | Shows a problem where it was made | Waits for demand |
 | 19 | Motion tokens: durations and easing | The `tokens` rule doesn't check them; one person asked | Waits for demand |
 
-Order: the 0.4.0 release, then 21, 22, 15 and 17. The release carries 14, 16 and "built on the design system".
+Order: 22, then 15 and 17; the 0.4.0 release comes after all of them. It carries 14, 16, 21 and "built on the design
+system".
 
 Not planned: improvised states, and long text or empty and error states, which need the rendered page.
 Prop usage is on the public roadmap, without a date.
@@ -27,8 +27,6 @@ Prop usage is on the public roadmap, without a date.
 
 ## What each feature must find out
 
-- **21:** Where the list comes from (config, or `@deprecated` in the package's types), and what to use instead.
-  Add its panels to both views.
 - **22:** Use `eslint-plugin-jsx-a11y` with a maintained ESLint. Map design system components to the elements they
   render. Own score, outside the overall one; it means problems found in code, not that an app is accessible. Show
   panels only for projects that use it.
