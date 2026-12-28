@@ -1,7 +1,7 @@
 {
   "name": "stile-live",
-  "version": "0.1.0",
-  "description": "One row above the prompt: the new values without a design token in the UI files Claude edited. Runs your project's Stile after Claude did; blocks and sends nothing.",
+  "version": "0.2.0",
+  "description": "One row above the prompt: the new values without a design token in the UI files changed this session, with buttons to check and list them. Runs your project's Stile only when you press, or after Claude did; sends nothing.",
   "author": { "name": "Stile" },
   "homepage": "https://satyamyadav.github.io/stile/coding-agents",
   "license": "MIT",

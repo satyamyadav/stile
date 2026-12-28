@@ -41,34 +41,50 @@ and fix the findings it reports.
 
 ## See it while Claude works (Claude Code)
 
-The `stile-live` mod adds one row above the prompt about the UI files Claude edited. The row appears only once Claude
-has edited a UI file, so right after installing you see nothing:
+The `stile-live` mod keeps one row above the prompt, in any session started in a folder with `stile.config.js`:
 
 ```text
-Stile  2 new values without a token
+Stile  no UI changes yet  [ Check changes ]
+Stile  2 UI files changed, not checked yet  [ Check changes ]
+Stile  2 new values without a token  [ Show ] [ Check again ]
+Stile  no new values without a token, edited since  [ Check again ]
 ```
 
-The other rows are `2 UI files edited, not checked yet`, `no new values without a token`, either count with
-`, edited since`, `check failed` and `needs @stile/cli 0.4.0 or later`. Install it at the Claude Code prompt:
+"Changed" means UI files (`.tsx`, `.jsx`, `.css`, `.scss`) changed since the session began, by Claude, a script, a
+formatter or you. A count with `, edited since` is from before the last change. The row can also say `checking...`,
+`check failed`, `needs git to check changes` or `needs @stile/cli 0.4.0 or later`.
+
+Install it at the Claude Code prompt, or update an installed one:
 
 ```text
 /plugin install stile-live --marketplace satyamyadav/stile
 ```
 
-It needs Claude Code 2.1.287 or later in the terminal ([what mods need](https://code.claude.com/docs/en/plugins/mods/overview)),
-and `@stile/cli` 0.4.0 or later in your project.
+```sh
+claude plugin marketplace update stile && claude plugin update stile-live@stile   # then /reload-plugins
+```
 
-The count updates when Claude runs `stile scan`, as the skill tells it to. Right after that, the mod runs your project's
-Stile, and so your `stile.config.js`, once more to read the result. It never does so on its own. It blocks nothing,
-changes nothing and sends nothing.
+It needs Claude Code 2.1.287 or later in the terminal ([what mods need](https://code.claude.com/docs/en/plugins/mods/overview)),
+`@stile/cli` 0.4.0 or later in your project, and git with at least one commit.
+
+**Buttons.** Press Ctrl+X then Tab to reach the row, Tab to move between buttons, Enter to press, and Esc to go back
+to the prompt. **Show** lists the first 50 values as file, line and message. Press Ctrl+X Tab until **Close** is
+highlighted, then Enter or Esc.
+
+**What runs Stile.** The mod runs your project's Stile, and so your `stile.config.js`, only when you press
+**Check changes** or **Check again**, or right after Claude runs `stile scan`, as the skill tells it to. With nothing
+changed in the session, a press checks all uncommitted changes and says so. It never scans the whole project, saves
+nothing, sends nothing and blocks nothing.
 
 What it does not see:
 
-- Files changed by scripts, formatters or other shell commands.
+- A change made outside Claude's tool calls, until the next one or the end of Claude's turn.
+- Files git ignores, and files outside the folder where Claude was started. The config must be in that folder.
 - A `stile scan` behind an npm script.
-- A config anywhere but the folder where Claude was started.
 
-It counts your own uncommitted lines in a file Claude also edits. It shows decisions; it doesn't prevent them.
+It counts your own edits during the session, and your earlier uncommitted lines in a file that changes again. After a
+pull, merge or branch switch, other people's changes count too; `/clear` starts again. It shows decisions; it doesn't
+prevent them.
 
 ## Ask about past results (MCP)
 
