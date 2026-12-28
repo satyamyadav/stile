@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `stile scan --changed --json` prints the findings as JSON and marks those on lines that were added, so a script, CI step
+  or coding agent can tell new problems from older ones:
+  [how to use it](https://satyamyadav.github.io/stile/pull-requests#read-the-result-in-a-script).
 - The Grafana dashboards are arranged by reader: "Stile Design System" (was "Stile Overview") for the whole picture,
   and "Stile App" (was "Stile Details") for one project at a time. Their addresses stay the same, but pick the
   project again in saved links to "Stile App". Run `stile server up` after updating. New: one trend line for all

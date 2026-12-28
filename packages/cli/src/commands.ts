@@ -2,7 +2,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import chalk from "chalk";
-import { changedFiles, createPipeline, deliver, loadConfig, scan } from "@stile/core";
+import { addedLines, changedFiles, createPipeline, deliver, loadConfig, scan } from "@stile/core";
+import { Report } from "@stile/types";
 import { createLocalStore, renderHtmlReport } from "@stile/store-local";
 import { builtins, defaults } from "./builtins";
 import { PLACEHOLDER_PACKAGE } from "./init";
@@ -25,14 +26,30 @@ export interface ScanFlags {
   changed?: string | boolean;
   /** Lowest severity that makes the command fail */
   failOn?: string;
+  /** Print the result of a changed-files scan as JSON */
+  json?: boolean;
+}
+
+function exitCode(report: Report, failOn?: string): number {
+  if (report.errors.length) {
+    console.error(chalk.red(`${report.errors.length} file(s) could not be read or parsed`));
+  }
+  const lowest = failOn === undefined ? SEVERITIES.length : SEVERITIES.indexOf(failOn);
+  const failing = report.findings.filter((f) => SEVERITIES.indexOf(f.severity) >= lowest).length;
+  if (failing) console.error(chalk.red(`Failed: ${failing} finding(s) at "${failOn}" or above`));
+  return failing || report.errors.length ? 1 : 0;
 }
 
 /** Returns the exit code */
 export async function runScan(configPath: string, flags: ScanFlags = {}): Promise<number> {
-  const { changed, failOn } = flags;
+  const { changed, failOn, json } = flags;
   if (failOn !== undefined && !SEVERITIES.includes(failOn)) {
     throw new Error(`--fail-on must be one of ${SEVERITIES.join(", ")}`);
   }
+  if (json && (changed === undefined || changed === false)) throw new Error('--json needs --changed. For a full scan, use the "json" reporter');
+  const print = process.stdout.write.bind(process.stdout);
+  // Whatever a config, rule or plugin prints must not end up in the JSON
+  if (json) process.stdout.write = process.stderr.write.bind(process.stderr) as typeof process.stdout.write;
   const pipeline = setUp(configPath);
   let only: string[] | undefined;
   if (changed !== undefined && changed !== false) {
@@ -45,6 +62,20 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
   }
   if (!only) noteReplacedReporters(pipeline.config);
   const report = await scan(pipeline, new Date(), { only });
+  if (json) {
+    const base = changed === true ? "HEAD" : (changed as string);
+    const added = addedLines(pipeline.config.root, base);
+    const result = {
+      schemaVersion: 1,
+      partial: true,
+      base,
+      scanned: report.counts.files,
+      findings: report.findings.map((f) => ({ ...f, added: added(f.file, f.line) })),
+      errors: report.errors,
+    };
+    print(`${JSON.stringify(result, null, 2)}\n`);
+    return exitCode(report, failOn);
+  }
   if (only && !report.counts.files && !report.errors.length) {
     console.log("No changed files to scan");
     return 0;
@@ -60,13 +91,7 @@ export async function runScan(configPath: string, flags: ScanFlags = {}): Promis
     const note = optional ? " (optional)" : "";
     console.error(chalk.red(`Reporter "${reporter}" failed${note}: ${message}`));
   }
-  if (report.errors.length) {
-    console.error(chalk.red(`${report.errors.length} file(s) could not be read or parsed`));
-  }
-  const lowest = failOn === undefined ? SEVERITIES.length : SEVERITIES.indexOf(failOn);
-  const failing = report.findings.filter((f) => SEVERITIES.indexOf(f.severity) >= lowest).length;
-  if (failing) console.error(chalk.red(`Failed: ${failing} finding(s) at "${failOn}" or above`));
-  return failing || report.errors.length || failures.some((f) => !f.optional) ? 1 : 0;
+  return exitCode(report, failOn) || (failures.some((f) => !f.optional) ? 1 : 0);
 }
 
 export function runValidate(configPath: string): void {

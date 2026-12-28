@@ -23,6 +23,44 @@ jobs:
       - run: npx --no-install stile scan --changed origin/${{ github.base_ref }} --fail-on error
 ```
 
+## Read the result in a script
+
+`--json` prints one JSON object instead of text, for a CI step, a bot or an editor:
+
+```sh
+npx --no-install stile scan --changed origin/main --json > stile-changes.json
+```
+
+```json
+{
+  "schemaVersion": 1,
+  "partial": true,
+  "base": "origin/main",
+  "scanned": 3,
+  "findings": [
+    { "rule": "tokens", "severity": "warn", "file": "src/Card.tsx", "line": 12, "column": 20,
+      "message": "Hardcoded color \"#2563eb\"; use token color.primary",  "data": { "category": "color", "value": "#2563eb" }, "added": true }
+  ],
+  "errors": []
+}
+```
+
+- `added` is `true` when the finding is on a line that was added or edited since `base`, or in a new file. In a large
+  app shared by several teams, that separates your problems from older ones. If git
+  recognises that a file was moved within the project, its older lines stay older. A finding about a whole file, without
+  a `line`, is `true` for a new file only.
+- There are no scores, because the scan covers only the changed files (`scanned` says how many).
+- `errors` lists files that could not be read or parsed; the command then exits 1.
+- `--fail-on` still counts every finding in the changed files, added or not.
+- Messages go to stderr. If the scan cannot run, stdout stays empty and the command exits 1.
+
+To fail only on what a pull request adds:
+
+```sh
+npx --no-install stile scan --changed origin/main --json > stile-changes.json &&
+  jq -e 'all(.findings[]; .added | not)' stile-changes.json
+```
+
 ## Keep history too
 
 `--changed` saves nothing. For a trend, also run a full scan on the main branch, and limit sending to it:
