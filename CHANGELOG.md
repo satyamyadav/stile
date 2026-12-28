@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New `a11y` rule: list your icon-only controls, and Stile reports those with no accessible name, as `info`:
+  [how to use it](https://satyamyadav.github.io/stile/accessibility). A custom score with `checks: true` shows the share
+  that have one. Off unless you list components. If you copied the earlier ESLint example, rename its rule from `a11y`
+  to `jsx-a11y`.
 - New `deprecated` rule: list old design system components and what to use instead, and Stile reports every use left.
   Both Grafana dashboards show what is still in use:
   [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Off unless you list components.

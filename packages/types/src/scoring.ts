@@ -102,12 +102,22 @@ export function computeScores(
 /** What a custom score may be called; dashboards build queries from the name */
 export const SCORE_NAME = /^[A-Za-z][\w-]*$/;
 
-/** Each of the config's own scores, from the findings of the rules it names */
+/** Each of the config's own scores, from the findings, or the checks, of the rules it names */
 export function customScores(
-  base: Pick<Counts, "files" | "checkedFiles">, findings: Finding[], config: ScoringConfig
+  base: Pick<Counts, "files" | "checkedFiles">, findings: Finding[], config: ScoringConfig, facts: Fact[] = []
 ): Record<string, number | null> {
   return Object.fromEntries(
-    Object.entries(config.custom ?? {}).map(([name, { rules, formula }]) => {
+    Object.entries(config.custom ?? {}).map(([name, { rules, formula, checks }]) => {
+      if (checks) {
+        let passed = 0;
+        let all = 0;
+        for (const { kind, rule, data, count } of facts) {
+          if (kind !== "check" || !rules.includes(rule)) continue;
+          all += count;
+          if (data?.["status"] === "pass") passed += count;
+        }
+        return [name, ratio(passed, all)];
+      }
       const counts = countReport(base, findings.filter((f) => rules.includes(f.rule)), [], config);
       return [name, formula ? formula(counts) : computeScores(counts).compliance];
     })
