@@ -176,10 +176,10 @@ describe("deprecated", () => {
     /** "certain" or "unclear" for each finding of Button[variant=link] */
     const link = async (attributes: string) =>
       (await scan(`const x = <Button ${attributes} />;`, { "Button[variant=link]": "Use Link" }))
-        .map((f) => (f.data?.["unclear"] ? "unclear" : "certain"));
+        .map((f) => (f.unclear ? "unclear" : "certain"));
     const kind = async (attributes: string) =>
       (await scan(`const x = <Button ${attributes} />;`, { "Button[kind]": "Use variant" }))
-        .map((f) => (f.data?.["unclear"] ? "unclear" : "certain"));
+        .map((f) => (f.unclear ? "unclear" : "certain"));
 
     it("reports at the attribute's line, with config text only", async () => {
       expect(await scan(`const x = <Button\n  variant="link"\n  kind={secret}\n/>;`)).toEqual([
@@ -188,11 +188,11 @@ describe("deprecated", () => {
       ]);
       expect(await scan(`const x = <Button\n  variant={secretVariable}\n/>;`, { "Button[variant=link]": "Use Link" })).toEqual([
         {
-          severity: "info",
+          unclear: true,
           message: 'Button[variant=link] may be used here: "variant" can\'t be read',
           line: 3,
           column: 3,
-          data: { component: "Button", prop: "variant", value: "link", unclear: true },
+          data: { component: "Button", prop: "variant", value: "link" },
         },
       ]);
     });
@@ -296,22 +296,45 @@ describe("deprecated", () => {
       ]);
     });
 
-    it("is unclear for a component given props by styled(), unless they are on the tag", async () => {
+    it("is unclear for any value of a styled().attrs() component, whose props replace the tag's", async () => {
       write("src/attrs.ts", `import styled from "styled-components"; import { Button } from "@acme/ui"; export const Link = styled(Button).attrs({ variant: "x" })\`\`;`);
-      const code = `import { Link } from "./attrs";\nconst x = <><Link /><Link variant="link" /><Link variant="solid" /></>;`;
-      const findings = await run(code, { list: { "Button[variant=link]": "Use Link" } });
-      expect(findings.map((f) => [f.line, f.data?.["unclear"] ?? false])).toEqual([[2, true], [2, false]]);
+      const code = `import { Link } from "./attrs";\nconst x = <><Link />\n<Link variant="link" />\n<Link variant="solid" /></>;`;
+      const lines = async (key: string) => (await run(code, { list: { [key]: "x" } })).map((f) => [f.line, f.unclear ?? false]);
+      expect(await lines("Button[variant=link]")).toEqual([[2, true], [3, true], [4, true]]);
+      expect(await lines("Button[variant]")).toEqual([[2, true], [3, false], [4, false]]);
     });
+
+    const entry = { "Button[variant=link]": "Use Link" };
+    const lines = async (code: string, list: Record<string, string> = entry) =>
+      (await run(code, { list })).map((f) => [f.line, f.unclear ?? false]);
 
     it.each([
       `const x = <Box as={Button} />;`,
       `const x = createElement(Button, { variant: "link" });`,
       `const x = { Button };`,
-      `export default Button;`,
-    ])("is unclear once for an import passed on with no tag: %s", async (code) => {
-      expect(await scan(`${code}\n${code.startsWith("export") ? "" : "const y = Button;"}`, { "Button[variant=link]": "Use Link" })).toEqual([
-        expect.objectContaining({ severity: "info", line: 1, column: 10, data: { component: "Button", prop: "variant", value: "link", unclear: true } }),
+      `const x = { button: Button };`,
+      `const { as = Button } = props;`,
+      `function f(as = Button) {}`,
+    ])("is unclear once, where an import is passed on: %s", async (code) => {
+      const file = `import { Button } from "@acme/ui";\n${code}\nconst again = [Button];`;
+      expect(await scan(code, entry)).toEqual([
+        expect.objectContaining({ unclear: true, line: 2, data: { component: "Button", prop: "variant", value: "link" } }),
       ]);
+      expect(await lines(file)).toEqual([[2, true]]);
+      // Also with a tag in the same file
+      expect(await lines(`${file}\nconst y = <Button variant="link" />;`)).toEqual([[4, false], [2, true]]);
+    });
+
+    it("sees an import passed on under another name, or through a namespace", async () => {
+      for (const code of [
+        `import { Button as B } from "@acme/ui";\nconst x = <Box as={B} />;`,
+        `import * as UI from "@acme/ui";\nconst x = <Box as={UI.Button} />;`,
+        `import Button from "@acme/ui/Button";\nconst x = <Box as={Button} />;`,
+      ]) {
+        expect([code, await lines(code)]).toEqual([code, [[2, true]]]);
+      }
+      expect(await lines(`import { Menu } from "@acme/ui";\nconst x = <Box as={Menu.Item} />;`, { "Menu.Item[x]": "y" })).toEqual([[2, true]]);
+      expect(await lines(`import * as UI from "@acme/ui";\nconst x = <><UI.Button /><Box as={UI.Card} /></>;\ntype T = typeof UI.Button;`)).toEqual([]);
     });
 
     it.each([
@@ -320,9 +343,24 @@ describe("deprecated", () => {
       `const x: typeof Button = other;`,
       `interface P { as?: typeof Button }`,
       `export type { Button };`,
+      `export { Button } from "./other";`,
+      `export { other as Button };`,
       `const x = Button.displayName;`,
-      `const x = <><Button /><Box as={Button} /></>;`,
+      `export default Button;`,
+      `export { Button };`,
+      `export { Button as Old };`,
+      `const x = styled(Button)\`color: red\`;`,
+      `const x = styled(Button).attrs({ variant: "link" })\`\`;`,
+      `const x = React.memo(Button);`,
+      `const x = <><Button /><Button></Button></>;`,
       `const x = { Button: 1 };`,
+      `interface P { Button: string; Button(): void }`,
+      `type Button = string;`,
+      `class C { Button = 1; get size() { return 1; } Button() {} }`,
+      `enum E { Button }`,
+      `const f = (Button: string) => 1;`,
+      `const { Button: other } = icons;`,
+      `const x = require("@acme/ui").Button;`,
     ])("leaves an import that is not passed on: %s", async (code) => {
       expect(await scan(code)).toEqual([]);
     });
@@ -345,10 +383,18 @@ describe("deprecated", () => {
         [" Button[variant]", "space"],
         ["[variant]", "component name"],
         ["Button[vari ant]", "name a prop"],
+        ['Button[variant="link"]', "quotes or braces"],
+        ["Button[variant='link']", "quotes or braces"],
+        ["Button[variant={link}]", "quotes or braces"],
+        ["Button[variant=null]", "unset"],
+        ["Button[variant=undefined]", "unset"],
+        ["Button[children]", "between tags"],
+        ["Button[children=Save]", "between tags"],
       ];
       for (const [key, why] of wrong) {
         expect(validate({ [key]: "x" })).toEqual([expect.stringMatching(new RegExp(why))]);
         expect(validate({ [key]: "x" })[0]).toContain(`"${key}"`);
+        expect(validate({ [key]: "x" })[0]).toContain('"Button[variant=link]"');
       }
     });
   });

@@ -80,7 +80,7 @@ describe("core", () => {
 
   it("keeps a finding marked unclear at info, so it never lowers compliance", async () => {
     write("src/a.txt", "TODO");
-    const unclear: Rule = { ...todoRule, run: (ctx) => ctx.report({ message: "maybe", severity: "info", data: { unclear: true } }) };
+    const unclear: Rule = { ...todoRule, run: (ctx) => ctx.report({ message: "maybe", unclear: true }) };
     builtins.rules["unclear"] = unclear;
     const report = await scan(pipeline({ rules: { unclear: { severity: "error" } } }));
     delete builtins.rules["unclear"];

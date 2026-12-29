@@ -1,7 +1,7 @@
 import * as ts from "typescript";
 import { Rule } from "@stile/types";
 import { positionOf, readImports, resolveTag, Tag, walk } from "./ast";
-import { categorizer, exportedName } from "./categorize";
+import { calls, categorizer, exportedName } from "./categorize";
 import { isComponentName, isObject, isText } from "./options";
 import { readProp, UNREADABLE } from "./read-prop";
 import { isInside } from "./resolve";
@@ -27,32 +27,56 @@ function propEntry(key: string): PropEntry | string {
   const value = written?.slice(1);
   if (!prop) return wrong("names no prop");
   if (value === "") return wrong("has an empty value");
+  if (prop === "children") return wrong("names children, which are written between tags and can't be read as a prop");
   if ([key, component, prop, value ?? ""].some((part) => part !== part.trim())) {
     return wrong("has a space around the key, a bracket or =");
   }
   if (!isComponentName(component)) return wrong("does not start with a component name");
   if (!PROP_NAME.test(prop)) return wrong("does not name a prop as JSX writes it");
+  // The values the code writes are compared without quotes or braces
+  if (value && /^["'`{]|["'`}]$/.test(value)) return wrong("has quotes or braces around its value");
+  if (value === "null" || value === "undefined") return wrong("lists a value that leaves the prop unset, so nothing would match");
   return { key, component, prop, ...(value !== undefined && { value }) };
 }
 
 const isPropKey = (key: string) => /[[\]]/.test(key);
 
-/** Whether an imported name is used as a value on its own, as in as={Button}; not as a type or a tag */
-function passedOn(sourceFile: ts.SourceFile, local: string): boolean {
-  let passed = false;
-  walk(sourceFile, (node) => {
-    if (passed || !ts.isIdentifier(node) || node.text !== local) return;
-    const { parent } = node;
-    if (ts.isImportClause(parent) || ts.isImportSpecifier(parent) || ts.isPropertyAccessExpression(parent)) return;
-    if ((ts.isJsxOpeningElement(parent) || ts.isJsxSelfClosingElement(parent) || ts.isJsxClosingElement(parent)) && parent.tagName === node) return;
-    if ((ts.isPropertyAssignment(parent) || ts.isPropertyDeclaration(parent) || ts.isJsxAttribute(parent)) && parent.name === node) return;
-    if (ts.isBindingElement(parent) && parent.propertyName === node) return;
-    for (let outer: ts.Node = parent; !ts.isSourceFile(outer); outer = outer.parent) {
-      if (ts.isTypeNode(outer) || (ts.isExportDeclaration(outer) && outer.isTypeOnly)) return;
-    }
-    passed = true;
-  });
-  return passed;
+/** Names that import statements bind, without require() */
+const importedNames = (sourceFile: ts.SourceFile) =>
+  new Set(
+    sourceFile.statements.flatMap((statement) => {
+      const clause = ts.isImportDeclaration(statement) ? statement.importClause : undefined;
+      if (!clause || clause.isTypeOnly) return [];
+      const bindings = clause.namedBindings;
+      const named = !bindings ? [] : ts.isNamespaceImport(bindings) ? [bindings] : [...bindings.elements];
+      return [clause, ...named].flatMap(({ name }) => (name ? [name.text] : []));
+    })
+  );
+
+/** ["UI", "Button"] for UI.Button */
+function chain(node: ts.Node): string[] | undefined {
+  if (ts.isIdentifier(node)) return [node.text];
+  if (!ts.isPropertyAccessExpression(node)) return undefined;
+  const owner = chain(node.expression);
+  return owner && [...owner, node.name.text];
+}
+
+/** Whether a name is used as a value, as in as={Button}; not declared, a type, a tag or the owner of a member */
+function isPassed(node: ts.Node): boolean {
+  const { parent } = node;
+  if (ts.isPropertyAccessExpression(parent) || ts.isImportSpecifier(parent)) return false;
+  // Tags of a re-export are read where they are
+  if (ts.isExportSpecifier(parent) || ts.isExportAssignment(parent)) return false;
+  if ((ts.isJsxOpeningElement(parent) || ts.isJsxSelfClosingElement(parent) || ts.isJsxClosingElement(parent)) && parent.tagName === node) return false;
+  // { Button } names what it passes
+  if (!ts.isShorthandPropertyAssignment(parent) && (parent as ts.NamedDeclaration).name === node) return false;
+  if (ts.isBindingElement(parent) && parent.propertyName === node) return false;
+  // Tags of a styled(), memo() or observer() wrapper are read as tags of what it wraps
+  if (ts.isCallExpression(parent) && parent.arguments[0] === node && calls(parent, ["styled", "memo", "observer"])) return false;
+  for (let outer: ts.Node = parent; !ts.isSourceFile(outer); outer = outer.parent) {
+    if (ts.isTypeNode(outer)) return false;
+  }
+  return true;
 }
 
 export const deprecated: Rule<DeprecatedOptions> = {
@@ -115,10 +139,10 @@ export const deprecated: Rule<DeprecatedOptions> = {
       });
     const propUnclear = ({ key, component, prop, value }: PropEntry, node: ts.Node) =>
       report({
-        severity: "info",
+        unclear: true,
         message: `${key} may be used here: "${prop}" can't be read`,
         ...positionOf(sourceFile, node),
-        data: { component, prop, ...(value !== undefined && { value }), unclear: true },
+        data: { component, prop, ...(value !== undefined && { value }) },
       });
 
     const checkProps = (element: ts.JsxOpeningElement | ts.JsxSelfClosingElement, entries: PropEntry[], setsProps?: boolean) => {
@@ -137,8 +161,6 @@ export const deprecated: Rule<DeprecatedOptions> = {
       }
     };
 
-    /** Components with listed props that the file has a tag of */
-    const tagged = new Set<string>();
     walk(sourceFile, (node) => {
       if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
       const tag = resolveTag(node, sourceFile, imports);
@@ -146,8 +168,7 @@ export const deprecated: Rule<DeprecatedOptions> = {
       const { name, whole, setsProps } = useOf(tag);
       if (whole) return found(whole, node);
       const entries = name === undefined ? undefined : props.get(name);
-      if (name === undefined || !entries) return;
-      tagged.add(name);
+      if (!entries) return;
       checkProps(node, entries, setsProps);
     });
 
@@ -165,15 +186,28 @@ export const deprecated: Rule<DeprecatedOptions> = {
         }
       }
       for (const [node, local, imported] of bindings) {
-        const { name, whole } = useOf({ name: local, written: local, import: { source, imported } });
-        if (whole) {
-          // A tag of the component or of one of its members already stands for this file
-          if (!used.some((other) => other === whole || other.startsWith(`${whole}.`))) found(whole, node);
-        } else if (name !== undefined && props.has(name) && !tagged.has(name) && passedOn(sourceFile, local)) {
-          tagged.add(name);
-          for (const entry of props.get(name) ?? []) propUnclear(entry, node);
-        }
+        const { whole } = useOf({ name: local, written: local, import: { source, imported } });
+        // A tag of the component or of one of its members already stands for this file
+        if (whole && !used.some((other) => other === whole || other.startsWith(`${whole}.`))) found(whole, node);
       }
     }
+
+    // A component passed on, as for as={Button}, is given props where the code does not show them
+    if (!props.size) return;
+    const locals = importedNames(sourceFile);
+    const passed = new Set<string>();
+    walk(sourceFile, (node) => {
+      const written = chain(node);
+      const [local, ...members] = written ?? [];
+      const found = locals.has(local) ? imports.get(local) : undefined;
+      if (!written || !found || !isPassed(node)) return;
+      // As resolveTag names it: without the namespace or the local name of a named import
+      const path = found.imported === "*" ? members : found.imported === "default" ? written : [found.imported, ...members];
+      const { name, whole } = useOf({ name: path.join("."), written: written.join("."), import: found });
+      const entries = name === undefined || whole ? undefined : props.get(name);
+      if (!entries || passed.has(name as string)) return;
+      passed.add(name as string);
+      for (const entry of entries) propUnclear(entry, node);
+    });
   },
 };

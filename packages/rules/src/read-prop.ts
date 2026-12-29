@@ -79,10 +79,9 @@ function spread(read: PropRead, expression: ts.Expression, prop: string, at: ts.
   return nothing ? read : overwritten(read, at);
 }
 
-/** The last write wins; "setsProps" is for a tag that is given props it does not show */
+/** The last write wins; "setsProps" is for a styled().attrs() component, whose props replace the tag's */
 export function readProp(element: Element, prop: string, setsProps = false): PropRead {
-  const start: PropRead = { values: new Map() };
-  return element.attributes.properties.reduce(
+  const read = element.attributes.properties.reduce<PropRead>(
     (read, attribute) => {
       if (ts.isJsxSpreadAttribute(attribute)) return spread(read, attribute.expression, prop, attribute);
       if (attribute.name.getText() !== prop) return read;
@@ -94,6 +93,7 @@ export function readProp(element: Element, prop: string, setsProps = false): Pro
       if (!expression) return read;
       return write(valuesOf(expression), attribute, isUndefined(unwrap(expression)));
     },
-    setsProps ? overwritten(start, element) : start
+    { values: new Map() }
   );
+  return setsProps ? overwritten(read, read.written ?? element) : read;
 }

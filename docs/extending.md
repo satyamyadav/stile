@@ -98,7 +98,7 @@ rules: { "./rules/no-inline-style.js": {} },
 | `file` | `path`, `absolutePath`, `content` |
 | `input` | What the loader returned: `kind` (`ts-ast`, `css`, `manifest` or yours) and `data` |
 | `designSystem` | Packages, paths and tokens from the config |
-| `report(finding)` | `message`, and optionally `severity`, `line`, `column` |
+| `report(finding)` | `message`, and optionally `severity`, `line`, `column`. `unclear: true` says the rule could not read something: the finding is always `info` |
 | `fact(fact)` | `kind`, `name`, and optionally `value`, `count`, `data` |
 | `share(key, value)`, `use(key)` | Pass data to later rules on the same file; list the earlier rule in `after` |
 

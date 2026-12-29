@@ -126,7 +126,9 @@ match exactly: `Menu[x]` says nothing about `<Menu.Item>`. No quotes are needed 
 Sometimes the code doesn't show the value, as with `variant={variant}` or `{...props}`. Stile then reports
 `Button[variant=link] may be used here: "variant" can't be read`, always as `info`. It isn't counted as a use and doesn't
 lower compliance. Look at those lines before you remove the prop or value. To list both kinds, run
-`npx --no-install stile scan --json`.
+`npx --no-install stile scan --json`. These notes are findings too, so `--fail-on info` fails on them.
+
+A component passed as a value, as with `as={Button}`, gets one such note in each file.
 
 **One list for all apps.** Update the apps to Stile 0.4.0 first: an older version stops with
 `Failed to load rule "deprecated"` ([why](extending.md#share-settings-with-a-preset)). Then put the list in a preset that your design system package or a shared package
