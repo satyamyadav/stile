@@ -49,6 +49,7 @@ the MCP server can (see [coding tools](coding-agents.md)).
 - Files are kept in `~/.stile/server`; change it with `--dir` or `STILE_HOME`. A server set up in another folder gets its own
   Docker containers and data. Folders set up with 0.1.x share those of the default server, so `down --delete-data` is
   refused for them when a default server exists.
+- `down --delete-data` stops with an error if it finds no stored data to delete.
 - Dashboards show each project's newest scan, whatever its branch. Send scans from your main branch only, for
   example by adding the `http` reporter in CI just there.
 - Ports: set `STILE_INGEST_PORT`, `STILE_GRAFANA_PORT` or `STILE_CLICKHOUSE_PORT` before the first `up`,

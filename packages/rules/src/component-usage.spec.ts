@@ -132,7 +132,7 @@ describe("component-usage with a design system in the repository", () => {
       ["Button", "ds"],
       ["Card", "ds"],
       ["Button", "ds"],
-      ["PrimaryButton", "ds"],
+      ["Button", "ds"],
       ["Card", "ds"],
       ["Button", "ds"],
     ]);
@@ -150,9 +150,9 @@ describe("component-usage with a design system in the repository", () => {
         const x = <><Wide /><Wider /><BigButton /><Panel /><Plain /><Own /></>;
       `)
     ).toEqual([
-      ["Wide", "ds"],
-      ["Wider", "ds"],
-      ["BigButton", "ds"],
+      ["Dialog", "ds"],
+      ["Dialog", "ds"],
+      ["Button", "ds"],
       ["Panel", "other"],
       ["Plain", "custom"],
       ["Own", "custom"],
@@ -191,13 +191,13 @@ describe("component-usage with a design system in the repository", () => {
       `)
     ).toEqual([
       ["Card", "ds"],
-      ["Compared", "ds"],
-      ["Typed", "ds"],
-      ["Header", "ds"],
-      ["Both", "ds"],
-      ["Wide", "ds"],
-      ["MemoButton", "ds"],
-      ["DefaultButton", "ds"],
+      ["Button", "ds"],
+      ["Button", "ds"],
+      ["Card.Header", "ds"],
+      ["Button", "ds"],
+      ["Button", "ds"],
+      ["Button", "ds"],
+      ["Button", "ds"],
       ["Graph", "other"],
       ["Own", "custom"],
       ["Row", "custom"],
@@ -281,16 +281,16 @@ describe("component-usage with a design system in the repository", () => {
         }
       `)
     ).toEqual([
-      ["Paragraph", "ds"],
-      ["Item", "ds"],
-      ["Again", "ds"],
+      ["Typography.Paragraph", "ds"],
+      ["Form.Item", "ds"],
+      ["Form.Item", "ds"],
       ["Renamed", "custom"],
       ["Icon", "custom"],
-      ["Title", "ds"],
-      ["Copy", "ds"],
-      ["FormItem", "ds"],
+      ["Typography.Title", "ds"],
+      ["Typography.Text", "ds"],
+      ["Form.Item", "ds"],
       ["Moving", "other"],
-      ["List", "ds"],
+      ["Form.List", "ds"],
     ]);
   });
 
@@ -359,9 +359,9 @@ describe("component-usage with a design system in the repository", () => {
       ["Button", "@acme/ui"],
       ["Input", "@acme/ui/forms"],
       ["Kit", "./two/kit"],
-      ["Graph", "@acme/charts"],
-      ["Wide", "@acme/charts"],
-      ["Alias", "./two/kit"],
+      ["Chart", "@acme/charts"],
+      ["Chart", "@acme/charts"],
+      ["Kit", "./two/kit"],
       ["Kit", "./two/kit"],
       ["Unknown", "@acme/ui"],
       ["Local", undefined],

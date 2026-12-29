@@ -1,7 +1,7 @@
 import * as ts from "typescript";
 import { BUILT_ON_SYSTEM, Rule } from "@stile/types";
 import { positionOf, readImports, resolveTag, walk } from "./ast";
-import { categorizer } from "./categorize";
+import { categorizer, exportedName } from "./categorize";
 import { isInside } from "./resolve";
 
 export const componentUsage: Rule = {
@@ -20,10 +20,11 @@ export const componentUsage: Rule = {
       if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
       const tag = resolveTag(node, sourceFile, imports);
       if (!tag) return;
-      const { category, system, built } = categorize(tag);
+      const { category, system, component, built } = categorize(tag);
       fact({
         kind: "component",
-        name: tag.name,
+        // A wrapper or another name counts as the design system component it draws
+        name: category === "ds" && component ? exportedName(component, tag) : tag.name,
         line: positionOf(sourceFile, node).line,
         // Not a category or data: those would change shares and split trends
         ...(built && { value: BUILT_ON_SYSTEM }),

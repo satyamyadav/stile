@@ -43,7 +43,8 @@ export function ensureEnv(dir: string): Record<string, string> {
     const lines = [
       ...SECRETS.map((name) => `${name}=${randomBytes(24).toString("hex")}`),
       ...Object.entries(PORTS).map(([name, port]) => `${name}=${process.env[name] || port}`),
-      `STILE_COMPOSE_PROJECT=${projectName(path.resolve(dir))}`,
+      // Kept, so that "down" finds the server without the variable
+      `STILE_COMPOSE_PROJECT=${process.env["STILE_COMPOSE_PROJECT"] || projectName(path.resolve(dir))}`,
     ];
     fs.writeFileSync(file, lines.join("\n") + "\n", { mode: 0o600, flag: "wx" });
   }
@@ -59,7 +60,12 @@ function assetsDir(): string {
   return found;
 }
 
-function compose(dir: string, args: string[], values: Record<string, string>): void {
+// A .env without the name was made when every folder shared the default one
+const composeProject = (values: Record<string, string>) =>
+  process.env["STILE_COMPOSE_PROJECT"] || values["STILE_COMPOSE_PROJECT"] || DEFAULT_PROJECT;
+
+/** The environment for docker, once it answers */
+function dockerEnv(values: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     // The saved settings win over variables left in the shell
@@ -71,11 +77,14 @@ function compose(dir: string, args: string[], values: Record<string, string>): v
   if (spawnSync("docker", ["info"], { env, stdio: "ignore" }).status !== 0) {
     throw new Error("Docker is not available. Install Docker, start it, and try again.");
   }
-  // A .env without the name was made when every folder shared the default one
-  const project = process.env["STILE_COMPOSE_PROJECT"] || values["STILE_COMPOSE_PROJECT"] || DEFAULT_PROJECT;
+  return env;
+}
+
+function compose(dir: string, args: string[], values: Record<string, string>): void {
+  const env = dockerEnv(values);
   const run = spawnSync(
     "docker",
-    ["compose", "-p", project, "--project-directory", dir, "-f", path.join(dir, "docker-compose.yml"), "--profile", "ingest", ...args],
+    ["compose", "-p", composeProject(values), "--project-directory", dir, "-f", path.join(dir, "docker-compose.yml"), "--profile", "ingest", ...args],
     { env, stdio: "inherit" }
   );
   if (run.status !== 0) throw new Error(`docker compose ${args[0]} failed`);
@@ -111,6 +120,18 @@ export function serverDown(options: ServerOptions & { deleteData?: boolean } = {
   const shared = !values["STILE_COMPOSE_PROJECT"] && dir !== defaultDir() && fs.existsSync(path.join(defaultDir(), ".env"));
   if (options.deleteData && shared) {
     throw new Error(`${dir} shares its stored data with the server in ${defaultDir()}, so it is not deleted from here.`);
+  }
+  if (options.deleteData) {
+    // Docker calls it a success when there is nothing under the name
+    const project = composeProject(values);
+    const filter = `label=com.docker.compose.project=${project}`;
+    const volumes = spawnSync("docker", ["volume", "ls", "-q", "--filter", filter], { env: dockerEnv(values), encoding: "utf-8" });
+    if (volumes.status !== 0) throw new Error("docker volume ls failed, so nothing was deleted");
+    if (!volumes.stdout.trim()) {
+      throw new Error(
+        `No stored data found for the Docker project "${project}", so nothing was deleted. If the server was started with STILE_COMPOSE_PROJECT, set it to the same name.`
+      );
+    }
   }
   compose(dir, ["down", ...(options.deleteData ? ["--volumes"] : [])], values);
 }
