@@ -40,9 +40,8 @@ Each list entry needs an `id`; `severity` is `info`, `warn` or `error`; unknown 
 - Files that only re-export a component.
 - A deep import of a file whose name the design system's barrel changes.
 - For a prop or value: the default used when the prop isn't set, the design system's own files, helper calls such as
-  `buttonVariants()`, `cloneElement`, and a component from `require()`, or a
-  `styled` or `memo` wrapper, passed as a value. Object spreads from variables
-  are reported as can't be read. Of `n && 5`, only the `5` is read.
+  `buttonVariants()`, `cloneElement`, and, passed as a value, a component from `require()` or a `styled` or `memo` wrapper.
+  Object spreads from variables are reported as can't be read. Of `n && 5`, only the `5` is read.
 
 A default import goes by its file or folder name (`ui/old-button.tsx` is `OldButton`, `qr-code.tsx` is `QrCode`); of
 the package itself, by the name you give it. If two of your design systems have a component of the same name, both are
