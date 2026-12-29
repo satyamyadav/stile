@@ -1,18 +1,16 @@
 # Changes
 
-## Unreleased
+## 0.5.0
 
 - `deprecated` can also name a prop or a value, such as `"Button[kind]"` or `"Button[variant=link]"`. Where the code
   doesn't show the value, Stile says so as `info` and doesn't count it as a use:
   [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Update apps before a shared preset
-  uses the new form, since older versions reject it. The Grafana panels need the new dashboard files.
+  uses the new form, since older versions reject it. Run `stile server up` again to
+  update the Grafana dashboards.
 - Component lists show the design system's own name for a `memo`, `styled` or renamed component, such as `Button` instead
   of `MemoButton`. Scores don't change, but the counts of such components move to that name.
 - `stile server down --delete-data` finds a server started with `STILE_COMPOSE_PROJECT`, and says so when there was nothing
   to delete.
-
-## 0.5.0
-
 - `stile-live` 0.3.0: a clearer row with a coloured mark, a pane that lists new values by file, and a **Scan project**
   button that shows the project's scores (it needs `@stile/cli` 0.5.0; the other buttons work with 0.4.0):
   [how to use and update it](https://satyamyadav.github.io/stile/coding-agents#see-it-while-claude-works-claude-code).

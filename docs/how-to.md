@@ -132,8 +132,8 @@ A component passed as a value, as with `as={Button}`, gets one such note in each
 
 **One list for all apps.** Update the apps to Stile 0.4.0 first: an older version stops with
 `Failed to load rule "deprecated"` ([why](extending.md#share-settings-with-a-preset)). Then put the list in a preset that your design system package or a shared package
-exports, and name it in each app's `extends`. Before the list names a prop or value, update the apps to a Stile release
-newer than 0.5.0: older versions reject it.
+exports, and name it in each app's `extends`. Before the list names a prop or value, update the apps to Stile
+0.5.0: older versions reject it.
 
 ```js
 // @acme/stile-preset

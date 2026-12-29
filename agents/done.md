@@ -126,6 +126,12 @@ The first real session showed no row: Claude edited through `sed` and `python3`,
 what changed, keeps the row visible and adds buttons. Git part: `node --no-warnings plugins/stile-live/real-git.mjs`.
 0.3.0 (2026-12-29) reworked the row and the pane and added a project scan that runs only on a press.
 
+## Prop usage (2026-12-29)
+
+`deprecated` also names a prop or a value (`"Button[variant=link]"`). Uses the code doesn't show are separate `info`
+findings, so "0 left" is honest. No inventory of all props: the only published case of a team acting on one was a
+cleanup of redundant values, and the data is large. No className score: most such classes in the trial only set a size.
+
 ## Notes
 - Tasks moved here from `to-do.md` when completed
 - Include completion date and any relevant notes

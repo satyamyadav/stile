@@ -23,6 +23,9 @@ Not planned: improvised states, and long text or empty and error states, which n
 - **Prop usage:** `deprecated` retires props and values; no prop inventory. Revisit if a real team retires something
   with this within two releases.
 
+- **Reports:** no SARIF or Markdown reporter (owner's decision, 2026-12-29).
+- **File owners (`hook-owners`):** ask design system owners first whether results by folder are enough.
+
 ## What each feature must find out
 
 - **17:** What devs still want to know after using the live row.
