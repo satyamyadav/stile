@@ -652,7 +652,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT splitByString(' is deprecated: ', message)[1] AS component, topK(1)(splitByString(' is deprecated: ', message)[2])[1] AS replacement, count() AS uses, uniqExact(file) AS files FROM stile.stile_findings FINAL WHERE rule = 'deprecated' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY component ORDER BY uses DESC, component LIMIT 500"
+          "rawSql": "SELECT splitByString(' may be used here: ', splitByString(' is deprecated: ', message)[1])[1] AS component, topKIf(1)(splitByString(' is deprecated: ', message)[2], position(message, ' is deprecated: ') > 0)[1] AS replacement, countIf(position(message, ' is deprecated: ') > 0) AS uses, uniqExactIf(file, position(message, ' is deprecated: ') > 0) AS files, countIf(position(message, ' is deprecated: ') = 0) AS `Can't be read` FROM stile.stile_findings FINAL WHERE rule = 'deprecated' AND scanId IN (SELECT scanId FROM (SELECT * FROM stile.stile_scans FINAL WHERE hex(project) IN (${app:singlequote}) ORDER BY `timestamp` DESC LIMIT 1 BY project)) GROUP BY component ORDER BY uses DESC, `Can't be read` DESC, component LIMIT 500"
         }
       ],
       "fieldConfig": {
@@ -692,7 +692,7 @@
       "options": {
         "enablePagination": true
       },
-      "description": "A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once."
+      "description": "A project that has not been scanned with the list counts as 0, and a file that only imports a component counts once. \"Can't be read\" counts places that may use it, which are not counted as uses."
     },
     {
       "id": 18,

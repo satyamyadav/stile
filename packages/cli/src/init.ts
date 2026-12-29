@@ -167,7 +167,7 @@ ${loaders.join("\n")}
     // Banned imports, props, text or plain tags
     // pattern: [{ id: "no-moment", import: "moment", message: "Use date-fns" }],
     // Old design system components still in use
-    // deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item" },
+    // deprecated: { OldButton: "Use Button", "Menu.Legacy": "Use Menu.Item", "Button[variant=link]": "Use Link" },
     // File placement and names
     // structure: { rules: [{ id: "hooks", files: "**/use*.ts", mustBeIn: "src/hooks" }] },
     // Icon-only design system controls with no accessible name

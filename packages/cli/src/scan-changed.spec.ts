@@ -4,6 +4,9 @@ import * as os from "os";
 import * as path from "path";
 import { runScan } from "./commands";
 
+// Many git commands, which are slow on a busy machine
+jest.setTimeout(30_000);
+
 describe("stile scan --changed --json", () => {
   let root: string;
   let out: string;

@@ -110,7 +110,7 @@ const declares = (name: ts.BindingName, wanted: string): boolean =>
     : ts.isObjectBindingPattern(name) && name.elements.some((element) => declares(element.name, wanted));
 
 /** Whether a node calls one of these functions, as memo() or as React.memo() */
-function calls(node: ts.Expression, names: string[]): node is ts.CallExpression {
+export function calls(node: ts.Expression, names: string[]): node is ts.CallExpression {
   if (!ts.isCallExpression(node)) return false;
   const callee = node.expression;
   const name = ts.isPropertyAccessExpression(callee) ? callee.name : callee;

@@ -66,6 +66,8 @@ export interface FindingInput {
   line?: number;
   column?: number;
   data?: Record<string, unknown>;
+  /** The rule could not read it; always "info", whatever severity the rule is set to */
+  unclear?: boolean;
 }
 
 export interface Finding extends FindingInput {

@@ -78,6 +78,16 @@ describe("core", () => {
     expect(report.scores.compliance).toBe(0);
   });
 
+  it("keeps a finding marked unclear at info, so it never lowers compliance", async () => {
+    write("src/a.txt", "TODO");
+    const unclear: Rule = { ...todoRule, run: (ctx) => ctx.report({ message: "maybe", unclear: true }) };
+    builtins.rules["unclear"] = unclear;
+    const report = await scan(pipeline({ rules: { unclear: { severity: "error" } } }));
+    delete builtins.rules["unclear"];
+    expect(report.findings).toEqual([expect.objectContaining({ severity: "info" })]);
+    expect(report.scores.compliance).toBe(1);
+  });
+
   it("fails when no files match", async () => {
     await expect(scan(pipeline({ include: ["nowhere/**"] }))).rejects.toThrow("No files matched");
   });

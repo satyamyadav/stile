@@ -10,7 +10,6 @@ packages `stile-<type>-<name>`), and the `plugins` hook will be renamed `hook`, 
 | Type | Planned packages | Later |
 | --- | --- | --- |
 | Loader | `loader-mdx` | `loader-vue`, `loader-svelte` |
-| Rule | | `rule-prop-usage` |
 | Reporter | `reporter-sarif`, `reporter-markdown`, `reporter-webhook` | |
 | Hook | `hook-owners` (owning team from `CODEOWNERS`) | |
 | Preset | | `preset-next` |
@@ -18,9 +17,8 @@ packages `stile-<type>-<name>`), and the `plugins` hook will be renamed `hook`, 
 
 ## Prop usage
 
-`rule-prop-usage` will count which props your design system components are given, to show what is safe to change or
-remove. It will be off unless you turn it on, and record values only for the props you name, because text props can hold
-private wording. Props passed with a spread (`{...props}`) will be counted as unknown.
+Retiring a prop or a value is built in: see [retire old components](how-to.md#retire-old-components). Counting every prop
+your components are given isn't planned until people ask.
 
 ## Build it today
 

@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- `deprecated` can also name a prop or a value, such as `"Button[kind]"` or `"Button[variant=link]"`. Where the code
+  doesn't show the value, Stile says so as `info` and doesn't count it as a use:
+  [how to use it](https://satyamyadav.github.io/stile/how-to#retire-old-components). Update apps before a shared preset
+  uses the new form, since older versions reject it. The Grafana panels need the new dashboard files.
+
 ## 0.5.0
 
 - `stile-live` 0.3.0: a clearer row with a coloured mark, a pane that lists new values by file, and a **Scan project**
